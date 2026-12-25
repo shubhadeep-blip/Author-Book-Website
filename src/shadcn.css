@@ -1,0 +1,41 @@
+/* shadcn/ui, wearing the site's own colours.
+   The names below only make Tailwind classes (bg-primary, text-muted-foreground…). Each one
+   points at --bg and --ink, so a shadcn component changes with the book, the room and the
+   night light like everything else. Don't paste shadcn's stock theme here: its --accent
+   would replace the red of the radio needle. */
+
+/* night by the clock or the lamp, and the sections that are always dark */
+@custom-variant dark (&:where([data-light="night"], [data-light="night"] *, .dark, .dark *));
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--bg);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: color-mix(in srgb, var(--ink) 10%, var(--bg));
+  --color-secondary-foreground: var(--ink);
+  --color-muted: color-mix(in srgb, var(--ink) 8%, var(--bg));
+  --color-muted-foreground: color-mix(in srgb, var(--ink) 78%, var(--bg));
+  --color-accent: color-mix(in srgb, var(--ink) 14%, var(--bg)); /* hover, as on .chip */
+  --color-accent-foreground: var(--ink);
+  /* leans towards the ink, so it can be read on every book's ground, dark or light */
+  --color-destructive: color-mix(in srgb, #d0402c 45%, var(--ink));
+  --color-border: color-mix(in srgb, var(--ink) 42%, transparent);
+  --color-input: color-mix(in srgb, var(--ink) 42%, transparent);
+  --color-ring: var(--ink);
+
+  /* the site's corners: chips 6, sheets 8, buttons 10 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+/* shadcn marks every part it draws with data-slot; the rest of the site keeps its own lines */
+@layer base {
+  [data-slot] { @apply border-border; }
+}

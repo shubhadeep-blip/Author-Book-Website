@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./shadcn.css";
 
 /* registered, so the page can fade from one light to another as a whole */
 @property --bg { syntax: "<color>"; inherits: true; initial-value: #d9dfe0; }
@@ -187,7 +190,7 @@ html[data-hl] .deck { cursor: crosshair; touch-action: none; }
 .round { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; font-size: 18px; line-height: 1; transition: opacity 250ms ease; }
 .round:hover { opacity: 0.6; }
 
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
+:focus-visible:where(:not([data-slot])) { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
 .pill:focus-visible, .choice:focus-visible { border-radius: 12px; }
 .round:focus-visible { border-radius: 999px; }
 main:focus, dialog:focus { outline: none; }

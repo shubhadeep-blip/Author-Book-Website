@@ -362,7 +362,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   // ── pointer: hover, click, swipe, highlighter ──
   useEffect(() => {
-    const blocked = (e: Event) => !!(e.target as Element).closest?.("button, a, input, summary, dialog, [data-block], header, .tab, .sheet");
+    const blocked = (e: Event) => !!(e.target as Element).closest?.("button, a, input, summary, dialog, [data-block], [data-slot], header, .tab, .sheet");
     // one press: what it landed on, what it turned into, and how fast it is going
     let start: { x: number; y: number; hit: string | null; doing: null | "spin" | "row"; lx: number; ly: number; t: number; v: number; acc: number; steps: number } | null = null;
     const stepPx = (e: PointerEvent) => (e.pointerType === "touch" ? 64 : 92); // drag this far and the next book turns out
@@ -472,7 +472,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // ── keyboard ──
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]") || (e.target as Element).closest?.("input") || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented) return; // a menu or dialog has already used this key
+      if (document.querySelector('dialog[open], [role="dialog"][data-state="open"]') || (e.target as Element).closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
       const { mode, current, home } = live.current;
       if (e.key === "/") { e.preventDefault(); setDialog("search"); return; }
       if (e.key === "Escape") {
