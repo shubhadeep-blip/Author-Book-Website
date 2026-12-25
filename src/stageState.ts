@@ -20,7 +20,7 @@ export interface HomeView {
   zone: "hero" | "shelf" | "below";
   hero: number; // index into FEATURED
   released: boolean; // the pinned stage has started to scroll away
-  dark: boolean; // the header sits on a dark section
+  ink: string; // of the section the header lies on; empty above them
   covered: boolean; // page content scrolls underneath the header
 }
 

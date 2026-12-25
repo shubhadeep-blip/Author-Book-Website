@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { BOOKS, FEATURED, SET, bookBySlug, thickness, type Book } from "./site.config";
 import { S, BOOK_H, BOOK_W, CAM_Z, VIEW_H, clamp01, isNarrow, lerp, type BookView } from "./stageState";
 import {
-  DECK, LAST, M, PANEL_GAP, Q_COVER, Q_REST, Q_SPINE, Q_VIEW_BACK, Q_VIEW_SPINE,
+  DECK, LAST, M, Q_COVER, Q_REST, Q_SPINE, Q_VIEW_BACK, Q_VIEW_SPINE,
   damp, deckOffset, heroPose, smoother, type Damped,
 } from "./motion";
 import { STACK, playTick, playTurn, row } from "./play";
@@ -43,21 +43,21 @@ function restFor() {
   return turned.now.slerpQuaternions(turned.from, viewQ(S.view), k);
 }
 
-/** Height at the foot of the picture taken up by the words or buttons there, in css px. */
-const foot: Damped = { v: 40, vel: 0 };
 function heroScale() {
-  const { width, height } = DECK.rect;
-  return (Math.min((height - foot.v) * 0.905, width * 1.1) * unit()) / BOOK_H;
+  const { width, height } = DECK.room;
+  return (Math.min(height * 0.905, width * 1.1) * unit()) / BOOK_H;
 }
+/** A book travels a little less than its poster: it is nearer to the reader, and in view for longer. */
+const TRAVEL = 0.82;
 
 /** `d` panels away from rest. Identical for every book. */
 function onPanel(d: number, rest: THREE.Quaternion, out: Pose) {
-  const { left, top, width, height } = DECK.rect;
+  const { left, top, width, height } = DECK.room;
   const lift = heroPose(d, rest, out.q);
   out.s = heroScale();
   out.p.set(
     worldX(left + width / 2),
-    worldY(top + (height - foot.v) * 0.485 + (d - lift) * (height + PANEL_GAP)),
+    worldY(top + height * 0.485 + (d - lift) * DECK.rect.height * TRAVEL),
     0
   );
   out.lean = 1;
@@ -81,12 +81,11 @@ export function shelfTick() {
   playTick(M.dt);
   playTurn(STACK, 0.35, _q);
   LEAN.copy(_q).multiply(Q_STACK);
-  damp(foot, S.mode === "home" ? (isNarrow() ? 104 : 48) : 36, 0.4, M.dt);
   const order = S.order.length ? S.order : BOOKS.map((b) => b.slug);
   const n = order.length;
   const half = Math.floor(n / 2);
   const sel = Math.max(0, order.indexOf(S.selected));
-  const { top, height } = DECK.rect;
+  const { top, height } = DECK.shelf;
   const room = window.innerWidth < 1280 ? height - 112 : height * 0.845; // the shelf's buttons sit below
   const hPx = Math.min(room, S.size.w * 0.68 * (BOOK_H / BOOK_W));
   shelf.s = (hPx * unit()) / BOOK_H;
@@ -174,7 +173,7 @@ function onShelf(book: Book, out: Pose) {
 const Q_OPEN = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0, 0));
 const openSide: Damped = { v: 1, vel: 0 };
 function open(book: Book, out: Pose) {
-  const { left, top, width, height } = DECK.rect;
+  const { left, top, width, height } = DECK.room;
   const u = unit();
   const spread = 2 * BOOK_W + thickness(book);
   const roomH = height - (isNarrow() ? 112 : 60); // the reading tools sit below
@@ -202,7 +201,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const AIR = 0.03;
 
 function stack() {
-  const { left, top, width, height } = DECK.rect;
+  const { left, top, width, height } = DECK.room;
   const u = unit();
   const extra = S.slipcase ? 0.36 : 0;
   const total = S.cart.reduce((a, slug) => a + thickness(bookBySlug(slug)) + AIR, 0) + extra;

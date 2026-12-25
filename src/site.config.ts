@@ -20,14 +20,14 @@ export const SITE = {
 
 // ─── Rooms ──────────────────────────────────────────────────────────────────
 export type RoomId = "horror" | "thriller" | "dark-fantasy" | "romance" | "mixed" | "essays";
-export interface Room { id: RoomId; name: Bi; light: Bi; bg: string; ink: string }
+export interface Room { id: RoomId; name: Bi; light: Bi; bg: string; ink: string; pop: string }
 export const ROOMS: Room[] = [
-  { id: "horror", name: { en: "Horror", bn: "ভয়" }, light: { en: "One low lamp.", bn: "একটাই নিচু আলো।" }, bg: "#1A0F12", ink: "#E9C9B4" },
-  { id: "thriller", name: { en: "Thriller", bn: "রহস্য" }, light: { en: "Cold light from a window.", bn: "জানলা দিয়ে ঠান্ডা আলো।" }, bg: "#14232B", ink: "#D5E3E1" },
-  { id: "dark-fantasy", name: { en: "Dark fantasy", bn: "অন্ধকার রূপকথা" }, light: { en: "Moonlight through mist.", bn: "কুয়াশার ভিতর চাঁদের আলো।" }, bg: "#1F1B3A", ink: "#D9D2F3" },
-  { id: "essays", name: { en: "Essays", bn: "নিজের কথা" }, light: { en: "Plain daylight.", bn: "সাদামাটা দিনের আলো।" }, bg: "#E4E2D8", ink: "#23324A" },
-  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, light: { en: "Late sun.", bn: "পড়ন্ত রোদ।" }, bg: "#E7C3BC", ink: "#43121F" },
-  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, light: { en: "A yellow street light.", bn: "রাস্তার হলুদ আলো।" }, bg: "#D8B45A", ink: "#231A08" },
+  { id: "horror", name: { en: "Horror", bn: "ভয়" }, light: { en: "One low lamp.", bn: "একটাই নিচু আলো।" }, bg: "#5A0F1B", ink: "#FFE2D2", pop: "#FF9A7A" },
+  { id: "thriller", name: { en: "Thriller", bn: "রহস্য" }, light: { en: "Cold light from a window.", bn: "জানলা দিয়ে ঠান্ডা আলো।" }, bg: "#0E4A63", ink: "#DDF3FA", pop: "#8FE0F5" },
+  { id: "dark-fantasy", name: { en: "Dark fantasy", bn: "অন্ধকার রূপকথা" }, light: { en: "Moonlight through mist.", bn: "কুয়াশার ভিতর চাঁদের আলো।" }, bg: "#3D2B85", ink: "#E9E3FF", pop: "#C9B8FF" },
+  { id: "essays", name: { en: "Essays", bn: "নিজের কথা" }, light: { en: "Plain daylight.", bn: "সাদামাটা দিনের আলো।" }, bg: "#CFE0DA", ink: "#14322C", pop: "#9C2F1B" },
+  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, light: { en: "Late sun.", bn: "পড়ন্ত রোদ।" }, bg: "#F2A79C", ink: "#3F0A18", pop: "#8E0F2A" },
+  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, light: { en: "A yellow street light.", bn: "রাস্তার হলুদ আলো।" }, bg: "#F2B21B", ink: "#221700", pop: "#8A1408" },
 ];
 export const roomById = (id: RoomId) => ROOMS.find((r) => r.id === id)!;
 
@@ -63,8 +63,10 @@ export interface Book {
   cover: { front: string; spine?: string };
   cloth: string; // spine and back, taken from the cover
   foil: string; // lettering on them
+  // the book's poster, after its cover: ground, text (at least 7:1 on it) and the big lettering
   bg: string;
   ink: string;
+  pop: string;
 }
 
 const BIVA: Bi = { en: "Biva Publication", bn: "বিভা পাবলিকেশন" };
@@ -91,7 +93,7 @@ export const BOOKS: Book[] = [
       en: "Eight stories first heard on Sunday Suspense, and one fantasy novella. An empty highway after dark, a well that draws people closer, a wind chime, and a tune you would rather not recognise.",
       bn: "সানডে সাসপেন্সে শোনা আটটি গল্প, সঙ্গে একটি ফ্যান্টাসি নভেলা। রাতের ফাঁকা হাইওয়ে, একটা কুয়ো যা মানুষকে কাছে টানে, উইন্ডচাইমের শব্দ, আর এমন একটা সুর যা চেনা না হলেই ভালো ছিল।",
     },
-    cloth: "#5A1015", foil: "#F4DAD2", bg: "#1B0E0F", ink: "#F0D3CB",
+    cloth: "#5A1015", foil: "#F4DAD2", bg: "#A51318", ink: "#FFF3EE", pop: "#FFF3EE",
   }),
   book({
     slug: "kuashar-phool", title: { en: "Kuashar Phool", bn: "কুয়াশার ফুল" },
@@ -104,7 +106,7 @@ export const BOOKS: Book[] = [
       bn: "দশ বছরে একটা গ্রাম থেকে হারিয়ে গেছে ষোলোটি শিশু। সবাই ঠিক করে ফেলেছে দোষটা কার: এমন এক মহিলার, যাঁর বংশে একদিন এক ডাইনি ছিল। সায়নের মনে হয় মৌলিকে সে আগে থেকেই চেনে। কিন্তু মৌলি তার কাছে কী লুকোচ্ছে? আর পাঁচশো বছর আগে, পুড়ে মরার আগে, সেই ডাইনি কী স্বীকার করে গিয়েছিল? একটি হরর রোম্যান্স।",
     },
     contentNote: { en: "Contains: harm to children, killings.", bn: "আছে: শিশুদের ক্ষতি, খুন।" },
-    cloth: "#2F3034", foil: "#DDB65C", bg: "#2A2B30", ink: "#EAD9AE",
+    cloth: "#2F3034", foil: "#DDB65C", bg: "#4F40A5", ink: "#FFF0C9", pop: "#FFCB57",
   }),
   book({
     slug: "midnight-horror", title: { en: "Midnight Horror", bn: "মিডনাইট হরর অখণ্ড" },
@@ -115,7 +117,7 @@ export const BOOKS: Book[] = [
       en: "Some are tender, some are frightening, some drift into fantasy. A few never decide which they are, and those are the ones to watch.",
       bn: "কোনোটা নরম, কোনোটা ভয়ের, কোনোটা ফ্যান্টাসির দিকে হাঁটে। কয়েকটা নিজেরাই ঠিক করে উঠতে পারেনি। সাবধান থাকবেন সেগুলো থেকেই।",
     },
-    cloth: "#0F3237", foil: "#F5DE9A", bg: "#0D2A2E", ink: "#F3E3B5",
+    cloth: "#0F3237", foil: "#F5DE9A", bg: "#085C47", ink: "#FFF3C4", pop: "#FFE14D",
   }),
   book({
     slug: "hawar-raat", title: { en: "Hawar Raat", bn: "হাওয়ার রাত" },
@@ -127,7 +129,7 @@ export const BOOKS: Book[] = [
       en: "Udit takes an odd job that means trekking up a remote mountain in North Sikkim. After he returns, strange things begin to happen, one after another. What is buried in the abandoned hut at Yosam? And what nightmare is stalking the small, tidy home he shares with Ivana? A horror novel.",
       bn: "একটা অদ্ভুত কাজ নিয়ে উত্তর সিকিমের এক দুর্গম পাহাড়ে যায় উদিত। ফিরে আসার পর থেকেই একের পর এক অস্বাভাবিক ঘটনা। ইয়োসামের পরিত্যক্ত কুটিরে কী চাপা পড়ে আছে? ইভানার সঙ্গে তার গোছানো ছোট্ট সংসারের পিছু নিয়েছে কোন দুঃস্বপ্ন? একটি হরর উপন্যাস।",
     },
-    cloth: "#0A1330", foil: "#CBE3F4", bg: "#0C1736", ink: "#CBE3F4",
+    cloth: "#0A1330", foil: "#CBE3F4", bg: "#1643AE", ink: "#D6EEFF", pop: "#BFE6FF",
   }, true),
   book({
     slug: "tar-chokher-taray", title: { en: "Tar Chokher Taray", bn: "তার চোখের তারায়" },
@@ -139,7 +141,7 @@ export const BOOKS: Book[] = [
       bn: "বংশের অভিশাপ, কুয়াশায় ঢাকা এক ছায়ামূর্তি, দুশো বছরের পুরনো সমাধি, আর একটা ছোট মেয়ের ডায়েরি, যেখানে একই স্বপ্ন ফিরে ফিরে আসে। মৃত্যুগুলো আত্মহত্যা, নাকি কারও সাজানো?",
     },
     contentNote: { en: "Contains: suicide.", bn: "আছে: আত্মহত্যা।" },
-    cloth: "#175A78", foil: "#EAF7FC", bg: "#0E4460", ink: "#E6F5FA",
+    cloth: "#175A78", foil: "#EAF7FC", bg: "#075A81", ink: "#F3FBFF", pop: "#FFFFFF",
   }),
   book({
     slug: "jonakir-rong", title: { en: "Jonakir Rong", bn: "জোনাকির রং" },
@@ -151,7 +153,7 @@ export const BOOKS: Book[] = [
       bn: "গল্প লিখে আর শুনিয়ে দিন চলে শতরূপ ঘোষের। একদিন মোটা টাকার প্রস্তাব আসে: গল্প শোনাতে হবে, শ্রোতা মাত্র একজন। আর উত্তরবঙ্গের জঙ্গলে এক ভাঙা মন্দিরে খোদাই করা আছে মায়া সভ্যতার এক দেবতা, যার সেখানে থাকার কথাই নয়।",
     },
     contentNote: { en: "Contains: references to suicide.", bn: "আছে: আত্মহত্যার উল্লেখ।" },
-    cloth: "#12302B", foil: "#EDE59A", bg: "#10241F", ink: "#E9E6A8",
+    cloth: "#12302B", foil: "#EDE59A", bg: "#0D5A66", ink: "#FBF6C4", pop: "#F5E94E",
   }),
   book({
     slug: "ghumatechhe", title: { en: "Ghumatechhe Koyekti Porichito Lok", bn: "ঘুমাতেছে কয়েকটি পরিচিত লোক" },
@@ -162,7 +164,7 @@ export const BOOKS: Book[] = [
       en: "Comedy, psychological thriller, political satire, fear and grief. It includes Jege Theko Ma, which many people know from Goppo Mir-er Thek, and a story about Jharanath Tantrik.",
       bn: "হাসি, মনস্তাত্ত্বিক থ্রিলার, রাজনৈতিক ব্যঙ্গ, ভয় আর মনখারাপ। এখানেই আছে ‘জেগে থেকো মা’, যেটা অনেকে গপ্পো মীরের ঠেকে শুনেছেন, আর ঝাড়ানাথ তান্ত্রিকের একটি গল্প।",
     },
-    cloth: "#EFDFCC", foil: "#1C3D45", bg: "#F1E3D3", ink: "#1E3A41",
+    cloth: "#EFDFCC", foil: "#1C3D45", bg: "#F6DEC4", ink: "#17353C", pop: "#C93F16",
   }),
   book({
     slug: "arin", title: { en: "Arin O Adim Debotar Utthan", bn: "আরিন ও আদিম দেবতার উত্থান" },
@@ -174,7 +176,7 @@ export const BOOKS: Book[] = [
       bn: "কলকাতায় একের পর এক খুন, যোগসূত্র একটাই: বহু যুগ আগে লুপ্ত এক অতিকায় সাপ। আর্জেন্টিনার গুহাচিত্র, হরপ্পার সিলমোহর আর নর্স পুরাণের নয় জগৎ পেরিয়ে সূত্র পৌঁছয় আরিনের কাছে।",
     },
     contentNote: { en: "Contains: killings.", bn: "আছে: খুন।" },
-    cloth: "#3A130A", foil: "#F7B45E", bg: "#1D0C08", ink: "#F4C48A",
+    cloth: "#3A130A", foil: "#F7B45E", bg: "#8D2905", ink: "#FFE7CB", pop: "#FFB04A",
   }),
   book({
     slug: "kaktarua", title: { en: "Kaktarua", bn: "কাকতাড়ুয়া" },
@@ -187,7 +189,7 @@ export const BOOKS: Book[] = [
       bn: "মাঝরাতের কলকাতায় ফাঁকা মোড়ে নাচে অবিকল এক দেখতে দুই কিশোরী। কারা যেন শহরের গায়ে ব্যঙ্গচিত্র এঁকে যায়। অনেক দূরের গ্রামে, ভুলে যাওয়া এক উৎসবের রাতে, খুন হয় একটি মেয়ে। রোম্যান্টিক ফ্যান্টাসি উপন্যাস।",
     },
     contentNote: { en: "Contains: a killing, self-harm.", bn: "আছে: খুন, নিজেকে আঘাত করা।" },
-    cloth: "#3F1517", foil: "#F6EADF", bg: "#3A1214", ink: "#F3E6DC",
+    cloth: "#3F1517", foil: "#F6EADF", bg: "#6B1A2A", ink: "#FCEFE4", pop: "#FFFFFF",
   }),
   book({
     slug: "ghumghat", title: { en: "Ghumghat", bn: "ঘুমঘাট" },
@@ -199,7 +201,7 @@ export const BOOKS: Book[] = [
       en: "As children, Jhil and Bodhisattwa made a pact. If life ever beat them completely, they would drop everything and run away to Ghumghat. Now two runaway friends and one very ugly cat are searching the hills and forests for a place that may exist only in a story, where everything is supposed to turn out all right.",
       bn: "ছোটবেলায় ঝিল আর বোধিসত্ত্ব একটা চুক্তি করেছিল: জীবন যদি কোনোদিন পুরোপুরি হারিয়ে দেয়, সব ফেলে ওরা ঘুমঘাটে চলে যাবে। এখন দুই ঘরপালানো বন্ধু আর একটা ভীষণ বিশ্রী দেখতে বিড়াল পাহাড়-জঙ্গলে এমন একটা জায়গা খুঁজছে, যা হয়তো শুধু গল্পেই আছে। সেখানে নাকি সব ঠিক হয়ে যায়।",
     },
-    cloth: "#26443E", foil: "#F1E0BC", bg: "#1F3D37", ink: "#F1E3C4",
+    cloth: "#26443E", foil: "#F1E0BC", bg: "#24593E", ink: "#FBEFD0", pop: "#FBEFD0",
   }),
   book({
     slug: "bhasanbari", title: { en: "Bhasanbari", bn: "ভাসানবাড়ি" },
@@ -210,7 +212,7 @@ export const BOOKS: Book[] = [
       en: "The village once gave its idols to that pond. Some say its spirit moved into the house, and that the house carries people away the same way. From its roof you can see an unfamiliar sky. And at fixed intervals, like Halley’s comet, someone comes back. Who? And does this house obey time at all?",
       bn: "গ্রামের সব প্রতিমা একদিন ওই পুকুরেই ভাসান হত। লোকে বলে, পুকুরের আত্মা এখন বাড়িটার ভিতরে থাকে, আর বাড়িটাও মানুষকে তেমনই ভাসিয়ে নিয়ে যায়। ছাদ থেকে দেখা যায় অচেনা আকাশ। আর হ্যালির ধূমকেতুর মতো, নির্দিষ্ট সময় পরপর কেউ একজন ফিরে আসে। কে সে? এ বাড়ি কি আদৌ সময়ের নিয়ম মানে?",
     },
-    cloth: "#12294A", foil: "#A9DCF2", bg: "#10233F", ink: "#D6E4F2",
+    cloth: "#12294A", foil: "#A9DCF2", bg: "#17567F", ink: "#FFF2D2", pop: "#FFDF94",
   }),
   book({
     slug: "bhalobesechhilo-jara", title: { en: "Bhalobesechhilo Jara", bn: "ভালোবেসেছিল যারা" },
@@ -222,7 +224,7 @@ export const BOOKS: Book[] = [
       en: "Ask someone to imagine a butterfly, then to colour it in. The colour they pick is supposed to tell you what you are to them. Stories of love, and of the small games people play to avoid the word.",
       bn: "কাউকে একটা প্রজাপতি ভাবতে বলুন, তারপর রং করতে। সে যে রং বাছবে, তাতেই নাকি বোঝা যায় আপনি তার কে। ভালোবাসার গল্প, আর শব্দটা মুখে না আনার যত খেলা।",
     },
-    cloth: "#A31C25", foil: "#FFF4EE", bg: "#86171F", ink: "#FFF0EA",
+    cloth: "#A31C25", foil: "#FFF4EE", bg: "#F9C3BC", ink: "#4A0712", pop: "#C4122A",
   }),
   book({
     slug: "taldighite-bhasiye-debo", title: { en: "Taldighite Bhasiye Debo", bn: "তালদিঘিতে ভাসিয়ে দেব" },
@@ -234,7 +236,7 @@ export const BOOKS: Book[] = [
       en: "Agamani is thirty and running on a treadmill when she notices the gap. All that’s left is one yellowed photograph: five teenagers in school uniform. A fairy tale wrapped in a mystery.",
       bn: "ট্রেডমিলে দৌড়তে দৌড়তে বছর তিরিশের আগমনী টের পায় ফাঁকটা। পড়ে আছে শুধু হলদে হয়ে যাওয়া একটা ছবি, স্কুলড্রেস পরা পাঁচজন। রহস্যে মোড়া এক রূপকথা।",
     },
-    cloth: "#20387A", foil: "#FBF1DC", bg: "#1B2F66", ink: "#F1EAD8",
+    cloth: "#20387A", foil: "#FBF1DC", bg: "#2245C0", ink: "#FFF3DA", pop: "#FFFFFF",
   }),
   book({
     slug: "andhare-joler-kolahol", title: { en: "Andhare Joler Kolahol", bn: "আঁধারে জলের কোলাহল" },
@@ -245,7 +247,7 @@ export const BOOKS: Book[] = [
       en: "Unpublished stories from ten years of his life. A young woman looks for work in Kolkata, a science fiction writer hides from his wife’s opinions, and a very short footballer never misses a set piece. Some of them end in the dark anyway.",
       bn: "দশ বছরের অপ্রকাশিত গল্প। কলকাতার রাস্তায় চাকরি খুঁজছে এক তরুণী, স্ত্রীর কথায় জেরবার এক কল্পবিজ্ঞান লেখক, বেঁটেখাটো এক ফুটবলার যার সেট পিস কখনও ফসকায় না। কয়েকটা গল্প তবু অন্ধকারেই শেষ হয়।",
     },
-    cloth: "#3B2D2E", foil: "#F0E4DF", bg: "#2B2122", ink: "#EBDDD8",
+    cloth: "#3B2D2E", foil: "#F0E4DF", bg: "#5A3F42", ink: "#FBEAE4", pop: "#FFFFFF",
   }),
   book({
     slug: "mrito-pechader-gaan", title: { en: "Mrito Pechader Gaan", bn: "মৃত পেঁচাদের গান" },
@@ -257,7 +259,7 @@ export const BOOKS: Book[] = [
       en: "Stories that move from an old temple to Kapilavastu to a sleepless night at home. Best read in the hour before it gets light.",
       bn: "প্রাচীন মন্দির থেকে কপিলাবস্তু, সেখান থেকে ঘুম না আসা একটা রাত। ভোরের আলো ফোটার ঠিক আগে পড়ার মতো গল্প।",
     },
-    cloth: "#A60F2D", foil: "#FBEFD6", bg: "#720D22", ink: "#FBEFD6",
+    cloth: "#A60F2D", foil: "#FBEFD6", bg: "#A10942", ink: "#FFF1D6", pop: "#FFF1D6",
   }),
   book({
     slug: "sera-45", title: { en: "Sera 45", bn: "সেরা ৪৫" },
@@ -269,7 +271,7 @@ export const BOOKS: Book[] = [
       en: "Horror, romance, thrillers and comedy. If you want to know everything he can do, start here and take your time.",
       bn: "হরর, প্রেম, থ্রিলার, হাসির গল্প। উনি কী কী লিখতে পারেন জানতে হলে এখান থেকেই শুরু করুন। তাড়া নেই।",
     },
-    cloth: "#171717", foil: "#E9C543", bg: "#141414", ink: "#EBD27A",
+    cloth: "#171717", foil: "#E9C543", bg: "#17150F", ink: "#F6E7B8", pop: "#F2C53D",
   }),
   book({
     slug: "sayaknama", title: { en: "Sayaknama", bn: "সায়কনামা" },
@@ -281,7 +283,7 @@ export const BOOKS: Book[] = [
       en: "Gossip, memory, anger, jokes and stray thoughts, chosen from what Sayak Aman has posted on Facebook since 2018. It isn’t a tidy autobiography or a set of essays on a theme. It is one person at different moments: funny, uncomfortable, tender, and never shy.",
       bn: "কেচ্ছা, স্মৃতি, রাগ, ঠাট্টা আর এলোমেলো ভাবনা, ২০১৮ থেকে ফেসবুকে যা লিখেছেন সেখান থেকে বেছে নেওয়া। গোছানো আত্মজীবনী নয়, এক বিষয়ের প্রবন্ধও নয়। একই মানুষ, নানা সময়ে: কখনও মজার, কখনও অস্বস্তিকর, কখনও নরম, লজ্জা পান না কখনওই।",
     },
-    cloth: "#87505A", foil: "#F9EFB4", bg: "#EBD6D0", ink: "#3D1F2B",
+    cloth: "#87505A", foil: "#F9EFB4", bg: "#813850", ink: "#FFF0E2", pop: "#FFE48C",
   }),
 ];
 

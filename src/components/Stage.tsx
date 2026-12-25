@@ -60,7 +60,8 @@ function Lights() {
     lamp.current.intensity += (to.lamp - lamp.current.intensity) * k;
     // as the shelf scrolls away its shadows go first, so none is cut off by the page below
     const gone = S.mode === "home" ? smoother(0.05, 0.6, (M.y - sectionPx() * PINNED) / S.size.h) : 0;
-    shade.current.opacity += (to.shade * (1 - gone) - shade.current.opacity) * (gone ? 1 : k);
+    const soft = S.mode === "home" ? 1 - 0.55 * M.shelf : 1; // and they stay faint behind the shelf's buttons
+    shade.current.opacity += (to.shade * soft * (1 - gone) - shade.current.opacity) * (gone ? 1 : k);
     key.current.color.lerp(to.tint, k);
     scene.environmentIntensity += (to.room - scene.environmentIntensity) * k;
     // the reading lamp follows the pointer

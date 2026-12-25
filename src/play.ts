@@ -65,7 +65,7 @@ export function letGo() {
 /** Advance by one frame, before any book is placed. */
 export function playTick(dt: number) {
   const free = S.pointer.on && !S.reduced && !S.hl && !spin.held;
-  const { left, width, top, height } = DECK.rect;
+  const { left, width, top, height } = DECK.room;
   const cx = S.mode === "home" ? S.size.w / 2 : left + width / 2;
   const nx = Math.max(-1, Math.min(1, (S.pointer.x - cx) / (S.size.w * 0.45)));
   const ny = Math.max(-1, Math.min(1, (S.pointer.y - top - height / 2) / (S.size.h * 0.5)));

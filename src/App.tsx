@@ -4,6 +4,7 @@ import { S, VIEW_H, isNarrow, type BookView, type HomeView, type Mode, type Stro
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
 import { DECK, LAST, heroRestY, resetHome, shelfRestY, showBook, snapScroll, tick } from "./motion";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
+import { SECTIONS, lit } from "./ink";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
 import { LangContext, type Lang } from "./i18n";
 import { playPageSound } from "./audio";
@@ -11,7 +12,7 @@ import Stage from "./components/Stage";
 import Deck from "./components/Deck";
 import Dial from "./components/Dial";
 import { NO_DEDICATION, written, type Dedication } from "./components/DedicationForm";
-import { BottomBar, Header, Search, WhereToStart, type SectionId } from "./components/Chrome";
+import { Header, Search, WhereToStart, type SectionId } from "./components/Chrome";
 import OpenControls, { FlatPages } from "./components/OpenControls";
 import Home from "./views/Home";
 import Detail, { BuyBar, ViewTab } from "./views/Detail";
@@ -57,12 +58,8 @@ const scrollTo = (y: number, smooth: boolean) =>
   window.scrollTo({ top: y, behavior: smooth && !S.reduced ? "smooth" : "instant" });
 const topOf = (id: string) => {
   const el = document.getElementById(id);
-  // a section without a space of its own above it is given one, clear of the header
-  const room = el?.classList.contains("section-next") ? 112 : 0;
-  return el ? Math.ceil(el.getBoundingClientRect().top + window.scrollY) - room : 0;
+  return el ? Math.ceil(el.getBoundingClientRect().top + window.scrollY) : 0;
 };
-
-const DAY = ["#D9DFE0", "#12191D"], NIGHT = ["#0A0E13", "#E8DEC8"];
 
 /** The light on the page: the clock's, unless the lamp has been switched by hand. */
 function useLight() {
@@ -111,7 +108,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const [dedications, setDedications] = useState<Record<string, Dedication>>({});
   const dedicate = useCallback((slug: string, d: Dedication) => setDedications((m) => ({ ...m, [slug]: d })), []);
 
-  const [home, setHome] = useState<HomeView>({ zone: "hero", hero: 0, released: false, dark: false, covered: false });
+  const [home, setHome] = useState<HomeView>({ zone: "hero", hero: 0, released: false, ink: "", covered: false });
   const [selected, setSelected] = useState(FEATURED[LAST]);
   const [arrange, setArrange] = useState<Arrange>("room");
   const order = useMemo(() => arranged(arrange), [arrange]);
@@ -262,7 +259,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         // back to the same book, on its painting or on the shelf
         const i = FEATURED.indexOf(from.slug);
         const shelf = i < 0 || from.zone !== "hero";
-        setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, dark: false, covered: false }));
+        setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, ink: "", covered: false }));
         if (shelf) { setSelected(from.slug); S.selected = from.slug; }
         y = shelf ? shelfRestY() : heroRestY(i);
       } else if (from) y = from.y;
@@ -286,8 +283,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   };
   /** The dial has settled on a book. */
   const tuneTo = (slug: string) => {
-    if (mode === "open") openBook(slug);
-    else if (mode === "detail") viewBook(slug);
+    if (mode === "detail") viewBook(slug);
     else if (inHero && FEATURED.includes(slug)) { setAim(slug); scrollTo(heroRestY(FEATURED.indexOf(slug)), true); }
     else showOnShelf(slug);
   };
@@ -315,18 +311,17 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   // ── colour ──
   const room = roomById(book.room);
-  const [bg, ink] =
-    night ? NIGHT
-    : route.name === "book" ? [book.bg, book.ink]
-    : mode === "home" && home.zone === "shelf" && !home.released ? [room.bg, room.ink]
-    : DAY;
+  const { bg, ink, pop } =
+    mode === "page" ? SECTIONS.tonight
+    : lit(mode === "home" && home.zone !== "hero" ? room : book, night);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.toggleAttribute("data-slow", slow);
     root.dataset.light = light;
     root.style.setProperty("--bg", bg);
     root.style.setProperty("--ink", ink);
-  }, [light, slow, bg, ink]);
+    root.style.setProperty("--accent", pop);
+  }, [light, slow, bg, ink, pop]);
   useEffect(() => { if (hl) document.documentElement.dataset.hl = hl; else delete document.documentElement.dataset.hl; }, [hl]);
   useEffect(() => {
     const author = SITE.author[lang], bn = lang === "bn";
@@ -519,10 +514,11 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   return (
     <>
-      <Deck mode={mode} flat={!glOK} />
+      <Deck mode={mode} night={night} flat={!glOK} onView={viewBook} />
 
       <Header
-        dark={mode === "home" && home.dark}
+        ink={mode === "home" ? home.ink || "var(--head-ink, var(--ink))" : "var(--ink)"}
+        air={mode === "home" && home.zone !== "below"}
         above={mode === "home" ? home.covered : mode !== "open"}
         veil={mode === "detail" || mode === "cart" || mode === "page"}
         cartCount={cart.reduce((a, i) => a + i.qty, 0)}
@@ -543,7 +539,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         order={order}
         arrange={arrange}
         onTune={tuneTo}
-        hidden={mode === "cart" || mode === "page" || (mode === "home" && home.released)}
+        hidden={mode === "cart" || mode === "page" || mode === "open" || (mode === "home" && home.released)}
         half={mode === "detail"}
         soundOn={soundOn}
       />
@@ -565,7 +561,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
       {mode === "home" && (
         <Home
-          featured={inHero ? FEATURED[home.hero] : null}
+          night={night}
           selected={selected}
           order={order}
           onSelect={setSelected}
@@ -577,7 +573,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onOpenBook={openBook}
           onViewBook={viewBook}
           onShow={showOnShelf}
-          onAbout={() => goSection("about")}
           dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
           onDedication={(d) => dedicate("kuashar-phool", d)}
         />
@@ -637,8 +632,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       )}
       {route.name === "tonight" && <Tonight />}
       {route.name === "lost" && <NotFound />}
-
-      <BottomBar hidden={mode !== "home" || home.released} onFind={() => goSection("listen")} onStart={() => setDialog("start")} />
 
       {dialog === "start" && <WhereToStart onClose={() => setDialog(null)} onResolve={(slug) => { setDialog(null); showOnShelf(slug); }} />}
       {dialog === "search" && <Search onClose={() => setDialog(null)} onPick={(slug) => { setDialog(null); viewBook(slug); }} />}
