@@ -1,0 +1,646 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format } from "./site.config";
+import { S, VIEW_H, isNarrow, type BookView, type HomeView, type Mode, type Stroke } from "./stageState";
+import { STACK, dragBy, letGo, pickUp, row } from "./play";
+import { DECK, LAST, heroRestY, resetHome, shelfRestY, showBook, snapScroll, tick } from "./motion";
+import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
+import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
+import { LangContext, type Lang } from "./i18n";
+import { playPageSound } from "./audio";
+import Stage from "./components/Stage";
+import Deck from "./components/Deck";
+import Dial from "./components/Dial";
+import { NO_DEDICATION, written, type Dedication } from "./components/DedicationForm";
+import { BottomBar, Header, Search, WhereToStart, type SectionId } from "./components/Chrome";
+import OpenControls, { FlatPages } from "./components/OpenControls";
+import Home from "./views/Home";
+import Detail, { BuyBar, ViewTab } from "./views/Detail";
+import Cart from "./views/Cart";
+import Tonight, { NotFound } from "./views/Tonight";
+
+export interface CartItem {
+  key: string;
+  slug: string;
+  format: Format;
+  qty: number;
+  inscription?: string;
+}
+
+type Route = { name: "home" } | { name: "cart" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
+
+function parseHash(): Route {
+  const h = window.location.hash.replace(/^#/, "");
+  const m = h.match(/^\/book\/([\w-]+)(?:\/page\/(\d+))?$/);
+  if (m && BOOKS.some((b) => b.slug === m[1]))
+    return { name: "book", slug: m[1], page: m[2] ? Math.min(FOLIOS, Math.max(1, parseInt(m[2], 10))) : undefined };
+  return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
+}
+const modeOf = (r: Route): Mode => (r.name === "book" ? (r.page ? "open" : "detail") : r.name === "home" || r.name === "cart" ? r.name : "page");
+
+/** localStorage-backed state. */
+function useStored<T>(key: string, initial: T) {
+  const [v, set] = useState<T>(() => {
+    try {
+      const s = localStorage.getItem(key);
+      return s ? (JSON.parse(s) as T) : initial;
+    } catch { return initial; }
+  });
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage unavailable */ } }, [key, v]);
+  return [v, set] as const;
+}
+
+const glOK = (() => {
+  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+})();
+
+const scrollTo = (y: number, smooth: boolean) =>
+  window.scrollTo({ top: y, behavior: smooth && !S.reduced ? "smooth" : "instant" });
+const topOf = (id: string) => {
+  const el = document.getElementById(id);
+  // a section without a space of its own above it is given one, clear of the header
+  const room = el?.classList.contains("section-next") ? 112 : 0;
+  return el ? Math.ceil(el.getBoundingClientRect().top + window.scrollY) - room : 0;
+};
+
+const DAY = ["#D9DFE0", "#12191D"], NIGHT = ["#0A0E13", "#E8DEC8"];
+
+/** The light on the page: the clock's, unless the lamp has been switched by hand. */
+function useLight() {
+  const air = useClock(isOnAir);
+  const [hand, setHand] = useState(lampChoice);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const on = () => setHand(lampChoice()); // setting the clock hands the lamp back to it
+    window.addEventListener("sa-clock", on);
+    return () => window.removeEventListener("sa-clock", on);
+  }, []);
+  // ten o'clock, while the page is open: the light goes down over eight seconds
+  const was = useRef(air);
+  const falling = air && !was.current && !hand && justTurnedTen();
+  useLayoutEffect(() => {
+    was.current = air;
+    if (!falling) return;
+    setSlow(true);
+    const t = setTimeout(() => setSlow(false), 9000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [air]);
+  const light: Light = hand ?? (air ? "night" : "day");
+  const choose = (l: Light) => { setLampChoice(l); setHand(l); setSlow(false); };
+  return { light, slow: slow || falling, choose };
+}
+
+export default function App() {
+  const [lang, setLang] = useStored<Lang>("sa-lang", "en");
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  return <LangContext.Provider value={lang}><Site lang={lang} setLang={setLang} /></LangContext.Provider>;
+}
+
+function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  const [route, setRoute] = useState<Route>(parseHash);
+  const [visit, setVisit] = useState(0); // counts navigations, so each one starts fresh
+  const mode = modeOf(route);
+  const { light, slow, choose } = useLight();
+  const night = light === "night";
+
+  const [storedCart, setCart] = useStored<CartItem[]>("sa-cart", []);
+  const cart = useMemo(() => storedCart.filter((i) => BOOKS.some((b) => b.slug === i.slug && canSell(b))), [storedCart]);
+  const [strokes, setStrokes] = useStored<Record<string, Stroke[]>>("sa-strokes", {});
+  const [soundOn, setSoundOn] = useStored("sa-sound", false);
+  const [bookmarks, setBookmarks] = useStored<Record<string, number>>("sa-bookmarks", {});
+  const [dedications, setDedications] = useState<Record<string, Dedication>>({});
+  const dedicate = useCallback((slug: string, d: Dedication) => setDedications((m) => ({ ...m, [slug]: d })), []);
+
+  const [home, setHome] = useState<HomeView>({ zone: "hero", hero: 0, released: false, dark: false, covered: false });
+  const [selected, setSelected] = useState(FEATURED[LAST]);
+  const [arrange, setArrange] = useState<Arrange>("room");
+  const order = useMemo(() => arranged(arrange), [arrange]);
+  const [flat, setFlat] = useState(!glOK);
+  const [view, setView] = useState<BookView>("front");
+  const [hl, setHl] = useState<null | "pink" | "yellow">(null);
+  const [dialog, setDialog] = useState<null | "search" | "start">(null);
+  const [drawn, setDrawn] = useState(false); // the covers have been drawn, in the right typefaces
+  const [stageReady, setStageReady] = useState(false);
+  const glow = useRef<HTMLDivElement>(null);
+  /** The book being travelled to on the home page. The dial waits there until the page arrives. */
+  const [aim, setAim] = useState<string | null>(null);
+
+  const setDone = SET.slugs.every((slug) => cart.some((i) => i.slug === slug));
+  const inHero = mode === "home" && home.zone === "hero";
+  const current =
+    route.name === "book" ? route.slug
+    : route.name === "cart" ? (cart[0]?.slug ?? selected)
+    : inHero ? FEATURED[home.hero] : selected;
+  const book = bookBySlug(current);
+  const page = route.name === "book" ? route.page ?? 1 : 1;
+  const words = written(dedications[current] ?? NO_DEDICATION);
+
+  // the latest values, for listeners that are attached once
+  const live = useRef({ route, mode, home, selected, order, soundOn, current, hl, aim, dedications });
+  live.current = { route, mode, home, selected, order, soundOn, current, hl, aim, dedications };
+
+  // ── one-time setup ──
+  useEffect(() => {
+    history.scrollRestoration = "manual";
+    let gone = false;
+    void (async () => {
+      await Promise.all([loadFonts(), loadCovers()]);
+      // draw the covers one book at a time, so the page stays responsive meanwhile
+      if (glOK) for (const slug of new Set([...FEATURED, ...BOOKS.map((b) => b.slug)])) {
+        bookTextures(bookBySlug(slug));
+        await new Promise((r) => setTimeout(r));
+      }
+      if (!gone) setDrawn(true);
+    })();
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => { S.reduced = mq.matches; };
+    on();
+    mq.addEventListener("change", on);
+    S.onHome = (v) => {
+      setHome(v);
+      const { aim } = live.current;
+      // the hand-over to the shelf always happens with the last featured book
+      if (v.zone === "hero") {
+        setSelected(FEATURED[LAST]);
+        setArrange("room"); // the opening follows the rooms, so the dial must too
+        if (aim && FEATURED[v.hero] === aim) setAim(null);
+      } else if (v.zone === "shelf" && aim) { setSelected(aim); setAim(null); }
+    };
+    // the visitor takes over: stop heading for the book
+    const drop = () => { if (live.current.aim) setAim(null); };
+    window.addEventListener("wheel", drop, { passive: true });
+    window.addEventListener("touchmove", drop, { passive: true });
+    let still = 0;
+    const resize = () => {
+      if (DECK.win) DECK.win.dataset.still = "1";
+      clearTimeout(still);
+      still = window.setTimeout(() => { delete DECK.win?.dataset.still; }, 250);
+    };
+    window.addEventListener("resize", resize);
+    return () => {
+      mq.removeEventListener("change", on);
+      window.removeEventListener("wheel", drop);
+      window.removeEventListener("touchmove", drop);
+      window.removeEventListener("resize", resize);
+      clearTimeout(still);
+      gone = true;
+      S.onHome = () => {};
+    };
+  }, []);
+  useEffect(() => {
+    if (glOK) return; // otherwise the 3D stage runs the clock
+    let raf = 0;
+    const loop = () => { tick(); raf = requestAnimationFrame(loop); };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // ── moving between views ──
+  const section = useRef<SectionId | null>(null);
+  const was = useRef<{ mode: Mode; slug: string; y: number; zone: HomeView["zone"] } | null>(null);
+  useEffect(() => {
+    const on = () => {
+      const { mode, current, home } = live.current;
+      const old = was.current;
+      was.current = { mode, slug: current, y: mode === "home" ? window.scrollY : old?.y ?? 0, zone: mode === "home" ? home.zone : old?.zone ?? "hero" };
+      setRoute(parseHash());
+      setVisit((v) => v + 1);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+
+  const go = (hash: string) => { window.location.hash = hash; };
+  /** Change the page in place, without a new history entry. */
+  const replace = (r: Route & { name: "book" }) => {
+    history.replaceState(null, "", `#/book/${r.slug}${r.page ? `/page/${r.page}` : ""}`);
+    setRoute(r);
+  };
+  const viewBook = useCallback((slug: string) => go(`#/book/${slug}`), []);
+  const openBook = useCallback((slug: string) => {
+    const d = live.current.dedications[slug];
+    go(`#/book/${slug}/page/${d && written(d) ? TITLE_PAGE : S.bookmark[slug] ?? 1}`);
+  }, []);
+  const goSection = useCallback((id: SectionId) => {
+    const y = () => (id === "top" ? 0 : id === "shelf" ? shelfRestY() : topOf(id));
+    if (live.current.mode === "home") scrollTo(y(), true);
+    else { section.current = id; go("#/"); }
+  }, []);
+  const goHome = useCallback(() => go("#/"), []);
+
+  // the stage learns about a change of view before the next frame is drawn
+  const shown = useRef<{ mode: Mode | null; slug: string }>({ mode: null, slug: "" });
+  useLayoutEffect(() => {
+    const old = shown.current;
+    shown.current = { mode, slug: current };
+    S.page = page;
+    if (mode === "home") {
+      if (old.mode !== "home") { S.mode = mode; S.nav++; }
+      return;
+    }
+    S.slug = current;
+    if (old.mode !== mode || (mode === "open" && old.slug !== current)) {
+      S.mode = mode;
+      S.nav++;
+    } else if (old.slug !== current) {
+      const n = order.length;
+      let d = order.indexOf(current) - order.indexOf(old.slug);
+      if (d > n / 2) d -= n;
+      if (d < -n / 2) d += n;
+      showBook(current, d < 0 ? -1 : 1);
+    }
+  }, [mode, current, page, order]);
+
+  // where each view starts
+  useLayoutEffect(() => {
+    let y = 0;
+    const from = was.current, to = section.current;
+    section.current = null;
+    if (mode === "home") {
+      if (to) y = to === "top" ? 0 : to === "shelf" ? shelfRestY() : topOf(to);
+      else if (from && (from.mode === "detail" || from.mode === "open") && from.zone !== "below") {
+        // back to the same book, on its painting or on the shelf
+        const i = FEATURED.indexOf(from.slug);
+        const shelf = i < 0 || from.zone !== "hero";
+        setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, dark: false, covered: false }));
+        if (shelf) { setSelected(from.slug); S.selected = from.slug; }
+        y = shelf ? shelfRestY() : heroRestY(i);
+      } else if (from) y = from.y;
+      resetHome();
+    }
+    scrollTo(y, false);
+    snapScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit]);
+
+  useEffect(() => { setView("front"); }, [current, mode]);
+  useEffect(() => { if (mode !== "open") setHl(null); }, [mode]);
+  useEffect(() => { if (mode === "open" && stageReady) return printAhead(book); }, [mode, book, stageReady]);
+
+  /** Pick a book out on the shelf, from anywhere on the site. */
+  const showOnShelf = (slug: string) => {
+    setFlat(!glOK);
+    if (mode === "home" && home.zone === "shelf") setSelected(slug);
+    else setAim(slug);
+    goSection("shelf");
+  };
+  /** The dial has settled on a book. */
+  const tuneTo = (slug: string) => {
+    if (mode === "open") openBook(slug);
+    else if (mode === "detail") viewBook(slug);
+    else if (inHero && FEATURED.includes(slug)) { setAim(slug); scrollTo(heroRestY(FEATURED.indexOf(slug)), true); }
+    else showOnShelf(slug);
+  };
+
+  // ── what the stage reads ──
+  S.night = night;
+  S.slow = slow;
+  S.room = book.room;
+  S.order = order;
+  S.groups = order.map((slug) => groupOf(bookBySlug(slug), arrange).id);
+  S.selected = selected;
+  S.front = mode === "home" || mode === "detail" ? current : null;
+  S.flatShelf = flat;
+  S.view = view;
+  S.hl = hl;
+  S.bookmark = bookmarks;
+  S.inscription = words;
+  const inCartSlugs = [...new Set(cart.map((i) => i.slug))];
+  S.cart = setDone ? [...SET.slugs, ...inCartSlugs.filter((s) => !SET.slugs.includes(s))] : inCartSlugs;
+  S.slipcase = setDone;
+  useEffect(() => {
+    S.strokes = mode === "open" ? strokes[current] ?? [] : [];
+    S.strokesTick++;
+  }, [strokes, mode, current]);
+
+  // ── colour ──
+  const room = roomById(book.room);
+  const [bg, ink] =
+    night ? NIGHT
+    : route.name === "book" ? [book.bg, book.ink]
+    : mode === "home" && home.zone === "shelf" && !home.released ? [room.bg, room.ink]
+    : DAY;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-slow", slow);
+    root.dataset.light = light;
+    root.style.setProperty("--bg", bg);
+    root.style.setProperty("--ink", ink);
+  }, [light, slow, bg, ink]);
+  useEffect(() => { if (hl) document.documentElement.dataset.hl = hl; else delete document.documentElement.dataset.hl; }, [hl]);
+  useEffect(() => {
+    const author = SITE.author[lang], bn = lang === "bn";
+    document.title =
+      route.name === "book" ? `${book.title[lang]}, ${author}`
+      : route.name === "cart" ? `${bn ? "কার্ট" : "Cart"}, ${author}`
+      : route.name === "tonight" ? `${bn ? "আজ রাতের গল্প" : "Tonight's story"}, ${author}`
+      : `${author}, ${bn ? "বই" : "books"}`;
+  }, [route.name, book, lang]);
+
+  // ── shelf ──
+  const select = useCallback((by: number) => {
+    const { order } = live.current, n = order.length;
+    setSelected((s) => order[(((order.indexOf(s) + by) % n) + n) % n]);
+  }, []);
+  const onArrange = (k: Arrange) => {
+    if (k === arrange) return;
+    setArrange(k);
+    S.arranged++;
+  };
+
+  // ── turning pages ──
+  const turn = useCallback((dir: 1 | -1) => {
+    const r = live.current.route;
+    if (r.name !== "book" || !r.page) return;
+    const spread = (r.page - 1) >> 1;
+    const next = isNarrow() ? r.page + dir : (spread + dir) * 2 + 1;
+    if (next < 1 || next > SPREADS * 2) return;
+    if ((next - 1) >> 1 !== spread) playPageSound(live.current.soundOn);
+    setBookmarks((m) => ({ ...m, [r.slug]: next }));
+    replace({ ...r, page: next });
+  }, [setBookmarks]);
+
+  // ── pointer: hover, click, swipe, highlighter ──
+  useEffect(() => {
+    const blocked = (e: Event) => !!(e.target as Element).closest?.("button, a, input, summary, dialog, [data-block], header, .tab, .sheet");
+    // one press: what it landed on, what it turned into, and how fast it is going
+    let start: { x: number; y: number; hit: string | null; doing: null | "spin" | "row"; lx: number; ly: number; t: number; v: number; acc: number; steps: number } | null = null;
+    const stepPx = (e: PointerEvent) => (e.pointerType === "touch" ? 64 : 92); // drag this far and the next book turns out
+    const track = (e: PointerEvent) => {
+      const p = S.pointer;
+      p.on = e.pointerType !== "touch";
+      p.x = e.clientX;
+      p.y = e.clientY;
+      p.nx = (e.clientX / S.size.w) * 2 - 1;
+      p.ny = 1 - (e.clientY / S.size.h) * 2;
+      p.free = e.pointerType !== "touch" && !blocked(e);
+      glow.current?.style.setProperty("--x", `${e.clientX}px`);
+      glow.current?.style.setProperty("--y", `${e.clientY}px`);
+    };
+    const move = (e: PointerEvent) => {
+      track(e);
+      if (start && !S.drawing) drag(e, start);
+      const d = S.drawing;
+      if (!d) return;
+      const p = S.pagePoint?.(S.pointer.nx, S.pointer.ny), last = d.points[d.points.length - 1];
+      if (p && p.side === d.side && Math.hypot(p.x - last.x, p.y - last.y) > 0.006) {
+        d.points.push({ x: p.x, y: p.y });
+        S.strokesTick++;
+      }
+    };
+    /** Dragging a book turns it in the hand; dragging the shelf pulls the row along. */
+    const drag = (e: PointerEvent, s: NonNullable<typeof start>) => {
+      const { mode, home, selected } = live.current;
+      if (!s.doing) {
+        const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y), touch = e.pointerType === "touch";
+        if (Math.hypot(dx, dy) < 6 || (touch && dy > dx)) return;
+        const shelf = mode === "home" && home.zone === "shelf";
+        if (shelf && !S.flatShelf && (touch || s.hit !== selected)) { s.doing = "row"; row.held = true; }
+        else if (s.hit && (mode === "home" || mode === "detail" || mode === "cart")) { s.doing = "spin"; pickUp(mode === "cart" ? STACK : s.hit); }
+        else return;
+      }
+      const dx = e.clientX - s.lx, dy = e.clientY - s.ly, dt = Math.max(1, e.timeStamp - s.t);
+      s.lx = e.clientX; s.ly = e.clientY; s.t = e.timeStamp;
+      if (s.doing === "spin") { dragBy(dx, dy); return; }
+      s.v += (dx / dt - s.v) * 0.5;
+      s.acc += dx;
+      const step = stepPx(e), n = Math.trunc(s.acc / step);
+      if (n) { s.acc -= n * step; s.steps += Math.abs(n); select(-n); }
+      row.to = (s.acc * VIEW_H) / S.size.h;
+    };
+    const down = (e: PointerEvent) => {
+      track(e);
+      if (e.button !== 0 || !e.isPrimary || blocked(e)) return;
+      const hit = S.pick?.(S.pointer.nx, S.pointer.ny)?.slug ?? null;
+      start = { x: e.clientX, y: e.clientY, hit, doing: null, lx: e.clientX, ly: e.clientY, t: e.timeStamp, v: 0, acc: 0, steps: 0 };
+      const { mode, hl } = live.current;
+      if (mode === "open" && hl) {
+        const p = S.pagePoint?.(S.pointer.nx, S.pointer.ny);
+        if (p) S.drawing = { color: hl, side: p.side, spread: (S.page - 1) >> 1, points: [{ x: p.x, y: p.y }] };
+      }
+    };
+    const up = (e: PointerEvent) => {
+      const s = start, d = S.drawing;
+      start = null;
+      if (d) {
+        S.drawing = null;
+        S.strokesTick++;
+        if (d.points.length > 1) { const slug = S.slug; setStrokes((m) => ({ ...m, [slug]: [...(m[slug] ?? []), d] })); }
+        return;
+      }
+      letGo();
+      if (!s) return;
+      track(e);
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      const { mode, home, selected, hl } = live.current;
+      const onShelf = mode === "home" && home.zone === "shelf" && !S.flatShelf;
+      if (s.doing === "row") {
+        // a flick carries on for up to four books; a short, clear pull always moves one
+        const still = e.timeStamp - s.t > 90;
+        const n = still ? 0 : Math.max(-4, Math.min(4, Math.round((s.v * 190) / stepPx(e))));
+        const go = n || (!s.steps && Math.abs(dx) > 36 ? Math.sign(dx) : 0);
+        if (go) select(-go);
+      } else if (s.doing) return;
+      else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (mode === "open" && !hl) turn(dx < 0 ? 1 : -1);
+      } else if (Math.hypot(dx, dy) < 8) {
+        const hit = S.pick?.(S.pointer.nx, S.pointer.ny);
+        if (!hit) return;
+        if (mode === "open") { if (!hl) turn((isNarrow() ? S.pointer.nx > 0 : hit.side > 0) ? 1 : -1); }
+        else if (mode === "detail") openBook(hit.slug);
+        else if (mode === "home") {
+          if (onShelf && hit.slug !== selected) setSelected(hit.slug);
+          else viewBook(hit.slug);
+        }
+      }
+    };
+    const cancel = () => { letGo(); start = null; S.drawing = null; S.pointer.free = S.pointer.on = false; };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    document.documentElement.addEventListener("pointerleave", cancel);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      document.documentElement.removeEventListener("pointerleave", cancel);
+    };
+  }, [openBook, viewBook, select, turn, setStrokes]);
+
+  // ── keyboard ──
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]") || (e.target as Element).closest?.("input") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const { mode, current, home } = live.current;
+      if (e.key === "/") { e.preventDefault(); setDialog("search"); return; }
+      if (e.key === "Escape") {
+        if (mode === "open") viewBook(current);
+        else if (mode !== "home") goHome();
+        return;
+      }
+      const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!dir) return;
+      if (mode === "open") turn(dir);
+      else if (mode === "home" && home.zone === "shelf") select(dir);
+      else if (mode === "home" && home.zone === "hero") {
+        const i = home.hero + dir;
+        if (i >= 0) scrollTo(i > LAST ? shelfRestY() : heroRestY(i), true);
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [viewBook, goHome, turn, select]);
+
+  // ── cart ──
+  const add = useCallback((slug: string, format: Format, inscription?: string) => {
+    setCart((c) => {
+      // "one more" goes to the line already there, whatever its dedication
+      const key = inscription ? `${slug}|${format}|${inscription}` : c.find((i) => i.slug === slug && i.format === format)?.key ?? `${slug}|${format}|`;
+      return c.some((i) => i.key === key)
+        ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
+        : [...c, { key, slug, format, qty: 1, inscription }];
+    });
+  }, [setCart]);
+  const inCart = (slug: string, f: Format) => cart.reduce((a, i) => a + (i.slug === slug && i.format === f ? i.qty : 0), 0);
+  const changeQty = (key: string, d: number) => setCart((c) => c.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0));
+  const removeOne = (slug: string, f: Format) => {
+    const line = [...cart].reverse().find((i) => i.slug === slug && i.format === f);
+    if (line) changeQty(line.key, -1);
+  };
+
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); return true; } catch { return false; }
+  };
+  const spread = (page - 1) >> 1;
+  const bn = lang === "bn";
+
+  return (
+    <>
+      <Deck mode={mode} flat={!glOK} />
+
+      <Header
+        dark={mode === "home" && home.dark}
+        above={mode === "home" ? home.covered : mode !== "open"}
+        veil={mode === "detail" || mode === "cart" || mode === "page"}
+        cartCount={cart.reduce((a, i) => a + i.qty, 0)}
+        onLang={setLang}
+        light={light}
+        onLight={choose}
+        onHome={() => goSection("top")}
+        onCart={() => go("#/cart")}
+        onBook={viewBook}
+        onSection={goSection}
+        onSearch={() => setDialog("search")}
+        onStart={() => setDialog("start")}
+        soundOn={soundOn}
+        setSoundOn={setSoundOn}
+      />
+      <Dial
+        current={aim ?? current}
+        order={order}
+        arrange={arrange}
+        onTune={tuneTo}
+        hidden={mode === "cart" || mode === "page" || (mode === "home" && home.released)}
+        half={mode === "detail"}
+        soundOn={soundOn}
+      />
+
+      {/* the books: in front of the paintings, behind the text and controls */}
+      {glOK && drawn && (
+        <div className="pointer-events-none fixed left-0 top-0 z-20 h-[100lvh] w-full" aria-hidden>
+          <Stage onReady={() => setStageReady(true)} />
+        </div>
+      )}
+      {night && (
+        <div
+          ref={glow}
+          className="fade pointer-events-none fixed inset-0 z-[35] mix-blend-screen"
+          style={{ background: "radial-gradient(620px circle at var(--x, 50%) var(--y, 45%), rgba(255,176,98,0.16), transparent 72%)" }}
+          aria-hidden
+        />
+      )}
+
+      {mode === "home" && (
+        <Home
+          featured={inHero ? FEATURED[home.hero] : null}
+          selected={selected}
+          order={order}
+          onSelect={setSelected}
+          arrange={arrange}
+          onArrange={onArrange}
+          flat={flat}
+          canUnflat={glOK}
+          onFlat={setFlat}
+          onOpenBook={openBook}
+          onViewBook={viewBook}
+          onShow={showOnShelf}
+          onAbout={() => goSection("about")}
+          dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
+          onDedication={(d) => dedicate("kuashar-phool", d)}
+        />
+      )}
+      {mode === "detail" && (
+        <>
+          <Detail
+            key={visit}
+            current={current}
+            order={order}
+            onCurrent={(slug) => replace({ name: "book", slug })}
+            onBook={viewBook}
+            onBack={goHome}
+            onAdd={add}
+            onRemoveOne={removeOne}
+            inCart={inCart}
+            onOpenBook={openBook}
+            dedications={dedications}
+            onDedication={dedicate}
+          />
+          {stageReady && <ViewTab view={view} onView={setView} />}
+          <BuyBar book={book} inCart={inCart} onAdd={add} />
+        </>
+      )}
+      {mode === "open" && (
+        <>
+          <main className="sr-only">
+            <h1>{book.title[lang]}</h1>
+            <p>{bn ? "নমুনা পাতা এখনও আসেনি। প্রথম কয়েক পাতা এখানে থাকবে।" : "The sample has not been supplied yet. The first pages will be here."}</p>
+            {words && <p>{words}</p>}
+          </main>
+          {!glOK && <FlatPages book={book} page={page} />}
+          <OpenControls
+            page={page}
+            canMark={glOK}
+            onTurn={turn}
+            onClose={() => viewBook(current)}
+            hl={hl}
+            setHl={setHl}
+            soundOn={soundOn}
+            setSoundOn={setSoundOn}
+            marked={(strokes[current] ?? []).some((s) => s.spread === spread)}
+            onClear={() => setStrokes((m) => ({ ...m, [current]: (m[current] ?? []).filter((s) => s.spread !== spread) }))}
+            onCopyLink={copyLink}
+            onAdd={canSell(book) ? () => { add(current, "print"); go("#/cart"); } : undefined}
+          />
+        </>
+      )}
+      {mode === "cart" && (
+        <Cart
+          items={cart}
+          onQty={changeQty}
+          onRemove={(key) => setCart((c) => c.filter((i) => i.key !== key))}
+          onBook={viewBook}
+          onBack={goHome}
+        />
+      )}
+      {route.name === "tonight" && <Tonight />}
+      {route.name === "lost" && <NotFound />}
+
+      <BottomBar hidden={mode !== "home" || home.released} onFind={() => goSection("listen")} onStart={() => setDialog("start")} />
+
+      {dialog === "start" && <WhereToStart onClose={() => setDialog(null)} onResolve={(slug) => { setDialog(null); showOnShelf(slug); }} />}
+      {dialog === "search" && <Search onClose={() => setDialog(null)} onPick={(slug) => { setDialog(null); viewBook(slug); }} />}
+    </>
+  );
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Try the fonts on</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: #0b0e13; color: #e8dec8; font: 400 15px/1.55 system-ui, sans-serif; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid #f2a93b; outline-offset: 2px; }
+
+  .switch { flex: none; border-bottom: 1px solid #e8dec84d; }
+  .names { display: flex; gap: 4px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: thin; }
+  .names button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 8px; white-space: nowrap; font-size: 17px; }
+  .names button:hover { background: #e8dec81f; }
+  .names button[aria-pressed="true"] { background: #e8dec8; color: #0b0e13; }
+  .names .own { font: 500 14px/1 system-ui, sans-serif; }
+  .why { padding: 8px 26px 12px; min-height: 64px; font-size: 14px; }
+
+  main { flex: 1; min-height: 0; position: relative; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
+  body[data-live] iframe { visibility: visible; }
+  body[data-live] #all { display: none; }
+  #all { position: absolute; inset: 0; overflow-y: auto; }
+
+  .board { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border-bottom: 1px solid #e8dec84d; font-family: var(--body); font-size: calc(17px * var(--b)); }
+  .night { padding: 44px clamp(24px, 5vw, 72px) 48px; display: flex; flex-direction: column; align-items: flex-start; }
+  .night > .name { font: var(--w) calc(26px * var(--k))/1.2 var(--head); }
+  .night h2 { font: var(--w) calc(clamp(42px, 5.4vw, 76px) * var(--k))/1.05 var(--head); letter-spacing: var(--t); margin: 34px 0 16px; text-wrap: balance; }
+  .night > p { max-width: 48ch; line-height: 1.6; }
+  .story { margin-top: 30px; padding-top: 16px; border-top: 1px solid #e8dec84d; font: 400 14px/1.55 system-ui, sans-serif; max-width: 58ch; }
+  .story b { font-weight: 600; }
+  .story button { display: block; min-height: 44px; margin-top: 8px; text-decoration: underline; text-underline-offset: 5px; }
+  .book { background: #26443e; color: #f1e3c4; padding: 44px clamp(24px, 3.4vw, 48px); display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr); gap: clamp(20px, 2.6vw, 36px); align-items: center; }
+  .book img { width: 100%; display: block; border-radius: 1px 3px 3px 1px; box-shadow: 0 14px 30px -8px #0009; }
+  .book h3 { font: var(--w) calc(34px * var(--k))/1.15 var(--head); letter-spacing: var(--t); }
+  .book .hook { font: var(--w) calc(24px * var(--k))/1.3 var(--head); margin: 14px 0 18px; text-wrap: balance; }
+  .price { font: var(--w) calc(42px * var(--k))/1 var(--head); font-variant-numeric: lining-nums; }
+  .price i { font-style: normal; font-size: 0.62em; margin-right: 0.12em; position: relative; top: -0.42em; }
+  .buy { display: inline-block; margin-top: 18px; padding: 0 20px; line-height: 46px; font-weight: 500; font-size: calc(16px * var(--b)); border-radius: 10px; background: #f1e3c4; color: #26443e; }
+  @media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr); } .why { padding-inline: 16px; } }
+</style>
+</head>
+<body>
+<header class="switch">
+  <div class="names" id="names" role="group" aria-label="Fonts"></div>
+  <p class="why" id="why" aria-live="polite"></p>
+</header>
+<main>
+  <div id="all"></div>
+  <iframe id="site" title="The website, wearing the chosen fonts"></iframe>
+</main>
+
+<script>
+// w: heading weight, k: heading size, t: heading spacing, b: body size
+const SETS = [
+  { id: "a", head: "Grenze", body: "Alegreya Sans", w: 600, k: 1.12, t: "-0.01em", b: 1.07, serif: "sans-serif",
+    title: "The ghost story", why: "Ordinary book letters with a little of the old gothic hand in their corners. Easy to read, but something is slightly wrong, which is how his horror works. The text font was made for literature." },
+  { id: "b", head: "Averia Serif Libre", body: "Karla", w: 700, k: 0.98, t: "-0.015em", b: 1, serif: "sans-serif",
+    title: "The half-remembered story", why: "Made by averaging hundreds of other fonts, so every edge is soft, like ink sinking into cheap paper or a story you only half remember. That is the finder’s whole idea: heard it once, now read it." },
+  { id: "c", head: "Eczar", body: "Hind", w: 600, k: 0.98, t: "-0.02em", b: 1.03, serif: "sans-serif",
+    title: "Beside the Bengali", why: "English letters drawn to share a page with an Indian script, so they have the weight and pen angles to stand next to the Bengali titles. The text font has a Bengali sister, Hind Siliguri, for when we get there." },
+  { id: "d", head: "Federo", body: "Source Serif 4", w: 400, k: 1.04, t: "-0.01em", b: 1, serif: "serif",
+    title: "The old radio", why: "Revived from a German typeface of 1909, the sort of lettering you might expect on a valve radio or an early film title. It belongs to the dial, and to people who met him by ear." },
+  { id: "e", head: "Yatra One", body: "Mukta", w: 400, k: 0.96, t: "-0.01em", b: 1.03, serif: "sans-serif",
+    title: "The station board", why: "Taken from hand-painted Indian railway signs, with the brush held at an Indian angle. A direct nod to Midnight Horror Station. The most local of the six, and the least formal." },
+  { id: "f", head: "Limelight", body: "Jost", w: 400, k: 0.9, t: "0", b: 1.03, serif: "sans-serif",
+    title: "The night show", why: "The lettering of old picture-house fronts, for a site whose lights change at ten and whose prices sit on ticket stubs. The boldest, and the most tiring in long headings." },
+];
+const G = "https://fonts.googleapis.com/css2?family=Grenze:wght@600&family=Alegreya+Sans:wght@400;500;700&family=Averia+Serif+Libre:wght@700&family=Karla:wght@400..700&family=Eczar:wght@600&family=Hind:wght@400;500;600&family=Federo&family=Source+Serif+4:opsz,wght@8..60,400..600&family=Yatra+One&family=Mukta:wght@400;500;600&family=Limelight&family=Jost:wght@400..600&display=swap";
+const $ = (id) => document.getElementById(id);
+const link = (doc) => { const l = doc.createElement("link"); l.rel = "stylesheet"; l.href = G; doc.head.append(l); };
+link(document);
+
+const served = location.protocol.startsWith("http");
+const names = $("names"), all = $("all"), site = $("site");
+
+names.innerHTML = `<button class="own" data-to="">All six</button>` +
+  SETS.map((s) => `<button data-to="${s.id}" style="font-family:'${s.head}',serif;font-weight:${s.w}">${s.title}</button>`).join("") +
+  `<button class="own" data-to="now">What the site has now</button>`;
+
+all.innerHTML = SETS.map((s) => `
+  <section class="board" style="--head:'${s.head}',serif;--body:'${s.body}',${s.serif};--w:${s.w};--k:${s.k};--t:${s.t};--b:${s.b}">
+    <div class="night">
+      <span class="name">Sayak Aman</span>
+      <h2>Tonight’s story opens at ten.</h2>
+      <p>One free story at a time, open to everyone from ten at night to five in the morning, Kolkata time.</p>
+      <div class="story"><b>${s.title}: ${s.head} with ${s.body}.</b> ${s.why}
+        <button data-to="${s.id}">Try it on the real site</button></div>
+    </div>
+    <div class="book">
+      <img src="../src/assets/covers/ghumghat.webp" alt="Cover of Ghumghat">
+      <div><h3>Ghumghat</h3><p class="hook">When there is nowhere left to go, go there.</p>
+        <p class="price"><i>₹</i>415</p><span class="buy">Add to cart</span></div>
+    </div>
+  </section>`).join("");
+
+const cssFor = (s) => `
+  html { font-synthesis: none; }
+  :root, [lang="en"] {
+    --title: "${s.head}", "Tiro Bangla", Georgia, serif;
+    --text: "${s.body}", "Noto Serif Bengali", ${s.serif};
+    --plain: "${s.body}", "Anek Bangla", ${s.serif};
+  }
+  .title-1:lang(en), .title-2:lang(en), .lead:lang(en), .name:lang(en), .serif:lang(en), .price:lang(en) { font-weight: ${s.w}; }
+  .title-1:lang(en) { font-size: calc(clamp(46px, 5.2vw, 80px) * ${s.k * 0.96}); letter-spacing: ${s.t}; }
+  .title-2:lang(en), .lead:lang(en) { font-size: ${30 * s.k * 0.96}px; }`;
+
+function dress(id) {
+  const doc = site.contentDocument;
+  if (!doc || !doc.head) return;
+  let st = doc.getElementById("try-on");
+  if (!st) { link(doc); st = doc.createElement("style"); st.id = "try-on"; }
+  const s = SETS.find((x) => x.id === id);
+  st.textContent = s ? cssFor(s) : "";
+  doc.head.append(st); // last, so it wins
+}
+
+let on = "";
+function show(id) {
+  on = id;
+  const s = SETS.find((x) => x.id === id);
+  for (const b of names.children) b.setAttribute("aria-pressed", String(b.dataset.to === id));
+  if (id && !served) {
+    $("why").textContent = "The live site only works from the project’s own address: http://localhost:5173/docs/font-try-on.html";
+    return;
+  }
+  document.body.toggleAttribute("data-live", !!id);
+  $("why").textContent = s ? `${s.head} for headings and prices, ${s.body} for text. ${s.why}`
+    : id ? "Libre Caslon Condensed, Instrument Sans and Literata: what you did not like, for comparison."
+    : "Six ideas taken from his world. Pick one to see the real site wearing it; scroll, open books and switch the lamp as usual. The site itself is unchanged.";
+  if (id) { if (!site.src) site.src = "/"; else dress(id); }
+  history.replaceState(null, "", id ? "#" + id : location.pathname + location.search);
+}
+site.addEventListener("load", () => dress(on));
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-to]"); if (b) show(b.dataset.to); });
+show(location.hash.slice(1));
+</script>
+</body>
+</html>

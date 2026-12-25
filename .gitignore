@@ -1,0 +1,11 @@
+# installed and built
+node_modules/
+dist/
+*.local
+*.log
+.env*
+
+# this computer only: old copies, reference screenshots, tool settings
+.backup/
+.reanimate/
+.claude/

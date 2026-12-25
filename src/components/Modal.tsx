@@ -1,0 +1,33 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+
+/** A native dialog: keeps focus inside, closes on Escape or a click outside. */
+export default function Modal({
+  label, onClose, className = "", style, children,
+}: {
+  label: string;
+  onClose: () => void;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const d = ref.current!;
+    if (!d.open) d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      className={`sheet w-[calc(100%-32px)] ${className}`}
+      style={style}
+      onCancel={(e) => { e.preventDefault(); close.current(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) close.current(); }}
+    >
+      {children}
+    </dialog>
+  );
+}
