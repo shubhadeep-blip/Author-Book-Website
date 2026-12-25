@@ -564,7 +564,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           night={night}
           selected={selected}
           order={order}
-          onSelect={setSelected}
           arrange={arrange}
           onArrange={onArrange}
           flat={flat}

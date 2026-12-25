@@ -54,8 +54,8 @@ function Poster({ book, onView }: { book: Book; onView: (slug: string) => void }
     <div className="poster">
       <Lettering text={book.title.bn} lang="bn" className="poster-title" />
       <div className="poster-words">
-        {lang === "en" && <p className="bar">{book.title.en}</p>}
-        <p className="lead">{pick(book.hook)}</p>
+        {lang === "en" && <p className="title-2">{book.title.en}</p>}
+        <p className="hook">{pick(book.hook)}</p>
         <Buy price={canSell(book) ? book.listPrice : undefined} label={L("See the book", "বইটা দেখুন")} onClick={() => onView(book.slug)} />
       </div>
     </div>

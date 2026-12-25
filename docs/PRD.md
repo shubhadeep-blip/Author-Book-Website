@@ -467,6 +467,8 @@ Scene: a desk by a window in plain daylight, phone face down. Content note: to b
 
 ### Colour
 
+**As built:** every book, room and section has its own background, text and accent colour, by day and by night. They are set in `src/ink.ts`. The table below was the first proposal.
+
 | | Background | Text | Contrast |
 |---|---|---|---|
 | Day | `#D9DFE0` | `#12191D` | 13.2 |
@@ -484,13 +486,17 @@ When a real cover arrives, take that book's background from the cover's main col
 
 ### Type
 
-One system for both scripts, so the language switch doesn't change the character of the site. All are free on Google Fonts.
+One sans for each script, matched in weight. All are free on Google Fonts. Geist has no Bengali letters, so Bengali is always Anek Bangla.
 
-| Use | Font | Size, desktop / phone |
+| Use | English | Bengali |
 |---|---|---|
-| Titles, both scripts | Tiro Bangla | 56 / 38px |
-| Menus, buttons, labels, body | Anek Bangla | 16px body, 14px labels |
-| Book pages and long reading | Noto Serif Bengali | 19px, line height 1.75 |
+| Poster titles and section headlines | Geist 800, as large as the space allows, spacing -0.045em | Anek Bangla 800, as large as the space allows, spacing 0 |
+| Second title | Geist, 32px | Anek Bangla, 34px |
+| Lead, hook | Geist, 24 and 20px | Anek Bangla, 25 and 23px |
+| Buttons, menu, labels | Geist, 17, 16 and 14px | Anek Bangla, one or two sizes larger |
+| Book pages and long reading | Literata, 18px, line height 1.65 | Noto Serif Bengali, line height 1.75 |
+
+Space comes in steps of 8, 16, 24, 32, 64 and 112px. Pages with two halves share one grid with the header.
 
 Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
@@ -500,7 +506,7 @@ The current site will break Bengali in several places. These are requirements.
 
 1. **No negative letter spacing on Bengali.** It breaks the line that joins the letters. `.title-1`, `.title-2`, `.display-title`, `.statement` and the canvas code all use it now.
 2. **No slanted Bengali.** Show inactive titles by fading them, not with italics.
-3. **Line height at least 1.35** for titles. At today's 1.04, vowel signs will collide or be cut off.
+3. **Title lines never touch.** Large titles start at a line height of 1.12, and `Lettering.tsx` measures the letters and opens the lines further when a mark would come too near the line above. Smaller Bengali text stays at 1.2 or more.
 4. **Never animate letter by letter.** Joined letters fall apart. Animate whole words or lines.
 5. **Load the Bengali font before drawing covers.** `loadFonts()` in `src/textures.ts` tests with the letters "Aa", which won't fetch the Bengali part of a font. Test with "অক্ষর".
 6. **Clean the text on import.** Some synopses online store vowel signs in two pieces (`ো` as `ে` + `া`). Convert to Unicode NFC, or search will miss them. Older manuscripts may be in non-Unicode fonts and need converting.

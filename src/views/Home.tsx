@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { BOOKS, FEATURED, SITE, STORIES, bookBySlug, canSell, roomById, spellings, type Arrange, type Book, type Story } from "../site.config";
+import { BOOKS, FEATURED, FORMS, SITE, STORIES, bookBySlug, canSell, roomById, spellings, type Arrange, type Book, type Story } from "../site.config";
 import { CREDITS, SCENES } from "../scenes";
 import { DECK, PINNED, SECTION } from "../motion";
 import { SECTIONS, lit, wear } from "../ink";
 import { isOnAir, useClock } from "../clock";
 import { matches, useLang, type Bi } from "../i18n";
 import { Countdown, EmailForm } from "../components/Chrome";
-import { Arrow } from "../components/Icons";
 import { Buy, Cover, Price } from "../components/Paper";
 import Lettering from "../components/Lettering";
 import DedicationForm, { type Dedication } from "../components/DedicationForm";
@@ -18,12 +17,11 @@ const KINDS: { id: Arrange; name: Bi }[] = [
 ];
 
 export default function Home({
-  night, selected, order, onSelect, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, dedication, onDedication,
+  night, selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, dedication, onDedication,
 }: {
   night: boolean;
   selected: string;
   order: string[];
-  onSelect: (slug: string) => void;
   arrange: Arrange;
   onArrange: (k: Arrange) => void;
   flat: boolean; // plain list instead of the shelf
@@ -35,9 +33,7 @@ export default function Home({
   dedication: Dedication;
   onDedication: (d: Dedication) => void;
 }) {
-  const { L, pick } = useLang();
-  const at = order.indexOf(selected), n = order.length;
-  const step = (d: number) => onSelect(order[(at + d + n) % n]);
+  const { L, pick, num } = useLang();
   const b = bookBySlug(selected), room = roomById(b.room);
   return (
     <main>
@@ -59,29 +55,28 @@ export default function Home({
         aria-label={L("All the books", "সব বই")}
       >
         {flat && <List order={order} onViewBook={onViewBook} />}
-        <div className="shelf-bar bar" data-flat={flat || undefined}>
+        <div ref={(el) => { DECK.shelfBar = el; }} className="shelf-bar bar" data-flat={flat || undefined}>
           {!flat && (
             <>
-              <span className="hidden whitespace-nowrap xl:block" aria-live="polite">
-                <span className="sr-only">{pick(b.title)}, </span><span className="title-2 mr-3">{pick(room.name)}</span>{!night && pick(room.light)}
+              <span className="shelf-name" aria-live="polite">
+                <span className="hook block !font-semibold">{pick(b.title)}</span>
+                <span className="label block">{pick(room.name)}, {pick(FORMS[b.form]).toLowerCase()}, {num(b.year)}</span>
               </span>
-              <span className="flex items-center justify-center gap-2">
-                <button className="hit link max-sm:!hidden" onClick={() => step(-1)} aria-label={L("Previous book", "আগের বই")}><Arrow dir="left" /></button>
+              <span className="shelf-pair flex items-center justify-center gap-3">
                 <Buy price={canSell(b) ? b.listPrice : undefined} label={L("See the book", "বইটা দেখুন")} onClick={() => onViewBook(selected)} />
-                <button className="pill" onClick={() => onOpenBook(selected)}>{L("Open it", "খুলে দেখুন")}</button>
-                <button className="hit link max-sm:!hidden" onClick={() => step(1)} aria-label={L("Next book", "পরের বই")}><Arrow dir="right" /></button>
+                <button className="pill" onClick={() => onOpenBook(selected)}>{L("Look inside", "খুলে দেখুন")}</button>
               </span>
             </>
           )}
-          <span className="flex items-center justify-center gap-1 xl:justify-end">
+          <span className="flex items-center justify-center gap-4 sm:gap-6 xl:justify-end">
             <span className="flex items-center gap-1" role="group" aria-label={L("Arrange by", "সাজান")}>
-              <span className="mr-1 hidden sm:inline">{L("Arrange by", "সাজান")}</span>
+              <span className="mr-2 hidden whitespace-nowrap sm:inline xl:hidden min-[1400px]:!inline">{L("Arrange by", "সাজান")}</span>
               {KINDS.map((k) => (
                 <button key={k.id} className="chip" onClick={() => onArrange(k.id)} aria-pressed={arrange === k.id}>{pick(k.name)}</button>
               ))}
             </span>
             {canUnflat && (
-              <button className="link-u ml-2 min-h-11 whitespace-nowrap sm:ml-4" onClick={() => onFlat(!flat)}>{flat ? L("Back to the shelf", "তাকে ফিরুন") : L("See as a list", "তালিকায় দেখুন")}</button>
+              <button className="link-u min-h-11 whitespace-nowrap" onClick={() => onFlat(!flat)}>{flat ? L("Back to the shelf", "তাকে ফিরুন") : L("See as a list", "তালিকায় দেখুন")}</button>
             )}
           </span>
         </div>
@@ -99,12 +94,12 @@ export default function Home({
 function List({ order, onViewBook }: { order: string[]; onViewBook: (slug: string) => void }) {
   const { L, pick, num } = useLang();
   return (
-    <div className="rise pointer-events-auto mx-auto max-h-[calc(100%-64px)] max-w-[1180px] overflow-y-auto pt-2 xl:max-h-[84.5%]" data-block>
+    <div className="rise pointer-events-auto mx-auto max-h-[calc(100%-96px)] max-w-[1180px] overflow-y-auto pt-2" data-block>
       {order.map((slug) => {
         const b = bookBySlug(slug);
         return (
           <button key={slug} className="list-row" onClick={() => onViewBook(slug)}>
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-4"><span lang="bn" className="title-2 !text-[30px]">{b.title.bn}</span><span className="label">{b.title.en}</span></span>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-4"><span lang="bn" className="title-2 !text-[28px]">{b.title.bn}</span><span className="label">{b.title.en}</span></span>
             <span className="hidden sm:block">{pick(roomById(b.room).name)}</span>
             <span className="hidden sm:block">{num(b.year)}</span>
             <span className="hidden whitespace-nowrap sm:block">{num(b.pages)} {L("pages", "পাতা")}</span>
@@ -134,13 +129,13 @@ function Finder({ night, onViewBook }: { night: boolean; onViewBook: (slug: stri
   return (
     <section id="listen" data-sec className="section" style={wear(book ? lit(book, night) : SECTIONS.footer)} data-block>
       <div className="veil" />
-      <Lettering as="h2" lang={lang} tall={0.42} text={L("Heard it? Now read it.", "শুনেছেন? এবার পড়ুন।")} />
-      <div className="heard">
+      <Lettering as="h2" lang={lang} tall={0.3} text={L("Heard\u00a0it? Now\u00a0read\u00a0it.", "শুনেছেন? এবার\u00a0পড়ুন।")} />
+      <div className="halves mt-6">
         <div>
-          <p className="lead max-w-[21em]">{L("Many people know his stories by ear. Find the one you remember, and here is its book.", "ওঁর গল্প অনেকেই কানে শুনে চেনেন। যেটা মনে আছে খুঁজে নিন, বইটা এখানেই।")}</p>
+          <p className="lead max-w-[24em]">{L("Many people know his stories by ear. Find the one you remember, and here is its book.", "ওঁর গল্প অনেকেই কানে শুনে চেনেন। যেটা মনে আছে খুঁজে নিন, বইটা এখানেই।")}</p>
           <label htmlFor="heard" className="sr-only">{L("The story you heard", "যে গল্পটা শুনেছেন")}</label>
-          <input id="heard" className="field mt-7" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("Type its name, in Bengali or English", "নামটা লিখুন, বাংলা বা ইংরেজিতে")} autoComplete="off" />
-          <div className="mt-6">
+          <input id="heard" className="field mt-6" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("Type its name, in Bengali or English", "নামটা লিখুন, বাংলা বা ইংরেজিতে")} autoComplete="off" />
+          <div className="mt-4">
             {found.map((s) => (
               <button key={s.id} className="story" onClick={() => setChosen(s.id)} aria-pressed={s === story}>
                 <span lang="bn" className="story-name">{s.title.bn}</span>
@@ -187,13 +182,15 @@ function TonightTeaser() {
     <section id="tonight" data-sec className="section dark flex min-h-svh flex-col justify-between gap-16" style={wear(SECTIONS.tonight)} data-block>
       <img className="print" src={scene.src} alt="" loading="lazy" style={{ objectPosition: "50% 82%" }} />
       <div className="relative">
-        <Lettering as="h2" lang={lang} tall={0.5} text={air ? L("It’s past ten.", "দশটা বেজে গেছে।") : L("The story opens at ten.", "গল্প খুলবে রাত দশটায়।")} />
+        <Lettering as="h2" lang={lang} tall={0.5} text={air ? L("It’s past ten.", "দশটা বেজে গেছে।") : L("The\u00a0story opens at\u00a0ten.", "গল্প\u00a0খুলবে রাত\u00a0দশটায়।")} />
       </div>
-      <div className="relative grid gap-10 lg:grid-cols-2 lg:items-end lg:gap-[72px]">
-        <p className="lead max-w-[21em]">{L("One free story at a time, open to everyone from ten at night to five in the morning, Kolkata time.", "একবারে একটাই গল্প, বিনামূল্যে, সবার জন্য। খোলা থাকে রাত দশটা থেকে ভোর পাঁচটা, কলকাতার সময়ে।")}{!air && <> <Countdown />.</>}</p>
+      <div className="halves relative">
+        <div className="grid gap-8">
+        <p className="lead max-w-[24em]">{L("One free story at a time, open to everyone from ten at night to five in the morning, Kolkata time.", "একবারে একটাই গল্প, বিনামূল্যে, সবার জন্য। খোলা থাকে রাত দশটা থেকে ভোর পাঁচটা, কলকাতার সময়ে।")}{!air && <> <Countdown />.</>}</p>
         {air
           ? <a href="#/tonight" className="pill pill-ink justify-self-start">{L("Read tonight’s story", "আজকের গল্প পড়ুন")}</a>
           : <EmailForm id="tonight-email" label={L("Asleep by ten? We’ll send it to you.", "দশটায় ঘুমিয়ে পড়েন? পাঠিয়ে দেব।")} button={L("Send it at ten", "দশটায় পাঠান")} done={L("Done. It will reach you at ten tonight.", "হয়ে গেছে। আজ রাত দশটায় পৌঁছে যাবে।")} />}
+        </div>
       </div>
     </section>
   );
@@ -206,7 +203,7 @@ function Signed({ night, dedication, onDedication, onOpenBook }: { night: boolea
   return (
     <section id="signed" data-sec className="section" style={wear(lit(SECTIONS.signed, night))} data-block>
       <div className="veil" />
-      <div className="signed">
+      <div className="halves items-end">
         {/* the title page, with the reader’s words where his hand would write them */}
         <div className="leaf" lang="bn" aria-hidden>
           <p className="text-[clamp(30px,3.6vw,52px)] leading-[1.3]">{b.title.bn}</p>
@@ -217,10 +214,10 @@ function Signed({ night, dedication, onDedication, onOpenBook }: { night: boolea
               : <span className="opacity-70">{L("The name you type is written here.", "যে নামটা লিখবেন, সেটা এখানে থাকবে।")}</span>}
           </p>
         </div>
-        <div className="lg:pb-10">
+        <div>
           <Lettering as="h2" lang={lang} tall={0.4} text={L("Signed by him", "ওঁর হাতের সই")} />
-          <p className="lead mt-5 max-w-[21em]">{L("Tell him who the book is for. He writes it in by hand, signs it, and it leaves within seven days.", "বইটা কার জন্য, লিখে দিন। উনি নিজের হাতে লিখে সই করে দেবেন, সাত দিনের মধ্যে বই রওনা দেবে।")}</p>
-          <div className="mt-8 max-w-[560px]">
+          <p className="lead mt-6 max-w-[24em]">{L("Tell him who the book is for. He writes it in by hand, signs it, and it leaves within seven days.", "বইটা কার জন্য, লিখে দিন। উনি নিজের হাতে লিখে সই করে দেবেন, সাত দিনের মধ্যে বই রওনা দেবে।")}</p>
+          <div className="mt-8">
             <DedicationForm id="home" value={dedication} onChange={onDedication} onSee={() => onOpenBook(b.slug)} />
           </div>
         </div>
@@ -238,16 +235,16 @@ function About({ night, onShow }: { night: boolean; onShow: (slug: string) => vo
   return (
     <section id="about" data-sec className="section" style={wear(lit(SECTIONS.about, night))} data-block>
       <div className="veil" />
-      <div className="relative z-[1] lg:w-[54%]">
+      <div className="relative z-[1] lg:w-[calc(50%-var(--side))]">
         <Lettering as="h2" lang={lang} tall={0.3} text={L("About him", "ওঁর কথা")} />
-        <p className="lead mt-4 !text-wrap">
+        <p className="lead mt-6 !text-wrap">
           {L(
-            "Sayak Aman was born in Kolkata in 1992 and trained as an engineer before he gave that up for stories. He co-founded Midnight Horror Station, the Bengali audio series, and his work has been adapted for Sunday Suspense and Goppo Mir-er Thek. He has written more than a dozen books of horror, mystery, fantasy, love, and things that happened to him.",
+            "Sayak Aman was born in Kolkata in 1992 and trained as an engineer before he gave that up for stories. He co-founded Midnight Horror Station, the Bengali audio series, and his work has been adapted for Sunday Suspense and Goppo Mir-\u2060er Thek. He has written more than a dozen books of horror, mystery, fantasy, love, and things that happened to him.",
             "সায়ক আমানের জন্ম ১৯৯২ সালে, কলকাতায়। ইঞ্জিনিয়ারিং পড়েছিলেন, পরে সে সব ছেড়ে গল্পে চলে আসেন। বাংলা অডিও সিরিজ মিডনাইট হরর স্টেশনের তিনি সহ-প্রতিষ্ঠাতা। তাঁর গল্প শোনা গেছে সানডে সাসপেন্স আর গপ্পো মীরের ঠেকে। ভয়, রহস্য, রূপকথা, প্রেম আর নিজের জীবনের নানা ঘটনা নিয়ে এক ডজনেরও বেশি বই লিখেছেন।"
           )}
         </p>
       </div>
-      <ol className="wall mt-14" aria-label={L("His books by year. Pick one to see it on the shelf.", "সাল ধরে ওঁর বই। একটা বেছে নিন, তাকে দেখাব।")}>
+      <ol className="wall mt-16" aria-label={L("His books by year. Pick one to see it on the shelf.", "সাল ধরে ওঁর বই। একটা বেছে নিন, তাকে দেখাব।")}>
         {YEARS.map(({ year, books }) => (
           <li key={year} data-empty={!books.length || undefined}>
             <span className="wall-stack">
@@ -265,13 +262,13 @@ function About({ night, onShow }: { night: boolean; onShow: (slug: string) => vo
 function Footer({ night }: { night: boolean }) {
   const { L, pick } = useLang();
   return (
-    <footer id="footer" data-sec className="section !pb-12" style={wear(lit(SECTIONS.footer, night))} data-block>
+    <footer id="footer" data-sec className="section !pb-16" style={wear(lit(SECTIONS.footer, night))} data-block>
       <div className="veil" />
-      <div className="grid gap-14 lg:grid-cols-2 lg:gap-[72px]">
+      <div className="halves">
         <EmailForm id="news" label={L("A letter when there’s a new book. Not before.", "নতুন বই এলে একটা চিঠি। তার আগে নয়।")} button={L("Write to me", "আমাকে লিখবেন")} done={L("Done. You’ll hear from us when there’s a book.", "হয়ে গেছে। বই এলেই জানাব।")} />
-        <div className="label max-w-[560px] lg:justify-self-end">
-          <a className="link-u title-2 inline-block !text-[26px]" href={SITE.youtube} target="_blank" rel="noreferrer">{L("Midnight Horror Station on YouTube", "ইউটিউবে মিডনাইট হরর স্টেশন")}</a>
-          <p className="mt-7">
+        <div className="label max-w-[60ch]">
+          <a className="link-u lead inline-block" href={SITE.youtube} target="_blank" rel="noreferrer">{L("Midnight Horror Station on YouTube", "ইউটিউবে মিডনাইট হরর স্টেশন")}</a>
+          <p className="mt-6">
             {L(
               "Concept, not an official site. It takes no money and keeps no personal details. Titles and covers belong to Sayak Aman and his publishers, and are shown here only for this proposal.",
               "এটি একটি খসড়া, সরকারি ওয়েবসাইট নয়। এখানে টাকা নেওয়া হয় না, ব্যক্তিগত তথ্যও রাখা হয় না। বইয়ের নাম ও প্রচ্ছদের স্বত্ব সায়ক আমান ও তাঁর প্রকাশকদের, এখানে শুধু এই প্রস্তাবের জন্য দেখানো হয়েছে।"

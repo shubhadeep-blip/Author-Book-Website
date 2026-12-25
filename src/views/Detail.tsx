@@ -137,15 +137,16 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
 
   return (
     <article data-book={book.slug} className="pb-24 lg:pb-44" aria-label={pick(book.title)}>
-      <Lettering as="h2" lang="bn" tall={0.4} text={book.title.bn} />
-      <p className="bar mt-3">
-        {lang === "en" && <>{book.title.en}. </>}{pick(roomById(book.room).name)}, {pick(FORMS[book.form]).toLowerCase()}, {num(book.year)}
+      <Lettering as="h2" lang="bn" tall={0.2} text={book.title.bn} />
+      {lang === "en" && <p className="title-2 mt-2">{book.title.en}</p>}
+      <p className="mt-2">
+        {pick(roomById(book.room).name)}, {pick(FORMS[book.form]).toLowerCase()}, {num(book.year)}
       </p>
 
-      <p className="lead mt-9 max-w-[20em]">{pick(book.hook)}</p>
-      <p className="reading mt-5 max-w-[34em]">{pick(book.synopsis)}</p>
+      <p className="lead mt-8 max-w-[24em] short:mt-5">{pick(book.hook)}</p>
+      <p className="reading mt-4 max-w-[36em] short:mt-3">{pick(book.synopsis)}</p>
 
-      <div className="mt-10 grid max-w-[620px] gap-3">
+      <div className="mt-8 grid gap-3 short:mt-5">
         {canSell(book) ? (
           <>
             {bar("print", pick(BINDING[book.binding]))}
@@ -159,13 +160,13 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
         ) : (
           <p className="lead mb-2">{L("We haven’t confirmed the price of this one, so it isn’t on sale here.", "এই বইটার দাম এখনও নিশ্চিত নয়, তাই এখানে বিক্রি হচ্ছে না।")}</p>
         )}
-        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
           <button className="pill" onClick={() => onOpenBook(book.slug)}>{L("Read the first pages", "প্রথম কয়েক পাতা পড়ুন")}</button>
           {canSell(book)
             ? book.partner && link(book.partner, L(`Also at ${book.partner.name}`, `${book.partner.name}-এও পাবেন`))
             : link(SHOP, L(`His other books at ${SHOP.name}`, `${SHOP.name}-এ ওঁর অন্য বই`))}
         </div>
-        {canSell(book) && <p className="label mt-1">{L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")}</p>}
+        {canSell(book) && <p className="label mt-2">{L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")}</p>}
       </div>
 
       {heard.length > 0 && (
@@ -181,14 +182,14 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
         </section>
       )}
 
-      <dl className="mt-16 grid max-w-[620px] grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
+      <dl className="mt-16 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
         {([
           [L("Publisher", "প্রকাশক"), pick(book.publisher)],
           [L("Pages", "পাতা"), num(book.pages)],
           [L("Binding", "বাঁধাই"), pick(BINDING[book.binding])],
           [L("Language", "ভাষা"), L("Bengali", "বাংলা")],
           ["ISBN", book.isbn ?? L("To confirm", "জানা যায়নি")],
-        ]).map(([k, v]) => <div key={k}><dt className="label">{k}</dt><dd className="font-bold">{v}</dd></div>)}
+        ]).map(([k, v]) => <div key={k}><dt className="label">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
       </dl>
       {book.contentNote && (
         <details className="mt-8">
@@ -199,7 +200,7 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
 
       <section className="mt-16">
         <h3 className="title-2">{L("Read next", "এরপর পড়ুন")}</h3>
-        <div className="mt-5 grid max-w-[620px] gap-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-8 sm:grid-cols-2">
           {nextBooks(book).map(({ book: b, why }) => (
             <button key={b.slug} className="link flex flex-col items-start text-left" onClick={() => onBook(b.slug)}>
               <Cover book={b} className="aspect-[0.68] w-[180px]" />

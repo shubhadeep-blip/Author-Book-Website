@@ -85,8 +85,8 @@ export function shelfTick() {
   const n = order.length;
   const half = Math.floor(n / 2);
   const sel = Math.max(0, order.indexOf(S.selected));
-  const { top, height } = DECK.shelf;
-  const room = window.innerWidth < 1280 ? height - 112 : height * 0.845; // the shelf's buttons sit below
+  const { top, height, under } = DECK.shelf;
+  const room = height - under - (isNarrow() ? 20 : 44); // clear of the shelf's buttons
   const hPx = Math.min(room, S.size.w * 0.68 * (BOOK_H / BOOK_W));
   shelf.s = (hPx * unit()) / BOOK_H;
   shelf.y = worldY(top + 5 + room / 2);

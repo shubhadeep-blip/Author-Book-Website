@@ -102,13 +102,14 @@ export const DECK = {
   win: null as HTMLElement | null,
   pin: null as HTMLElement | null, // one screen high; measures the home page's scroll length
   shelfUI: null as HTMLElement | null, // buttons laid over the shelf
+  shelfBar: null as HTMLElement | null,
   tab: null as HTMLElement | null, // buttons at the foot of the picture on the detail view
   dial: null as HTMLElement | null,
   panels: new Map<string, HTMLElement>(),
   spot: null as HTMLElement | null, // the part of the picture kept free for the book
   rect: { left: 0, top: 0, width: 100, height: 100 }, // of the whole picture
   room: { left: 0, top: 0, width: 100, height: 100 }, // of that part
-  shelf: { top: 0, height: 100 }, // of the shelf and its buttons
+  shelf: { top: 0, height: 100, under: 100 }, // of the shelf and its buttons, and how much of that the buttons take
 };
 const read = (el: HTMLElement | null, into: { left?: number; top: number; width?: number; height: number }) => {
   if (!el) return;
@@ -265,8 +266,11 @@ export function tick() {
   read(DECK.win, DECK.rect);
   read(DECK.spot, DECK.room);
   read(DECK.shelfUI, DECK.shelf);
+  if (DECK.shelfBar) DECK.shelf.under = DECK.shelfBar.offsetHeight;
   inkEdges();
 }
+
+const HEAD = 72; // the header's height, as in the stylesheet
 
 /** The header and the dial lie across the posters: each takes the ink of the one it is on, exactly as the edge passes. */
 const edges = { head: "", dial: "" };
@@ -276,7 +280,7 @@ function inkEdges() {
     return S.mode === "home" && i <= LAST && M.pos <= LAST ? lit(bookBySlug(FEATURED[i]), S.night) : null;
   };
   const h = DECK.rect.height || 1, root = document.documentElement.style;
-  const head = on(32 / h), dial = on(1 - 40 / h), key = dial ? dial.ink + dial.pop : "";
+  const head = on(HEAD / 2 / h), dial = on(1 - 48 / h), key = dial ? dial.ink + dial.pop : "";
   if (edges.head !== (head?.ink ?? "")) root.setProperty("--head-ink", (edges.head = head?.ink ?? "") || "var(--ink)");
   if (edges.dial !== key) {
     edges.dial = key;
@@ -286,7 +290,7 @@ function inkEdges() {
 }
 
 function reportHome(release: number) {
-  const head = 32; // the middle of the header
+  const head = HEAD / 2;
   let ink = "", first = Infinity;
   if (release > 0) document.querySelectorAll<HTMLElement>("[data-sec]").forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -298,7 +302,7 @@ function reportHome(release: number) {
     hero: Math.min(LAST, Math.max(0, Math.round(M.pos))),
     released: release > 24,
     ink,
-    covered: first < 64,
+    covered: first < HEAD,
   };
   const key = Object.values(v).join();
   if (key !== homeKey) {
