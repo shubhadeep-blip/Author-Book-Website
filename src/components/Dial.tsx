@@ -61,8 +61,8 @@ export default function Dial({
   const book = (x: number) => { const { n } = live.current; return ((Math.round(x) % n) + n) % n; };
 
   // ── the lens: from books to pixels, and back ──
-  const wide = () => (live.current.narrow ? 178 : 330); // from the needle to the next title
-  const step = () => (live.current.narrow ? 128 : 222); // between titles further out
+  const wide = () => (live.current.narrow ? 178 : 348); // from the needle to the next title
+  const step = () => (live.current.narrow ? 128 : 252); // between titles further out
   const px = (u: number) => step() * u + (wide() - step()) * Math.sin((Math.max(-1, Math.min(1, u)) * Math.PI) / 2);
   const books = (x: number) => {
     let lo = -20, hi = 20;
@@ -81,8 +81,10 @@ export default function Dial({
       const u = short(i - x), to = px(u), h = half(i, u), lens = lensAt(u);
       // a title is never cut by the edge: it waits there whole, then goes
       const fit = Math.max(0, edge - side - h), at = Math.max(-fit, Math.min(fit, to));
-      const clear = i === mid ? 1 : (Math.abs(at) - h - tuned + 6) / 14;
-      const o = clamp01((edge + 24 - Math.abs(to)) / 40) * clamp01(clear);
+      const clear = i === mid ? 1 : (Math.abs(at) - h - tuned - 20) / 16;
+      // nor does it wait on top of the one before it
+      const j = book(i - Math.sign(u)), v = short(j - x), free = at === to ? 1 : (Math.abs(at) - h - Math.abs(px(v)) - half(j, v) - 16) / 16;
+      const o = clamp01((edge + 24 - Math.abs(to)) / 40) * clamp01(clear) * clamp01(i === mid ? 1 : free);
       el.style.visibility = o ? "visible" : "hidden";
       if (!o) return;
       el.style.transform = `translate(-50%, 0) translate3d(${at.toFixed(2)}px, 0, 0) scale(${(BESIDE + (1 - BESIDE) * lens).toFixed(4)})`;

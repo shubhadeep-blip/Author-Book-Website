@@ -37,7 +37,7 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
       <div className="relative z-10 lg:sticky lg:top-0 lg:h-[116px] lg:pt-[60px]">
         <button className="link bar flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L("Back", "ফিরুন")}</button>
       </div>
-      <Lettering as="h1" lang={lang} tall={0.24} text={L("Cart", "কার্ট")} />
+      <Lettering as="h1" lang={lang} tall={0.15} text={L("Cart", "কার্ট")} />
 
       {items.length === 0 ? (
         <>
@@ -81,7 +81,7 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
             </p>
           )}
 
-          <dl className="mt-10">
+          <dl className="mt-6">
             {line(L("Books", "বই"), <Price of={subtotal} size="s" />)}
             {off > 0 && line(L(`${SET.name.en}, 10% off`, `${SET.name.bn}, ${num(10)}% ছাড়`), <Price of={off} size="s" minus />)}
             {line(L("Delivery in India", "ভারতের মধ্যে ডেলিভারি"), delivery ? <Price of={delivery} size="s" /> : L("Free", "বিনামূল্যে"))}
@@ -89,7 +89,7 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
           </dl>
           {delivery > 0 && <p className="label">{L(`Delivery is free from ${money(SITE.freeFrom)}.`, `${money(SITE.freeFrom)} থেকে ডেলিভারি বিনামূল্যে।`)}</p>}
 
-          <button className="pill pill-ink mt-8 !min-h-[72px] w-full !text-[24px]" onClick={() => setCheckout(true)}>{L("Go to checkout", "কেনাকাটা শেষ করুন")}</button>
+          <button className="pill pill-ink mt-6 !min-h-[56px] w-full" onClick={() => setCheckout(true)}>{L("Go to checkout", "কেনাকাটা শেষ করুন")}</button>
         </>
       )}
 

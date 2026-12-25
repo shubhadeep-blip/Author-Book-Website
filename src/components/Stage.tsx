@@ -4,7 +4,7 @@ import { Canvas, addEffect, useFrame, useThree } from "@react-three/fiber";
 import { BOOKS, SET, type RoomId } from "../site.config";
 import { bookTextures } from "../textures";
 import { readingRoom, repeat } from "../matter";
-import { S, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, type PageSide } from "../stageState";
+import { S, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, lerp, type PageSide } from "../stageState";
 import { DECK, M, PINNED, follow, sectionPx, smoother, tick } from "../motion";
 import { makePose, shelfTick, slipcasePose } from "../poses";
 import { isHeld } from "../play";
@@ -60,7 +60,8 @@ function Lights() {
     lamp.current.intensity += (to.lamp - lamp.current.intensity) * k;
     // as the shelf scrolls away its shadows go first, so none is cut off by the page below
     const gone = S.mode === "home" ? smoother(0.05, 0.6, (M.y - sectionPx() * PINNED) / S.size.h) : 0;
-    const soft = S.mode === "home" ? 1 - 0.55 * M.shelf : 1; // and they stay faint behind the shelf's buttons
+    // and they stay faint where words lie under them: the shelf's buttons, a poster in a tall window
+    const soft = S.mode === "home" ? lerp(S.size.w < S.size.h ? 0.35 : 1, 0.45, M.shelf) : 1;
     shade.current.opacity += (to.shade * soft * (1 - gone) - shade.current.opacity) * (gone ? 1 : k);
     key.current.color.lerp(to.tint, k);
     scene.environmentIntensity += (to.room - scene.environmentIntensity) * k;

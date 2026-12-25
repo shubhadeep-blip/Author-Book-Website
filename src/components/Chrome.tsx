@@ -31,6 +31,11 @@ export function Header({
 }) {
   const { lang, L, pick, num } = useLang();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const shut = () => setOpen(false); // the browser's own Back button leaves the menu too
+    window.addEventListener("hashchange", shut);
+    return () => window.removeEventListener("hashchange", shut);
+  }, []);
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -58,7 +63,7 @@ export function Header({
     ["afternoon", L("Three in the afternoon", "দুপুর তিনটে")],
     ["real", L("The real time", "আসল সময়")],
   ];
-  const nav = "link hidden min-h-11 whitespace-nowrap px-2 lg:block";
+  const nav = "nav-link";
 
   return (
     <header
@@ -67,10 +72,11 @@ export function Header({
       style={{ zIndex: open ? 50 : above ? 40 : 21, color: open ? "var(--ink)" : ink }}
     >
       {veil && <div className="absolute inset-x-0 top-0 -z-10 h-[var(--head)] bg-[var(--bg)] lg:hidden" />}
-      <div className="mx-[var(--side)] flex h-[var(--head)] items-center justify-between gap-1.5 sm:gap-4">
+      <div className="mx-[var(--side)] flex h-[var(--head)] items-center justify-between gap-2 lg:grid lg:grid-cols-2 lg:gap-x-[calc(var(--side)*2)]">
+        <div className="flex items-center gap-10">
         <a
           href="#/"
-          className="name link flex min-h-11 items-center whitespace-nowrap pt-1"
+          className="name link flex min-h-11 items-center whitespace-nowrap"
           onClick={(e) => { e.preventDefault(); then(onHome)(); }}
           aria-label={`${SITE.author.en}, ${L("home", "প্রথম পাতা")}`}
           lang={lang}
@@ -78,16 +84,20 @@ export function Header({
           {pick(SITE.author)}
         </a>
         {air && !open && <OnAir />}
-        <div className="bar flex items-center sm:gap-2">
+        </div>
+        <div className="nav bar">
+          <div className="nav-main">
           <button className={nav} onClick={then(() => onSection("shelf"))}>{L("Books", "বই")}</button>
           <button className={nav} onClick={then(() => onSection("listen"))}>{L("Heard a story?", "গল্প শুনেছেন?")}</button>
           <button className={nav} onClick={then(onStart)}>{L("Where to start", "কোথা থেকে শুরু")}</button>
-          <button className="link min-h-11 whitespace-nowrap px-1.5 sm:px-2" onClick={then(onCart)} aria-label={L(`Cart, ${cartCount} ${cartCount === 1 ? "book" : "books"}`, `কার্ট, ${num(cartCount)}টি বই`)}>
+          </div>
+          <div className="nav-tools">
+          <button className={nav} onClick={then(onCart)} aria-label={L(`Cart, ${cartCount} ${cartCount === 1 ? "book" : "books"}`, `কার্ট, ${num(cartCount)}টি বই`)}>
             {L("Cart", "কার্ট")}{cartCount > 0 && <span key={cartCount} className="count">{num(cartCount)}</span>}
           </button>
-          <button className="link min-h-11 px-1.5 sm:px-2" lang={lang === "en" ? "bn" : "en"} onClick={() => onLang(lang === "en" ? "bn" : "en")}>{lang === "en" ? "বাংলা" : "English"}</button>
+          <button className={nav} lang={lang === "en" ? "bn" : "en"} onClick={() => onLang(lang === "en" ? "bn" : "en")}>{lang === "en" ? "বাংলা" : "English"}</button>
           <button
-            className="hit link !w-9 sm:!w-11"
+            className="nav-link"
             onClick={() => onLight(light === "night" ? "day" : "night")}
             aria-pressed={light === "night"}
             aria-label={L("Night light", "রাতের আলো")}
@@ -95,22 +105,23 @@ export function Header({
           >
             <LampIcon light={light} />
           </button>
-          <button className="link min-h-11 pl-1.5 sm:pl-2" onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? L("Close", "বন্ধ") : L("Menu", "মেনু")}</button>
+          <button className={nav} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? L("Close", "বন্ধ") : L("Menu", "মেনু")}</button>
+          </div>
         </div>
       </div>
 
       {open && (
         <nav className="menu sheet pointer-events-auto" aria-label={L("Site menu", "মেনু")}>
-          <div className="grid gap-12 lg:grid-cols-[1fr_3fr] lg:gap-16">
+          <div className="halves !gap-y-12">
             <div>
               {row(L("All the books", "সব বই"), () => onSection("shelf"))}
               {row(L("Heard a story?", "গল্প শুনেছেন?"), () => onSection("listen"))}
               {row(L("Where to start", "কোথা থেকে শুরু"), onStart)}
               {row(L("Tonight’s story", "আজ রাতের গল্প"), () => { window.location.hash = "#/tonight"; })}
               {row(L("About him", "ওঁর কথা"), () => onSection("about"))}
-              {row(L("Search", "খুঁজুন"), onSearch, <kbd className="label font-[inherit] max-lg:hidden">{L("or press /", "বা / টিপুন")}</kbd>)}
+              {row(L("Search", "খুঁজুন"), onSearch, <kbd className="label font-[inherit] !font-medium max-lg:hidden">{L("or press /", "বা / টিপুন")}</kbd>)}
               <button className="menu-book link" onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn}>
-                <span>{L("Sound", "শব্দ")}</span><span className="label">{soundOn ? L("On", "চালু") : L("Off", "বন্ধ")}</span>
+                <span>{L("Sound", "শব্দ")}</span><span className="label !font-medium">{soundOn ? L("On", "চালু") : L("Off", "বন্ধ")}</span>
               </button>
               <p className="label mt-10">{L("For the meeting: set the clock", "মিটিংয়ের জন্য: ঘড়ি মেলান")}</p>
               {clocks.map(([k, name]) => <button key={k} className="link-u block min-h-11 text-left" onClick={then(() => pretend(k))}>{name}</button>)}
@@ -168,13 +179,13 @@ export function EmailForm({ id, label, button, done }: { id: string; label: stri
   return (
     <form onSubmit={submit} noValidate className="max-w-[600px]">
       <label htmlFor={id} className="lead">{label}</label>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-2">
         <input
           id={id} type="email" autoComplete="off" className="field min-w-[220px] flex-1" placeholder={L("name@example.com", "name@example.com")}
           value={email} onChange={(e) => { setEmail(e.target.value); setState("idle"); }}
           aria-invalid={state === "bad"} aria-describedby={`${id}-state`}
         />
-        <button type="submit" className="pill pill-ink !min-h-[60px]">{button}</button>
+        <button type="submit" className="pill pill-ink !min-h-[56px]">{button}</button>
       </div>
       <p id={`${id}-state`} className="label mt-3 min-h-[42px]" role="status">
         {state === "bad" && L("That email address looks incomplete.", "ইমেল ঠিকানাটা সম্পূর্ণ মনে হচ্ছে না।")}
@@ -204,20 +215,20 @@ export function WhereToStart({ onResolve, onClose }: { onResolve: (slug: string)
   return (
     <Modal label={L("Where to start", "কোথা থেকে শুরু করবেন")} onClose={onClose} className="max-w-[760px] p-6 sm:p-10">
       <div className="flex items-start justify-between">
-        <p className="title-1 !text-[clamp(44px,6vw,68px)]">{L("Where to start", "কোথা থেকে শুরু")}</p>
+        <p className="title-1">{L("Where to start", "কোথা থেকে শুরু")}</p>
         <button className="hit link -mr-3 -mt-2" onClick={onClose} aria-label={L("Close", "বন্ধ করুন")}><Cross /></button>
       </div>
-      <p className="bar mt-7">{L("I have time for", "হাতে সময় আছে")}</p>
+      <p className="mt-6 font-semibold">{L("I have time for", "হাতে সময় আছে")}</p>
       <div className="mt-3 flex flex-wrap gap-2.5">
         {choice(size === "novel", L("a whole novel", "আস্ত একটা উপন্যাসের"), () => setSize("novel"))}
         {choice(size === "story", L("one story tonight", "আজ রাতে একটা গল্পের"), () => setSize("story"))}
         {choice(size === "page", L("just a page or two", "শুধু দু-এক পাতার"), () => setSize("page"))}
       </div>
-      <p className={`bar mt-7 transition-opacity ${size === "page" ? "opacity-40" : ""}`}>{L("I’d like to be", "আমি চাই")}</p>
+      <p className={`mt-6 font-semibold transition-opacity ${size === "page" ? "opacity-40" : ""}`}>{L("I’d like to be", "আমি চাই")}</p>
       <div className="mt-3 flex flex-wrap gap-2.5">
         {MOODS.map((m) => choice(size !== "page" && mood === m.id, pick(m.name), () => setMood(m.id), size === "page"))}
       </div>
-      <div key={slug} className="fade mt-9 flex min-h-[220px] items-end gap-6" aria-live="polite">
+      <div key={slug} className="fade mt-8 flex min-h-[220px] items-end gap-6" aria-live="polite">
         <Cover book={b} className="h-[220px] w-[150px] shrink-0" />
         <div>
           <p lang="bn" className="title-2">{b.title.bn}</p>

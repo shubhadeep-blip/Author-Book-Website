@@ -10,7 +10,7 @@ export default function Tonight() {
   return (
     <main className="view min-h-svh px-[var(--side)] pb-32 pt-[96px]" data-block>
       <div key={String(air)} className="fade">
-        <Lettering as="h1" lang={lang} tall={0.4} text={air ? L("Tonight’s story", "আজ রাতের গল্প") : L("The story opens at ten.", "গল্প খুলবে রাত দশটায়।")} />
+        <Lettering as="h1" lang={lang} tall={0.4} text={air ? L("Tonight’s story", "আজ রাতের গল্প") : L("The\u00a0story opens at\u00a0ten.", "গল্প\u00a0খুলবে রাত\u00a0দশটায়।")} />
         <p className="air mt-3"><span className="on-air" data-on={air || undefined} aria-hidden />{air ? L("Open until five", "খোলা ভোর পাঁচটা পর্যন্ত") : <Countdown />}</p>
         {air ? (
           <div className="reading mx-auto mt-14 max-w-[36em]">
@@ -40,7 +40,7 @@ export function NotFound() {
   const { lang, L } = useLang();
   return (
     <main className="view min-h-svh px-[var(--side)] pb-32 pt-[96px]">
-      <Lettering as="h1" lang={lang} tall={0.5} text={L("Nothing on this frequency.", "এই ফ্রিকোয়েন্সিতে কিছু নেই।")} />
+      <Lettering as="h1" lang={lang} tall={0.5} text={L("Nothing on\u00a0this\u00a0frequency.", "এই\u00a0ফ্রিকোয়েন্সিতে কিছু\u00a0নেই।")} />
       <p className="lead mt-6">{L("The page may have moved, or the link may be missing a letter.", "পাতাটা হয়তো সরে গেছে, কিংবা লিঙ্কে একটা অক্ষর বাদ পড়েছে।")}</p>
       <a href="#/" className="pill pill-ink mt-8">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>
     </main>
