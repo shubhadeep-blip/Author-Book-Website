@@ -8,7 +8,7 @@ import { useLang } from "../i18n";
 import { Arrow } from "./Icons";
 
 const TICKS = 10; // from one book to the next
-const BESIDE = 0.5; // size of a title beside the needle, next to one under it
+const BESIDE = 0.66; // size of a title beside the needle, next to one under it
 const bell = (x: number, w: number) => Math.exp(-(x * x) / (2 * w * w));
 
 /**
@@ -25,7 +25,7 @@ export default function Dial({
   arrange: Arrange;
   onTune: (slug: string) => void;
   hidden: boolean;
-  half: boolean; // centred over the left-hand picture on wide screens
+  half: boolean; // on wide screens, only under the picture on the right
   soundOn: boolean;
 }) {
   const { L, pick, num } = useLang();
@@ -50,7 +50,7 @@ export default function Dial({
   const ticks = useRef<(HTMLSpanElement | null)[]>([]);
   const names = useRef<(HTMLSpanElement | null)[]>([]);
   const lines = useRef<(HTMLSpanElement | null)[]>([]);
-  const size = useRef({ w: 0, names: [] as number[] }).current;
+  const size = useRef({ w: 0, titles: [] as number[], names: [] as number[] }).current;
   // everything is measured in books: x = 3.5 is halfway between the fourth and the fifth,
   // and it keeps counting past the last one, round and round
   const st = useRef({ x: index, v: 0, to: index, held: false, near: index, raf: 0, last: 0, mouse: null as number | null, glow: 0 }).current;
@@ -72,15 +72,22 @@ export default function Dial({
 
   const draw = useRef(() => {});
   draw.current = () => {
-    const edge = size.w / 2, { x } = st;
+    const edge = size.w / 2, { x } = st, side = live.current.narrow ? 12 : 62; // the arrows' room
+    const lensAt = (u: number) => { const k = 1 - clamp01(Math.abs(u)); return k * k * (3 - 2 * k); };
+    const half = (i: number, u: number) => ((size.titles[i] ?? 100) / 2) * (BESIDE + (1 - BESIDE) * lensAt(u));
+    const mid = book(x), tuned = half(mid, short(mid - x));
     stops.current.forEach((el, i) => {
       if (!el) return;
-      const u = short(i - x), at = px(u), out = Math.abs(at) > edge + 170;
-      el.style.visibility = out ? "hidden" : "visible";
-      if (out) return;
-      const k = 1 - clamp01(Math.abs(u)), lens = k * k * (3 - 2 * k);
+      const u = short(i - x), to = px(u), h = half(i, u), lens = lensAt(u);
+      // a title is never cut by the edge: it waits there whole, then goes
+      const fit = Math.max(0, edge - side - h), at = Math.max(-fit, Math.min(fit, to));
+      const clear = i === mid ? 1 : (Math.abs(at) - h - tuned + 6) / 14;
+      const o = clamp01((edge + 24 - Math.abs(to)) / 40) * clamp01(clear);
+      el.style.visibility = o ? "visible" : "hidden";
+      if (!o) return;
       el.style.transform = `translate(-50%, 0) translate3d(${at.toFixed(2)}px, 0, 0) scale(${(BESIDE + (1 - BESIDE) * lens).toFixed(4)})`;
       el.style.setProperty("--k", lens.toFixed(3));
+      el.style.setProperty("--o", o.toFixed(3));
     });
     ticks.current.forEach((el, j) => {
       if (!el) return;
@@ -103,6 +110,7 @@ export default function Dial({
       if (out) return;
       // the name stays under the needle for as long as the needle is in its room
       const at = to - from < half * 2 ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, 0));
+      if (Math.abs(at) + half > edge) name.style.visibility = "hidden"; // whole, or not at all
       name.style.transform = `translate(-50%, 0) translate3d(${at.toFixed(2)}px, 0, 0)`;
       line.style.transform = `translate3d(${from.toFixed(2)}px, 0, 0) scaleX(${((to - from) / 100).toFixed(4)})`;
       const on = Math.abs(mid) < wing + 0.5;
@@ -150,9 +158,12 @@ export default function Dial({
       setNarrow(isNarrow());
       // a long title is set a little smaller, so that it keeps clear of its neighbours
       const room = isNarrow() ? 212 : 372;
-      stops.current.forEach((el) => {
+      size.titles = stops.current.map((el) => {
         const name = el?.firstElementChild as HTMLElement | undefined;
-        name?.style.setProperty("scale", Math.min(1, room / Math.max(1, name.offsetWidth)).toFixed(3));
+        if (!name) return 100;
+        const fit = Math.min(1, room / Math.max(1, name.offsetWidth));
+        name.style.setProperty("scale", fit.toFixed(3));
+        return name.offsetWidth * fit;
       });
       draw.current();
     };
@@ -297,7 +308,6 @@ export default function Dial({
               return (
                 <span key={slug} ref={(el) => { stops.current[i] = el; }} className="dial-stop" data-over={peek?.at === i || undefined}>
                   <span lang="bn" className="dial-bn">{t.bn}</span>
-                  <span lang="en" className="dial-en">{t.en}</span>
                 </span>
               );
             })}
@@ -315,19 +325,18 @@ export default function Dial({
           </div>
           <span ref={needle} className="dial-needle" />
         </div>
-        <button className="dial-arrow left-4" onClick={() => tune(st.to - 1)} aria-label={L("Previous book on the dial", "ডায়ালে আগের বই")}><Arrow dir="left" /></button>
-        <button className="dial-arrow right-4" onClick={() => tune(st.to + 1)} aria-label={L("Next book on the dial", "ডায়ালে পরের বই")}><Arrow dir="right" /></button>
+        <button className="dial-arrow left-3" onClick={() => tune(st.to - 1)} aria-label={L("Previous book on the dial", "ডায়ালে আগের বই")}><Arrow dir="left" /></button>
+        <button className="dial-arrow right-3" onClick={() => tune(st.to + 1)} aria-label={L("Next book on the dial", "ডায়ালে পরের বই")}><Arrow dir="right" /></button>
       </div>
 
-      {/* the cover you would tune to */}
+      {/* the book you would tune to */}
       {seen && !hidden && (
         <div className={`dial-peek ${place}`} aria-hidden>
           <div className="dial-card" style={{ left: `calc(50% + ${Math.max(-reach, Math.min(reach, peek.x)).toFixed(0)}px)` }}>
             <Cover book={seen} />
             <div className="min-w-0">
-              <p lang="bn" className="serif text-[20px] leading-[1.35]">{seen.title.bn}</p>
-              <p className="label muted mt-1">{pick(FORMS[seen.form])}, {num(seen.year)}</p>
-              <p className="label muted">{num(seen.pages)} {L("pages", "পাতা")}</p>
+              <p lang="bn" className="title-2 !text-[26px]">{seen.title.bn}</p>
+              <p className="label mt-1">{pick(FORMS[seen.form])}, {num(seen.year)}</p>
             </div>
           </div>
         </div>

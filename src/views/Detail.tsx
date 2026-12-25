@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { BOOKS, FORMS, SITE, STORIES, bookBySlug, canSell, inRoom, priceFor, roomById, type Book, type Format } from "../site.config";
+import { BOOKS, FORMS, STORIES, bookBySlug, canSell, inRoom, priceFor, roomById, type Book, type Format } from "../site.config";
 import { isStacked, type BookView } from "../stageState";
 import { DECK } from "../motion";
 import { useLang, type Bi } from "../i18n";
 import { Arrow } from "../components/Icons";
-import { Cover, Price, Ticket } from "../components/Paper";
+import { Cover, Price } from "../components/Paper";
+import Lettering from "../components/Lettering";
 import DedicationForm, { NO_DEDICATION, written, type Dedication } from "../components/DedicationForm";
 
 const SHOP = { name: "Boighar", url: "https://boighar.in/product-tag/sayak-aman/" };
@@ -66,8 +67,8 @@ export default function Detail({
   return (
     <main ref={root} className="beside view pb-28 lg:pb-[30svh]" data-mode="detail" data-block>
       <div className="veil" />
-      <div className="relative z-10 lg:sticky lg:top-0 lg:h-[96px] lg:pt-[48px]">
-        <button className="link flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L("Back", "ফিরুন")}</button>
+      <div className="relative z-10 lg:sticky lg:top-0 lg:h-[116px] lg:pt-[60px]">
+        <button className="link bar flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L("Back", "ফিরুন")}</button>
       </div>
       {column.map((slug) => <BookText key={slug} book={bookBySlug(slug)} {...actions} />)}
     </main>
@@ -83,8 +84,8 @@ const VIEWS: { id: BookView; name: Bi }[] = [
 export function ViewTab({ view, onView }: { view: BookView; onView: (v: BookView) => void }) {
   const { L, pick } = useLang();
   return (
-    <div ref={(el) => { DECK.tab = el; }} className="pointer-events-none fixed left-4 top-[var(--top)] z-20 flex h-[46svh] w-[calc(100%-32px)] items-end justify-center lg:h-[calc(100svh-var(--top)-var(--foot-open))] lg:w-[calc((100%-32px)*0.6)]">
-      <div className="tab bar pointer-events-auto flex items-center gap-1 px-2 pt-1.5" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
+    <div ref={(el) => { DECK.tab = el; }} className="pointer-events-none fixed right-0 top-0 z-20 flex h-[calc(var(--pic)-var(--dial)-2px)] w-full items-end justify-center lg:w-1/2">
+      <div className="bar pointer-events-auto flex items-center gap-1" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
         {VIEWS.map((v) => <button key={v.id} className="chip" aria-pressed={v.id === view} onClick={() => onView(v.id)}>{pick(v.name)}</button>)}
       </div>
     </div>
@@ -103,7 +104,7 @@ function nextBooks(b: Book): { book: Book; why: Bi }[] {
 }
 
 function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedications, onDedication }: Actions & { book: Book }) {
-  const { L, pick, num } = useLang();
+  const { lang, L, pick, num } = useLang();
   const [signing, setSigning] = useState(() => !!dedications[book.slug]);
   const dedication = dedications[book.slug] ?? NO_DEDICATION;
   const heard = STORIES.filter((s) => s.book === book.slug);
@@ -111,70 +112,64 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
     <a className="link-u inline-flex min-h-11 items-center" href={p.url} target="_blank" rel="noreferrer">{label}</a>
   );
 
-  const row = (f: Format, name: string, words?: string) => {
-    const qty = inCart(book.slug, f);
-    return (
-      <div className="flex min-h-[104px] items-center justify-between gap-3">
-        <span><span className="block">{name}</span><Price of={priceFor(book, f)} size="l" /></span>
-        {qty ? (
-          <span className="flex w-[148px] items-center justify-between">
-            <button className="round" onClick={() => onRemoveOne(book.slug, f)} aria-label={L(`Remove one: ${name}`, `একটা কমান: ${name}`)}>−</button>
-            <span className="label" aria-live="polite">{L(`${qty} in cart`, `কার্টে ${num(qty)}`)}</span>
-            <button className="round" onClick={() => onAdd(book.slug, f)} aria-label={L(`Add one more: ${name}`, `আরও একটা: ${name}`)}>+</button>
-          </span>
-        ) : (
-          <button className={`pill w-[148px] !px-0 ${f === "print" || signing ? "pill-ink" : ""}`} onClick={() => onAdd(book.slug, f, words)}>{L("Add to cart", "কার্টে রাখুন")}</button>
-        )}
+  const bar = (f: Format, name: string, words?: string) => {
+    const qty = inCart(book.slug, f), solid = f === "print" ? "buy-ink" : "";
+    return qty ? (
+      <div className={`buy ${solid}`}>
+        <span><span className="buy-do" aria-live="polite">{L(`${qty} in the cart`, `কার্টে ${num(qty)}টি`)}</span>{name}</span>
+        <span className="flex gap-2">
+          <button className="round" onClick={() => onRemoveOne(book.slug, f)} aria-label={L(`Remove one: ${name}`, `একটা কমান: ${name}`)}>−</button>
+          <button className="round" onClick={() => onAdd(book.slug, f)} aria-label={L(`Add one more: ${name}`, `আরও একটা: ${name}`)}>+</button>
+        </span>
       </div>
+    ) : f === "signed" && !signing ? (
+      <button className="buy" onClick={() => setSigning(true)}>
+        <span><span className="buy-do">{L("Get it signed", "সই করা কপি নিন")}</span>{L("With a name and a few words, in his hand", "নাম আর দু-একটা কথা, ওঁর হাতে লেখা")}</span>
+        <Price of={priceFor(book, f)} size="l" />
+      </button>
+    ) : (
+      <button className={`buy ${solid}`} onClick={() => onAdd(book.slug, f, words)}>
+        <span><span className="buy-do">{L("Add to cart", "কার্টে রাখুন")}</span>{name}</span>
+        <Price of={priceFor(book, f)} size="l" />
+      </button>
     );
   };
 
   return (
-    <article data-book={book.slug} className="pb-28 lg:pb-40" aria-label={pick(book.title)}>
-      <p className="muted">{pick(roomById(book.room).name)}, {pick(FORMS[book.form]).toLowerCase()}, {num(book.year)}</p>
-      <h2 lang="bn" className="title-1 mt-2">{book.title.bn}</h2>
-      <p className="lead mt-1" lang="en">{book.title.en}</p>
-      <p className="muted mt-2">{pick(SITE.author)}</p>
+    <article data-book={book.slug} className="pb-24 lg:pb-44" aria-label={pick(book.title)}>
+      <Lettering as="h2" lang="bn" tall={0.4} text={book.title.bn} />
+      <p className="bar mt-3">
+        {lang === "en" && <>{book.title.en}. </>}{pick(roomById(book.room).name)}, {pick(FORMS[book.form]).toLowerCase()}, {num(book.year)}
+      </p>
 
-      <p className="lead mt-10">{pick(book.hook)}</p>
-      <p className="mt-5 max-w-[60ch] text-[17px] leading-[1.7]">{pick(book.synopsis)}</p>
+      <p className="lead mt-9 max-w-[20em]">{pick(book.hook)}</p>
+      <p className="reading mt-5 max-w-[34em]">{pick(book.synopsis)}</p>
 
-      <section className="rule mt-12 pt-3">
+      <div className="mt-10 grid max-w-[620px] gap-3">
         {canSell(book) ? (
           <>
-            {row("print", pick(BINDING[book.binding]))}
-            <div className="rule-dotted">
-              {signing ? (
-                <>
-                  {row("signed", L("Signed by him", "ওঁর সই করা"), written(dedication) || undefined)}
-                  <div className="rise pb-8 pt-2">
-                    <DedicationForm id={book.slug} value={dedication} onChange={(d) => onDedication(book.slug, d)} onSee={() => onOpenBook(book.slug)} />
-                  </div>
-                </>
-              ) : (
-                <div className="flex min-h-[104px] items-center justify-between gap-3">
-                  <span><span className="block">{L("Signed by him", "ওঁর সই করা")}</span><Price of={priceFor(book, "signed")} size="l" /></span>
-                  <button className="pill w-[148px] !px-0" onClick={() => setSigning(true)}>{L("Get it signed", "সই করা কপি নিন")}</button>
-                </div>
-              )}
-            </div>
-            <p className="label muted rule-dotted pt-4">
-              {L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")}
-            </p>
-            {book.partner && link(book.partner, L(`Also at ${book.partner.name}`, `${book.partner.name}-এও পাবেন`))}
+            {bar("print", pick(BINDING[book.binding]))}
+            {bar("signed", L("Signed by him", "ওঁর সই করা"), written(dedication) || undefined)}
+            {signing && (
+              <div className="rise pb-6 pt-3">
+                <DedicationForm id={book.slug} value={dedication} onChange={(d) => onDedication(book.slug, d)} onSee={() => onOpenBook(book.slug)} />
+              </div>
+            )}
           </>
         ) : (
-          <div className="py-5">
-            <p>{L("We haven’t confirmed the price of this one, so it isn’t on sale here.", "এই বইটার দাম এখনও নিশ্চিত নয়, তাই এখানে বিক্রি হচ্ছে না।")}</p>
-            {link(SHOP, L(`His other books at ${SHOP.name}`, `${SHOP.name}-এ ওঁর অন্য বই`))}
-          </div>
+          <p className="lead mb-2">{L("We haven’t confirmed the price of this one, so it isn’t on sale here.", "এই বইটার দাম এখনও নিশ্চিত নয়, তাই এখানে বিক্রি হচ্ছে না।")}</p>
         )}
-      </section>
-
-      <button className="pill mt-6" onClick={() => onOpenBook(book.slug)}>{L("Read the first pages", "প্রথম কয়েক পাতা পড়ুন")}</button>
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          <button className="pill" onClick={() => onOpenBook(book.slug)}>{L("Read the first pages", "প্রথম কয়েক পাতা পড়ুন")}</button>
+          {canSell(book)
+            ? book.partner && link(book.partner, L(`Also at ${book.partner.name}`, `${book.partner.name}-এও পাবেন`))
+            : link(SHOP, L(`His other books at ${SHOP.name}`, `${SHOP.name}-এ ওঁর অন্য বই`))}
+        </div>
+        {canSell(book) && <p className="label mt-1">{L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")}</p>}
+      </div>
 
       {heard.length > 0 && (
-        <section className="rule mt-14 pt-7">
+        <section className="mt-16">
           <h3 className="title-2">{L("Hear it", "শুনুন")}</h3>
           {heard.map((s) => (
             <p key={s.id} className="mt-3">
@@ -186,35 +181,32 @@ function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedica
         </section>
       )}
 
-      {book.contentNote && (
-        <details className="rule mt-14 pt-5">
-          <summary className="link min-h-8 cursor-pointer">{L("Content note", "পড়ার আগে")}</summary>
-          <p className="mt-1">{pick(book.contentNote)}</p>
-        </details>
-      )}
-
-      <dl className="rule mt-10 pt-4">
+      <dl className="mt-16 grid max-w-[620px] grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
         {([
           [L("Publisher", "প্রকাশক"), pick(book.publisher)],
           [L("Pages", "পাতা"), num(book.pages)],
           [L("Binding", "বাঁধাই"), pick(BINDING[book.binding])],
-          ["ISBN", book.isbn ?? L("To confirm", "জানা যায়নি")],
           [L("Language", "ভাষা"), L("Bengali", "বাংলা")],
-        ]).map(([k, v], i) => (
-          <div key={k} className={`${i ? "rule-dotted" : ""} grid grid-cols-[128px_1fr] gap-4 py-3`}>
-            <dt className="muted">{k}</dt><dd>{v}</dd>
-          </div>
-        ))}
+          ["ISBN", book.isbn ?? L("To confirm", "জানা যায়নি")],
+        ]).map(([k, v]) => <div key={k}><dt className="label">{k}</dt><dd className="font-bold">{v}</dd></div>)}
       </dl>
+      {book.contentNote && (
+        <details className="mt-8">
+          <summary className="link-u min-h-8 w-fit cursor-pointer">{L("Content note", "পড়ার আগে")}</summary>
+          <p className="mt-2">{pick(book.contentNote)}</p>
+        </details>
+      )}
 
-      <section className="rule mt-14 pt-7">
+      <section className="mt-16">
         <h3 className="title-2">{L("Read next", "এরপর পড়ুন")}</h3>
-        {nextBooks(book).map(({ book: b, why }, i) => (
-          <button key={b.slug} className={`${i ? "rule-dotted" : ""} link flex w-full items-center gap-5 py-5 text-left`} onClick={() => onBook(b.slug)}>
-            <Cover book={b} className="h-[96px] w-[65px]" />
-            <span><span lang="bn" className="serif block text-[21px] leading-[1.4]">{b.title.bn}</span><span className="muted">{pick(why)}</span></span>
-          </button>
-        ))}
+        <div className="mt-5 grid max-w-[620px] gap-6 sm:grid-cols-2">
+          {nextBooks(book).map(({ book: b, why }) => (
+            <button key={b.slug} className="link flex flex-col items-start text-left" onClick={() => onBook(b.slug)}>
+              <Cover book={b} className="aspect-[0.68] w-[180px]" />
+              <span lang="bn" className="title-2 mt-4 !text-[28px]">{b.title.bn}</span><span className="label mt-1">{pick(why)}</span>
+            </button>
+          ))}
+        </div>
       </section>
     </article>
   );
@@ -226,9 +218,11 @@ export function BuyBar({ book, inCart, onAdd }: { book: Book; inCart: Actions["i
   if (!canSell(book)) return null;
   const qty = inCart(book.slug, "print");
   return (
-    <div className="sheet fixed inset-x-4 bottom-4 z-40 flex items-center justify-between gap-2 py-1.5 pl-5 pr-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.18)] lg:hidden">
-      <span>{pick(BINDING[book.binding])}</span>
-      <Ticket price={priceFor(book, "print")} onClick={() => onAdd(book.slug, "print")} label={qty ? L(`In cart: ${qty}`, `কার্টে ${num(qty)}`) : L("Add to cart", "কার্টে রাখুন")} />
+    <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
+      <button className="buy buy-ink !rounded-none" onClick={() => onAdd(book.slug, "print")}>
+        <span><span className="buy-do">{qty ? L(`${qty} in the cart`, `কার্টে ${num(qty)}টি`) : L("Add to cart", "কার্টে রাখুন")}</span>{pick(BINDING[book.binding])}</span>
+        <Price of={priceFor(book, "print")} size="l" />
+      </button>
     </div>
   );
 }

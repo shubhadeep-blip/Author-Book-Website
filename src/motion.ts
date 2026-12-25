@@ -3,7 +3,8 @@
 // books (3D) are both pure functions of the same smoothed scroll position,
 // advanced once per frame, so they can never drift apart.
 import * as THREE from "three";
-import { FEATURED } from "./site.config";
+import { FEATURED, bookBySlug } from "./site.config";
+import { lit } from "./ink";
 import { S, clamp01, isStacked, lerp, type HomeView } from "./stageState";
 
 // ── easing ──
@@ -36,18 +37,17 @@ export function damp(o: Damped, target: number, time: number, dt: number) {
 export const RATE = { scroll: 25, rotation: 11 };
 
 // ── home page rhythm ──
-export const PANEL_GAP = 16;
 export const LAST = FEATURED.length - 1;
 /** Screens of scroll given to each featured book. */
-export const SECTION = 1.05;
+export const SECTION = 1.25;
 /** Sections of scroll in which the last painting leaves and the shelf arrives. */
-const HANDOVER = 1.9;
+const HANDOVER = 1.6;
 /** An even walk with soft ends: this is a long, quiet move, not a page turn. */
 const gather = (u: number) => lerp(u, u * u * (3 - 2 * u), 0.7);
 /** However hard the page is flung, the shelf takes at least this long to gather, in seconds. */
 const GATHER_S = 1.7;
 /** And no more than this many paintings pass in a second. */
-const PANELS_S = 5;
+const PANELS_S = 4;
 /** The stage stays pinned for this many sections: every book, the shelf's arrival, and a rest. */
 export const PINNED = LAST + HANDOVER + 0.16;
 
@@ -64,11 +64,20 @@ const quat = (x: number, y: number, z: number) =>
 
 export const Q_REST = quat(-0.489, 0.559, 0.209); // tilted, cover and spine showing
 export const Q_ENTER = quat(-2.705, 0, Math.PI / 2); // rises spine first
-export const Q_EXIT = quat(-1.285, 0.065, 1.505); // tips back, foot of the book last
 export const Q_COVER = quat(0, 0, 0); // faces the reader
 export const Q_SPINE = quat(0, Math.PI / 2, 0); // stands on the shelf
 export const Q_VIEW_SPINE = quat(-0.3, 1.32, 0.12);
 export const Q_VIEW_BACK = quat(-0.489, Math.PI - 0.559, 0.209); // the front view, mirrored
+
+// Each featured book makes one slow turn about its own spine as it passes: the back while
+// it is still below, the spine square to the reader halfway up, the cover at rest, then the
+// page edges as it leaves.
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const _t = new THREE.Quaternion();
+/** `rest`, turned about the book's own height, then tipped back and laid over on the screen. */
+function tumble(rest: THREE.Quaternion, turn: number, tip: number, lay: number, out: THREE.Quaternion) {
+  out.setFromAxisAngle(Z, lay).multiply(_t.setFromAxisAngle(X, tip)).multiply(rest).multiply(_t.setFromAxisAngle(Y, turn));
+}
 
 /**
  * Rotation and extra lift (in panels) for a book whose panel is `d` panels
@@ -77,11 +86,14 @@ export const Q_VIEW_BACK = quat(-0.489, Math.PI - 0.559, 0.209); // the front vi
 export function heroPose(d: number, rest: THREE.Quaternion, out: THREE.Quaternion): number {
   if (S.reduced) { out.copy(rest); return 0; }
   if (d >= 0) {
-    out.slerpQuaternions(Q_ENTER, rest, smoother(0.172, 0.927, 1 - d));
-    return 0;
+    // lying down with the top to the left, so the spine reads across; then it stands up
+    const up = 1 - d;
+    tumble(rest, 2.2 * (1 - smoother(0.16, 1, up)), 0.3 * (1 - smoother(0.3, 1, up)), 1.5 * (1 - smoother(0.34, 1, up)), out);
+    // it rises a little ahead of its poster
+    return 0.27 * Math.pow(Math.sin(Math.PI * Math.min(1, d)), 2);
   }
   const f = Math.min(1, -d);
-  out.slerpQuaternions(rest, Q_EXIT, smoothstep(Math.pow(f, 1.5)));
+  tumble(rest, -2.5 * smoothstep(Math.pow(f, 1.2)), -0.35 * smoothstep(f), 0.75 * smoothstep(Math.pow(f, 1.3)), out);
   return f > 0.62 ? 2.2 * Math.pow((f - 0.62) / 0.38, 2.7) : 0;
 }
 
@@ -93,7 +105,18 @@ export const DECK = {
   tab: null as HTMLElement | null, // buttons at the foot of the picture on the detail view
   dial: null as HTMLElement | null,
   panels: new Map<string, HTMLElement>(),
-  rect: { left: 16, top: 162, width: 100, height: 100 },
+  spot: null as HTMLElement | null, // the part of the picture kept free for the book
+  rect: { left: 0, top: 0, width: 100, height: 100 }, // of the whole picture
+  room: { left: 0, top: 0, width: 100, height: 100 }, // of that part
+  shelf: { top: 0, height: 100 }, // of the shelf and its buttons
+};
+const read = (el: HTMLElement | null, into: { left?: number; top: number; width?: number; height: number }) => {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (into.left !== undefined) into.left = r.left;
+  if (into.width !== undefined) into.width = r.width;
+  into.top = r.top;
+  into.height = r.height;
 };
 
 /** Frame state derived from scroll. */
@@ -236,32 +259,46 @@ export function tick() {
     panelNow.set(slug, d);
     el.style.visibility = d === null ? "hidden" : "visible";
     if (d !== null) {
-      el.style.transform = `translate3d(0, calc(${(d * 100).toFixed(3)}% + ${(d * PANEL_GAP).toFixed(2)}px), 0)`;
+      el.style.transform = `translate3d(0, ${(d * 100).toFixed(3)}%, 0)`;
     }
   }
-  if (DECK.win) {
-    const r = DECK.win.getBoundingClientRect();
-    DECK.rect.left = r.left;
-    DECK.rect.top = r.top;
-    DECK.rect.width = r.width;
-    DECK.rect.height = r.height;
+  read(DECK.win, DECK.rect);
+  read(DECK.spot, DECK.room);
+  read(DECK.shelfUI, DECK.shelf);
+  inkEdges();
+}
+
+/** The header and the dial lie across the posters: each takes the ink of the one it is on, exactly as the edge passes. */
+const edges = { head: "", dial: "" };
+function inkEdges() {
+  const on = (at: number) => {
+    const i = Math.floor(M.pos + at);
+    return S.mode === "home" && i <= LAST && M.pos <= LAST ? lit(bookBySlug(FEATURED[i]), S.night) : null;
+  };
+  const h = DECK.rect.height || 1, root = document.documentElement.style;
+  const head = on(32 / h), dial = on(1 - 40 / h), key = dial ? dial.ink + dial.pop : "";
+  if (edges.head !== (head?.ink ?? "")) root.setProperty("--head-ink", (edges.head = head?.ink ?? "") || "var(--ink)");
+  if (edges.dial !== key) {
+    edges.dial = key;
+    root.setProperty("--dial-ink", dial?.ink ?? "var(--ink)");
+    root.setProperty("--dial-pop", dial?.pop ?? "var(--accent)");
   }
 }
 
 function reportHome(release: number) {
-  const head = 22; // the middle of the header
-  let dark = false, first = Infinity;
+  const head = 32; // the middle of the header
+  let ink = "", first = Infinity;
   if (release > 0) document.querySelectorAll<HTMLElement>("[data-sec]").forEach((el) => {
     const r = el.getBoundingClientRect();
     first = Math.min(first, r.top);
-    if (r.top < head && r.bottom > head) dark = el.classList.contains("dark");
+    if (r.top < head && r.bottom > head) ink = getComputedStyle(el).color;
   });
   const v: HomeView = {
     zone: first < head ? "below" : M.shelf > 0.5 ? "shelf" : "hero",
     hero: Math.min(LAST, Math.max(0, Math.round(M.pos))),
     released: release > 24,
-    dark,
-    covered: first < 48,
+    ink,
+    covered: first < 64,
   };
   const key = Object.values(v).join();
   if (key !== homeKey) {

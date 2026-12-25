@@ -34,8 +34,8 @@ export default function OpenControls({
   const pens = { pink: L("Pink highlighter", "গোলাপি হাইলাইটার"), yellow: L("Yellow highlighter", "হলুদ হাইলাইটার") };
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[var(--foot-open)] z-30 flex justify-center">
-      <div className="tab bar pointer-events-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-0 px-5 pt-1" role="toolbar" aria-label={L("Reading tools", "পড়ার সরঞ্জাম")}>
+    <div className="pointer-events-none fixed inset-x-4 bottom-3 z-30 flex justify-center">
+      <div className="tab bar pointer-events-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-0 px-4 py-1" role="toolbar" aria-label={L("Reading tools", "পড়ার সরঞ্জাম")}>
         <span className="flex items-center">
           <button className="hit link" onClick={() => onTurn(-1)} disabled={one ? page <= 1 : spread <= 0} aria-label={L("Previous page", "আগের পাতা")}><Arrow dir="left" /></button>
           <button className="link h-11 w-[104px] text-center" onClick={async () => setCopied(await onCopyLink())} aria-label={L("Copy a link to this page", "এই পাতার লিঙ্ক কপি করুন")}>
@@ -65,7 +65,7 @@ export function FlatPages({ book, page }: { book: Book; page: number }) {
   useEffect(() => { void loadFonts().then(() => ready(true)); }, []);
   const first = ((page - 1) >> 1) * 2;
   return (
-    <div className="fade pointer-events-none fixed inset-x-4 top-[var(--top)] z-20 flex h-[calc(100svh-var(--top)-100px)] items-center justify-center py-4" aria-hidden>
+    <div className="fade pointer-events-none fixed inset-x-4 top-[var(--head)] z-20 flex h-[calc(100svh-var(--head)-90px)] items-center justify-center py-4" aria-hidden>
       {(isNarrow() ? [page - 1] : [first, first + 1]).map((i) => (
         <img key={i} src={pageDataURL(book, i, S.inscription)} alt="" className="fade h-full min-w-0 object-contain shadow-[10px_18px_36px_rgba(0,0,0,0.3)]" draggable={false} />
       ))}
