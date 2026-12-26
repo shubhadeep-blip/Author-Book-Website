@@ -63,6 +63,10 @@ const plateOf = () => {
 function inkOf(line: string, foot: boolean) {
   const pen = plate!;
   pen.clearRect(0, 0, WIDE, HIGH);
+  // on the page the space may come from another typeface: the words stand here as far apart as they do there
+  const spaces = line.split(" ").length - 1;
+  pen.wordSpacing = "0px";
+  if (spaces) pen.wordSpacing = `${(widthOf(line, "bn") * EM - pen.measureText(line).width) / spaces}px`;
   pen.fillText(line, 4 - edgeOf(line.split(" ")[0], "bn") * EM, BASE);
   const { data } = pen.getImageData(0, 0, WIDE, HIGH), found = new Int16Array(WIDE).fill(foot ? -999 : 999);
   for (let x = 0; x < WIDE; x++) {
@@ -87,14 +91,17 @@ export function clearanceOf(above: string, below: string) {
   return c;
 }
 
-/** The ink of a Bengali line at 1px: how high it stands, and how far under its foot it reaches at
-    each step across, from the middle of its box. Letters end at 0; signs hang below that. */
+/** The ink of a Bengali line at 1px: how high it stands, how far its middle is from the middle of
+    its box, and how far under its foot it reaches at each step across, from the middle of the ink.
+    Letters end at 0; signs hang below that. */
 export function outlineOf(line: string) {
   const feet: { x: number; low: number }[] = [];
-  if (!plateOf()) return { up: 1, feet };
+  if (!plateOf()) return { up: 1, middle: 0, feet };
   const left = edgeOf(line.split(" ")[0], "bn") - widthOf(line, "bn") / 2;
-  inkOf(line, true).forEach((y, x) => { if (y > -999) feet.push({ x: left + (x - 4) / EM, low: (y + 1 - BASE) / EM }); });
-  return { up: plate!.measureText(line).actualBoundingBoxAscent / EM, feet };
+  inkOf(line, true).forEach((y, x) => { if (y > -999) feet.push({ x: left + (x - 3.5) / EM, low: (y + 1 - BASE) / EM }); });
+  const middle = feet.length ? (feet[0].x + feet[feet.length - 1].x) / 2 : 0;
+  feet.forEach((at) => { at.x -= middle; });
+  return { up: plate!.measureText(line).actualBoundingBoxAscent / EM, middle, feet };
 }
 
 // typefaces arrive in pieces, some of them late: whatever was measured without them is measured again

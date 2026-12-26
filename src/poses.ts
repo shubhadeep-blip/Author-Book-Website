@@ -2,7 +2,7 @@
 // Every book asks the same function for its place on every frame.
 import * as THREE from "three";
 import { BOOKS, FEATURED, SET, bookBySlug, thickness, type Book } from "./site.config";
-import { S, BOOK_H, BOOK_W, CAM_Z, VIEW_H, clamp01, isNarrow, isTall, lerp } from "./stageState";
+import { S, BOOK_H, BOOK_W, CAM_Z, VIEW_H, clamp01, isNarrow, lerp } from "./stageState";
 import {
   DECK, LAST, M, Q_COVER, Q_REST, Q_SPINE, Q_VIEW_BACK, Q_VIEW_SPINE,
   damp, deckOffset, heroPose, sideOf, smoother, type Damped,
@@ -47,8 +47,8 @@ const TURNED = { h: 0.68, w: 0.42 };
 
 /** How tall a book stands in its part of a poster, in px. */
 export const bookPx = (width: number, height: number) => Math.min(height * 0.94, width * 1.12);
-/** How far down that part its middle is: lower where the title stands above it. */
-const middle = (top: number, height: number) => top + height * (isTall() ? 0.54 : 0.485);
+/** How far down that part its middle is: a little low, since the title stands above it. */
+const middle = (top: number, height: number) => top + height * 0.52;
 /**
  * The outline of a book at rest on its poster, so that a title can be set against it. In px, across
  * from the middle of the window and down from its top: `top` is its upper edge at some place across,

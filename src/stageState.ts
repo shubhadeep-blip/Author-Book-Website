@@ -88,7 +88,5 @@ export const isLow = () => window.innerHeight <= 500 && window.innerWidth >= 560
 export const isNarrow = () => window.innerWidth < 768;
 /** Whether a book is read a page at a time: its two pages side by side would be too small. */
 export const onePage = () => isNarrow() || isLow();
-/** A window with no room beside a book: its title is set in lines above it. As in the stylesheet, where `--top` changes. */
-export const isTall = () => !isLow() && (isNarrow() || window.innerWidth / window.innerHeight <= 1.05);
 /** How high the header is, as the stylesheet has it. */
 export const headPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--head"));

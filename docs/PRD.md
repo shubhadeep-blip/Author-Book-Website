@@ -296,7 +296,7 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 
 ### 8.1 Home
 
-1. **Four featured books.** Each fills the window: the book in the middle, its title behind it, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. The page always comes to rest on a whole poster.
+1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. The page always comes to rest on a whole poster.
 2. **The shelf.**
 3. **Six rooms**, one at a time.
 4. **Where to start.** One sentence that parts around a cover.
@@ -313,7 +313,7 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 
 ### 8.2 A book
 
-The book stands in the middle with its title behind it, as on the home page. Scroll, and on a desktop it turns to show its back and spine while the text passes beside it. Price and button follow in a bar once the first ones have gone. A book we can't sell yet says "Not on sale here yet" and gives one link to a shop.
+The book stands in the middle with its title above it, as on the home page. Scroll, and on a desktop it turns to show its back and spine while the text passes beside it. Price and button follow in a bar once the first ones have gone. A book we can't sell yet says "Not on sale here yet" and gives one link to a shop.
 
 1. Room, form and year
 2. Title in Bengali, Latin spelling, "Sayak Aman"
@@ -515,7 +515,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands behind the book. A long title is parted in two, one half on each side. A word may tuck behind the book, but never so far that a letter or vowel sign is lost.
+- On a poster the title stands above the book, whole and in the middle, and the book just touches its feet. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned. Only short lines are centred.
 - The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a wider margin of its own, 7.5% of the window, so it never reaches the edges.

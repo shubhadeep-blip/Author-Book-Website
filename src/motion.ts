@@ -104,31 +104,30 @@ export function heroPose(d: number, rest: THREE.Quaternion, out: THREE.Quaternio
 }
 
 // ── the painted deck ──
-/** A poster's words: the title in two or three pieces, each with where it starts and where it
-    comes to rest (px from the middle of the poster), and the lines of the caption. Pieces that
-    are one word together (`whole`) travel at one height. */
-export interface Parts { words: HTMLElement[]; whole: boolean; from: [number, number][]; to: [number, number][]; lines: HTMLElement[]; img: HTMLElement | null }
+/** A poster's words: the lines of the title, each with where it starts and where it comes to
+    rest (px from the middle of the poster), and the lines of the caption. */
+export interface Parts { title: HTMLElement[]; from: [number, number][]; to: [number, number][]; lines: HTMLElement[]; img: HTMLElement | null }
 
-/** Seconds since the first book appeared, by the clock the books move by. The page opens on a
-    closed title, and it parts as that book comes up. */
+/** Seconds since the first book appeared, by the clock the books move by. The first title
+    rises into its place as that book comes up. */
 let since = 0;
 
 /**
  * The words of a poster `d` panels from rest, `away` of it scrolled off with the page. The title
- * comes up closed, behind the book, and parts to either side as the book rises through it. The
- * caption comes last, a line at a time and in its own place, so that nothing crosses the dial.
- * When the book turns to its `side`, or opens, its title makes way; when another page takes the
- * poster's place (`leaving`), its words are gone before they reach the header. The painting travels
- * more slowly than its poster, so it looks as if it lay behind a window.
+ * moves as one piece, always in the middle. The caption comes last, a line at a time and in its
+ * own place, so that nothing crosses the dial. When the book turns to its `side`, or opens, its
+ * title fades; when another page takes the poster's place (`leaving`), its words are gone before
+ * they reach the header. The painting travels more slowly than its poster, so it looks as if it
+ * lay behind a window.
  */
-function setWords({ words, whole, from, to, lines, img }: Parts, d: number, away: number, leaving: boolean, side: number) {
+function setWords({ title, from, to, lines, img }: Parts, d: number, away: number, leaving: boolean, side: number) {
   const h = DECK.rect.height, still = S.reduced, f = Math.max(0, -d, away), far = Math.abs(d);
-  const open = still ? 1 : smoother(0.8, 0.03, d) * smoother(0.15, 1.1, since) + 0.22 * f;
-  const aside = smoother(0, 0.62, side), read = leaving ? Math.max(left.open, M.open) : M.open;
-  const seen = (still ? 1 : 1 - (leaving ? smoother(0, 0.13, f) : smoother(0.1, 0.46, f))) * (1 - aside) * (1 - read);
-  words.forEach((el, i) => {
-    const x = lerp(from[i][0], to[i][0], open) + Math.sign(to[i][0]) * aside * DECK.rect.width * 0.16, y = lerp(from[i][1], to[i][1], Math.min(1, open));
-    const n = whole ? 0.5 : i, lag = still ? 0 : d * h * (d > 0 ? -0.16 + 0.13 * n : 0.12 - 0.14 * n);
+  const open = still ? 1 : smoother(0.8, 0.03, d) * smoother(0.15, 1.1, since);
+  const aside = smoother(0, 0.4, side), read = leaving ? Math.max(left.open, M.open) : M.open;
+  const seen = (still ? 1 : 1 - (leaving ? smoother(0, 0.13, f) : smoother(0.01, 0.12, f))) * (1 - aside) * (1 - read);
+  const lag = still ? 0 : d * h * (d > 0 ? -0.1 : 0.05);
+  title.forEach((el, i) => {
+    const x = lerp(from[i][0], to[i][0], open), y = lerp(from[i][1], to[i][1], open);
     put(el, "transform", `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${(y + lag).toFixed(2)}px, 0)`);
     put(el, "opacity", seen.toFixed(3));
     put(el, "visibility", seen < 0.004 ? "hidden" : "inherit");
