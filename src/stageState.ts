@@ -5,7 +5,6 @@ import type { RoomId } from "./site.config";
 
 /** "page": plain reading, with no books on the stage. */
 export type Mode = "home" | "detail" | "open" | "cart" | "page";
-export type BookView = "front" | "spine" | "back";
 export type PageSide = "l" | "r";
 
 export interface Stroke {
@@ -20,8 +19,14 @@ export interface HomeView {
   zone: "hero" | "shelf" | "below";
   hero: number; // index into FEATURED
   released: boolean; // the pinned stage has started to scroll away
-  ink: string; // of the section the header lies on; empty above them
-  covered: boolean; // page content scrolls underneath the header
+  ground: string; // whose ink the page wears below the shelf ("tonight", "room:horror", "book:arin"); empty above
+}
+
+/** What the scroll position on a book's own page currently shows. */
+export interface BookPageView {
+  side: number; // 0 its front, 1 its back, 2 its spine
+  released: boolean; // the poster has started to scroll away
+  gone: boolean; // and is out of the way
 }
 
 export const S = {
@@ -35,12 +40,13 @@ export const S = {
   order: [] as string[], // shelf order
   groups: [] as string[], // the group each book in `order` stands in; a gap parts two groups
   arranged: 0, // bumped when the shelf is re-arranged
-  view: "front" as BookView, // which side the detail view shows
+  turning: false, // on its own page the book stays put and turns as the page is scrolled
   page: 1, // folio of the open book
   flatShelf: false, // index table instead of the shelf
   reduced: false,
 
   live: false, // artwork is on the graphics card; books may appear
+  staged: false, // the 3D stage is up and runs the clock
   size: { w: 1, h: 1 }, // stage canvas, css px
   // nx/ny -1..1, y up; `on`: a mouse is over the page; `free`: and not over a control
   pointer: { nx: 0, ny: 0, x: 0, y: 0, free: false, on: false },
@@ -61,6 +67,8 @@ export const S = {
   pagePoint: null as null | ((nx: number, ny: number) => { side: PageSide; x: number; y: number } | null),
 
   onHome: (_v: HomeView) => {},
+  onBookPage: (_v: BookPageView) => {},
+  glide: null as null | ((now: number) => void), // moves the page itself, eased, one step a frame
 };
 
 export const BOOK_H = 11.3;
@@ -73,7 +81,14 @@ export const VIEW_H = 2 * CAM_Z * Math.tan((FOV / 2) * (Math.PI / 180));
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** A window too low for words under a book, as a phone held sideways: they stand to either side of it. As in the stylesheet. */
+export const LOW = "(max-height: 500px) and (min-width: 560px)";
+export const isLow = () => window.innerHeight <= 500 && window.innerWidth >= 560;
 /** Phones read one page at a time. */
 export const isNarrow = () => window.innerWidth < 768;
-/** Below this width the picture sits above the text instead of beside it. */
-export const isStacked = () => window.innerWidth < 1024;
+/** Whether a book is read a page at a time: its two pages side by side would be too small. */
+export const onePage = () => isNarrow() || isLow();
+/** A window with no room beside a book: its title is set in lines above it. As in the stylesheet, where `--top` changes. */
+export const isTall = () => !isLow() && (isNarrow() || window.innerWidth / window.innerHeight <= 1.05);
+/** How high the header is, as the stylesheet has it. */
+export const headPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--head"));

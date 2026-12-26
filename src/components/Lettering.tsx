@@ -1,22 +1,29 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-// as in .lettering, for each script: the line, the space between words, and what is kept free
+// as in .lettering: the space between words and, for each script, the line and what is kept free
 // under the last line for whatever hangs there
-const FIT = { bn: { line: 1.12, space: 0.32, tail: 0.2 }, en: { line: 0.96, space: 0.24, tail: 0.14 } };
+const SPACE = 0.11;
+const FIT = { bn: { line: 1.08, tail: 0.16 }, en: { line: 0.94, tail: 0.16 } };
+/** The one title face, for both scripts, as a canvas asks for it. */
+export const titleFace = (px: number) => `800 condensed ${px}px "Anek Bangla"`;
 
 /** Widths of the words at 1px, measured in the real typeface. */
 const known = new Map<string, number>();
 let ruler: HTMLSpanElement | null = null;
-function widthOf(word: string, lang: string) {
+export function widthOf(word: string, lang: string) {
   const key = `${lang}|${word}`;
   let w = known.get(key);
   if (w === undefined) {
     if (!ruler) {
       ruler = document.createElement("span");
       ruler.className = "lettering";
-      ruler.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;font-size:100px;white-space:nowrap;pointer-events:none";
-      ruler.setAttribute("aria-hidden", "true");
-      document.body.append(ruler);
+      ruler.style.cssText = "position:absolute;font-size:100px;white-space:nowrap";
+      // boxed in: a long word at this size would make the whole page wider on a phone
+      const box = document.createElement("div");
+      box.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden";
+      box.setAttribute("aria-hidden", "true");
+      box.append(ruler);
+      document.body.append(box);
     }
     ruler.lang = lang;
     ruler.textContent = word;
@@ -36,8 +43,7 @@ function edgeOf(word: string, lang: string) {
   if (e === undefined) {
     pen ??= document.createElement("canvas").getContext("2d");
     if (!pen) return 0;
-    pen.font = `800 100px "${lang === "bn" ? "Anek Bangla" : "Geist"}"`;
-    if ("fontStretch" in pen) pen.fontStretch = lang === "bn" ? "semi-condensed" : "normal";
+    pen.font = titleFace(100);
     e = -pen.measureText(word).actualBoundingBoxLeft / 100;
     edges.set(key, e);
   }
@@ -49,6 +55,11 @@ function edgeOf(word: string, lang: string) {
 const clearances = new Map<string, number>();
 let plate: CanvasRenderingContext2D | null = null;
 const EM = 40, WIDE = 640, HIGH = 130, BASE = 70, AIR = 0.1;
+const plateOf = () => {
+  plate ??= Object.assign(document.createElement("canvas"), { width: WIDE, height: HIGH }).getContext("2d", { willReadFrequently: true });
+  if (plate) plate.font = titleFace(EM);
+  return plate;
+};
 function inkOf(line: string, foot: boolean) {
   const pen = plate!;
   pen.clearRect(0, 0, WIDE, HIGH);
@@ -57,20 +68,16 @@ function inkOf(line: string, foot: boolean) {
   for (let x = 0; x < WIDE; x++) {
     for (let i = 0; i < HIGH; i++) {
       const y = foot ? HIGH - 1 - i : i;
-      if (data[(y * WIDE + x) * 4 + 3] > 90) { found[x] = y; break; }
+      if (data[(y * WIDE + x) * 4 + 3] > 60) { found[x] = y; break; }
     }
   }
   return found;
 }
-function clearanceOf(above: string, below: string) {
+export function clearanceOf(above: string, below: string) {
   const key = `${above}|${below}`;
   let c = clearances.get(key);
   if (c === undefined) {
-    plate ??= Object.assign(document.createElement("canvas"), { width: WIDE, height: HIGH }).getContext("2d", { willReadFrequently: true });
-    if (!plate) return 0;
-    plate.font = `800 ${EM}px "Anek Bangla"`;
-    if ("fontStretch" in plate) plate.fontStretch = "semi-condensed";
-    if ("wordSpacing" in plate) plate.wordSpacing = `${0.12 * EM}px`;
+    if (!plateOf()) return 0;
     const feet = inkOf(above, true), heads = inkOf(below, false);
     let most = 0;
     for (let x = 3; x < WIDE - 3; x++) for (let k = -3; k <= 3; k++) most = Math.max(most, feet[x] - heads[x + k]);
@@ -78,6 +85,16 @@ function clearanceOf(above: string, below: string) {
     clearances.set(key, c);
   }
   return c;
+}
+
+/** The ink of a Bengali line at 1px: how high it stands, and how far under its foot it reaches at
+    each step across, from the middle of its box. Letters end at 0; signs hang below that. */
+export function outlineOf(line: string) {
+  const feet: { x: number; low: number }[] = [];
+  if (!plateOf()) return { up: 1, feet };
+  const left = edgeOf(line.split(" ")[0], "bn") - widthOf(line, "bn") / 2;
+  inkOf(line, true).forEach((y, x) => { if (y > -999) feet.push({ x: left + (x - 4) / EM, low: (y + 1 - BASE) / EM }); });
+  return { up: plate!.measureText(line).actualBoundingBoxAscent / EM, feet };
 }
 
 // typefaces arrive in pieces, some of them late: whatever was measured without them is measured again
@@ -88,6 +105,11 @@ document.fonts?.addEventListener("loadingdone", () => {
   clearances.clear();
   waiting.forEach((measure) => measure());
 });
+/** Calls back whenever a typeface has arrived. Returns how to stop. */
+export function onFonts(measure: () => void) {
+  waiting.add(measure);
+  return () => { waiting.delete(measure); };
+}
 
 /** Of every way to break the words into lines, the one that can be set largest. */
 function set(words: string[], lang: string, w: number, h: number) {
@@ -99,7 +121,7 @@ function set(words: string[], lang: string, w: number, h: number) {
     words.forEach((word, i) => {
       if (i && cuts & (1 << (i - 1))) { lines.push([]); widths.push(0); }
       const at = lines.length - 1;
-      widths[at] += wide[i] + (lines[at].length ? fit.space : 0);
+      widths[at] += wide[i] + (lines[at].length ? SPACE : 0);
       lines[at].push(word);
     });
     const across = w / Math.max(...widths.map((x, i) => x - edgeOf(lines[i][0], lang)));
@@ -141,7 +163,7 @@ export default function Lettering({ text, lang, tall, as: Tag = "p", className =
     const see = new ResizeObserver(measure);
     see.observe(box.current!);
     waiting.add(measure);
-    void document.fonts?.load(`800 40px "${lang === "bn" ? "Anek Bangla" : "Geist"}"`, text).catch(() => {});
+    void document.fonts?.load(titleFace(40), text).catch(() => {});
     return () => { gone = true; waiting.delete(measure); see.disconnect(); };
   }, [text, lang, tall]);
   return (

@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format } from "./site.config";
-import { S, VIEW_H, isNarrow, type BookView, type HomeView, type Mode, type Stroke } from "./stageState";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense, lazy, type ComponentType } from "react";
+import Lenis from "lenis";
+import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format, type RoomId } from "./site.config";
+import { S, VIEW_H, onePage, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
-import { DECK, LAST, heroRestY, resetHome, shelfRestY, showBook, snapScroll, tick } from "./motion";
+import { DECK, LAST, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
+import { comeToRest } from "./settle";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
-import { SECTIONS, lit } from "./ink";
+import { SECTIONS, lit, type Ink } from "./ink";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
-import { LangContext, type Lang } from "./i18n";
+import { LangContext, digits, type Lang } from "./i18n";
 import { playPageSound } from "./audio";
-import Stage from "./components/Stage";
 import Deck from "./components/Deck";
 import Dial from "./components/Dial";
 import { NO_DEDICATION, written, type Dedication } from "./components/DedicationForm";
-import { Header, Search, WhereToStart, type SectionId } from "./components/Chrome";
+import { Header, OnAir, Search, type SectionId } from "./components/Chrome";
 import OpenControls, { FlatPages } from "./components/OpenControls";
+import { useLow } from "./components/Reveal";
 import Home from "./views/Home";
-import Detail, { BuyBar, ViewTab } from "./views/Detail";
+import Detail from "./views/Detail";
 import Cart from "./views/Cart";
 import Tonight, { NotFound } from "./views/Tonight";
 
@@ -53,13 +55,54 @@ function useStored<T>(key: string, initial: T) {
 const glOK = (() => {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 })();
+/** The 3D books are fetched beside the page, so the words and covers never wait for them. */
+const stage: Promise<{ default: ComponentType<{ onReady: () => void }> }> | null = glOK ? import("./components/Stage").catch(() => ({ default: () => null })) : null; // without them the flat covers stay
+const Stage = lazy(() => stage!);
 
-const scrollTo = (y: number, smooth: boolean) =>
-  window.scrollTo({ top: y, behavior: smooth && !S.reduced ? "smooth" : "instant" });
+/** Whether a book's own page has room for words on both sides of the book, and may move it. */
+const ROOMY = "(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
+function useRoomy() {
+  const [roomy, set] = useState(() => window.matchMedia(ROOMY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(ROOMY), on = () => set(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return roomy;
+}
+
+/** Gives the wheel its weight. It moves the page inside `tick()`, on the same beat as the books. */
+let glide: Lenis | null = null;
+const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+function scrollTo(y: number, smooth: boolean) {
+  if (glide && smooth) {
+    glide.resize();
+    const screens = Math.abs(y - window.scrollY) / window.innerHeight;
+    glide.scrollTo(y, { duration: Math.min(2.6, 0.9 + 0.22 * screens), easing: inOut });
+    return;
+  }
+  glide?.reset(); // or it would carry on from where it was
+  window.scrollTo({ top: y, behavior: "instant" });
+}
+/** Where a section is best seen: at its top or, for a scene that plays out as it is scrolled, where it has. */
 const topOf = (id: string) => {
   const el = document.getElementById(id);
-  return el ? Math.ceil(el.getBoundingClientRect().top + window.scrollY) : 0;
+  if (!el) return 0;
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  if (!el.dataset.rest) return Math.ceil(top + Math.max(0, parseFloat(getComputedStyle(el).paddingTop) - window.innerHeight * 0.14)); // no more air than it needs
+  return Math.ceil(top + Math.max(0, el.offsetHeight - window.innerHeight) * Number(el.dataset.rest));
 };
+/** The ink of a part of the home page, by the name it gives itself in `data-ground`. */
+function groundInk(name: string, night: boolean): Ink | null {
+  const [kind, id] = name.split(":");
+  if (kind === "room") return lit(roomById(id as RoomId), night);
+  if (kind === "book") return lit(bookBySlug(id), night);
+  if (!(kind in SECTIONS)) return null;
+  const own = SECTIONS[kind as keyof typeof SECTIONS];
+  return kind === "tonight" || kind === "plate" ? own : lit(own, night); // the hour there is their own
+}
+/** Which entry of the menu a part of the page belongs to. */
+const placeOf = (ground: string): SectionId => (ground.startsWith("room") ? "rooms" : ground.startsWith("book") ? "listen" : ground === "plate" ? "about" : (ground as SectionId));
 
 /** The light on the page: the clock's, unless the lamp has been switched by hand. */
 function useLight() {
@@ -108,17 +151,19 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const [dedications, setDedications] = useState<Record<string, Dedication>>({});
   const dedicate = useCallback((slug: string, d: Dedication) => setDedications((m) => ({ ...m, [slug]: d })), []);
 
-  const [home, setHome] = useState<HomeView>({ zone: "hero", hero: 0, released: false, ink: "", covered: false });
+  const [home, setHome] = useState<HomeView>({ zone: "hero", hero: 0, released: false, ground: "" });
+  const [bookPage, setBookPage] = useState<BookPageView>({ side: 0, released: false, gone: false });
+  const turning = useRoomy() && glOK;
+  const low = useLow();
   const [selected, setSelected] = useState(FEATURED[LAST]);
   const [arrange, setArrange] = useState<Arrange>("room");
   const order = useMemo(() => arranged(arrange), [arrange]);
   const [flat, setFlat] = useState(!glOK);
-  const [view, setView] = useState<BookView>("front");
   const [hl, setHl] = useState<null | "pink" | "yellow">(null);
-  const [dialog, setDialog] = useState<null | "search" | "start">(null);
+  const [searching, setSearching] = useState(false);
+  const [passed, setPassed] = useState({ down: false, off: false }); // which way the page last moved, and whether it has left its top
   const [drawn, setDrawn] = useState(false); // the covers have been drawn, in the right typefaces
   const [stageReady, setStageReady] = useState(false);
-  const glow = useRef<HTMLDivElement>(null);
   /** The book being travelled to on the home page. The dial waits there until the page arrives. */
   const [aim, setAim] = useState<string | null>(null);
 
@@ -149,8 +194,17 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       }
       if (!gone) setDrawn(true);
     })();
+    if (!glOK) S.live = true; // the covers are pictures, and already there
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => { S.reduced = mq.matches; };
+    let settling = () => {};
+    const on = () => {
+      S.reduced = mq.matches;
+      settling();
+      glide?.destroy();
+      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.105, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
+      S.glide = glide && ((now) => glide?.raf(now));
+      settling = glide ? comeToRest(glide) : () => {};
+    };
     on();
     mq.addEventListener("change", on);
     S.onHome = (v) => {
@@ -163,6 +217,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         if (aim && FEATURED[v.hero] === aim) setAim(null);
       } else if (v.zone === "shelf" && aim) { setSelected(aim); setAim(null); }
     };
+    S.onBookPage = setBookPage;
     // the visitor takes over: stop heading for the book
     const drop = () => { if (live.current.aim) setAim(null); };
     window.addEventListener("wheel", drop, { passive: true });
@@ -174,20 +229,33 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       still = window.setTimeout(() => { delete DECK.win?.dataset.still; }, 250);
     };
     window.addEventListener("resize", resize);
+    // the header makes way while the reader moves on, and comes back at the first move up
+    let from = window.scrollY;
+    const passing = () => {
+      const y = window.scrollY, off = y > 24;
+      const down = !off ? false : y > from + 6 ? true : y < from - 6 ? false : null;
+      if (down !== null) from = y;
+      setPassed((v) => (v.off === off && (down === null || v.down === down) ? v : { down: down ?? v.down, off }));
+    };
+    window.addEventListener("scroll", passing, { passive: true });
     return () => {
+      window.removeEventListener("scroll", passing);
+      settling();
+      glide?.destroy();
+      glide = S.glide = null;
       mq.removeEventListener("change", on);
       window.removeEventListener("wheel", drop);
       window.removeEventListener("touchmove", drop);
       window.removeEventListener("resize", resize);
       clearTimeout(still);
       gone = true;
-      S.onHome = () => {};
+      S.onHome = S.onBookPage = () => {};
     };
   }, []);
   useEffect(() => {
-    if (glOK) return; // otherwise the 3D stage runs the clock
+    // the 3D stage runs the clock; until it is up, or where it cannot run, the page does
     let raf = 0;
-    const loop = () => { tick(); raf = requestAnimationFrame(loop); };
+    const loop = () => { if (!S.staged) tick(); raf = requestAnimationFrame(loop); };
     loop();
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -259,18 +327,17 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         // back to the same book, on its painting or on the shelf
         const i = FEATURED.indexOf(from.slug);
         const shelf = i < 0 || from.zone !== "hero";
-        setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, ink: "", covered: false }));
+        setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, ground: "" }));
         if (shelf) { setSelected(from.slug); S.selected = from.slug; }
         y = shelf ? shelfRestY() : heroRestY(i);
       } else if (from) y = from.y;
-      resetHome();
     }
+    reportAgain();
     scrollTo(y, false);
     snapScroll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit]);
 
-  useEffect(() => { setView("front"); }, [current, mode]);
   useEffect(() => { if (mode !== "open") setHl(null); }, [mode]);
   useEffect(() => { if (mode === "open" && stageReady) return printAhead(book); }, [mode, book, stageReady]);
 
@@ -297,7 +364,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   S.selected = selected;
   S.front = mode === "home" || mode === "detail" ? current : null;
   S.flatShelf = flat;
-  S.view = view;
+  S.turning = turning;
   S.hl = hl;
   S.bookmark = bookmarks;
   S.inscription = words;
@@ -313,7 +380,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const room = roomById(book.room);
   const { bg, ink, pop } =
     mode === "page" ? SECTIONS.tonight
-    : lit(mode === "home" && home.zone !== "hero" ? room : book, night);
+    : (mode === "home" && groundInk(home.ground, night)) || lit(mode === "home" && home.zone !== "hero" ? room : book, night);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.toggleAttribute("data-slow", slow);
@@ -348,7 +415,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const r = live.current.route;
     if (r.name !== "book" || !r.page) return;
     const spread = (r.page - 1) >> 1;
-    const next = isNarrow() ? r.page + dir : (spread + dir) * 2 + 1;
+    const next = onePage() ? r.page + dir : (spread + dir) * 2 + 1;
     if (next < 1 || next > SPREADS * 2) return;
     if ((next - 1) >> 1 !== spread) playPageSound(live.current.soundOn);
     setBookmarks((m) => ({ ...m, [r.slug]: next }));
@@ -369,8 +436,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       p.nx = (e.clientX / S.size.w) * 2 - 1;
       p.ny = 1 - (e.clientY / S.size.h) * 2;
       p.free = e.pointerType !== "touch" && !blocked(e);
-      glow.current?.style.setProperty("--x", `${e.clientX}px`);
-      glow.current?.style.setProperty("--y", `${e.clientY}px`);
     };
     const move = (e: PointerEvent) => {
       track(e);
@@ -441,7 +506,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       } else if (Math.hypot(dx, dy) < 8) {
         const hit = S.pick?.(S.pointer.nx, S.pointer.ny);
         if (!hit) return;
-        if (mode === "open") { if (!hl) turn((isNarrow() ? S.pointer.nx > 0 : hit.side > 0) ? 1 : -1); }
+        if (mode === "open") { if (!hl) turn((onePage() ? S.pointer.nx > 0 : hit.side > 0) ? 1 : -1); }
         else if (mode === "detail") openBook(hit.slug);
         else if (mode === "home") {
           if (onShelf && hit.slug !== selected) setSelected(hit.slug);
@@ -470,7 +535,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       if (e.defaultPrevented) return; // a menu or dialog has already used this key
       if (document.querySelector('dialog[open], [role="dialog"][data-state="open"]') || (e.target as Element).closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
       const { mode, current, home } = live.current;
-      if (e.key === "/") { e.preventDefault(); setDialog("search"); return; }
+      if (e.key === "/") { e.preventDefault(); setSearching(true); return; }
       if (e.key === "Escape") {
         if (mode === "open") viewBook(current);
         else if (mode !== "home") goHome();
@@ -483,6 +548,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       else if (mode === "home" && home.zone === "hero") {
         const i = home.hero + dir;
         if (i >= 0) scrollTo(i > LAST ? shelfRestY() : heroRestY(i), true);
+      } else if (mode === "detail") {
+        const { order } = live.current, n = order.length;
+        viewBook(order[(order.indexOf(current) + dir + n) % n]);
       }
     };
     window.addEventListener("keydown", on);
@@ -511,16 +579,18 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   };
   const spread = (page - 1) >> 1;
   const bn = lang === "bn";
+  const under = mode === "home" ? home.released : mode === "detail" ? bookPage.released : mode !== "open" && passed.off; // the page runs underneath the header
 
   return (
     <>
-      <Deck mode={mode} night={night} flat={!glOK} onView={viewBook} />
+      <Deck mode={mode} night={night} flat={!glOK} past={mode === "home" && home.zone !== "hero"} pile={S.cart.join()} onView={viewBook} />
 
       <Header
-        ink={mode === "home" ? home.ink || "var(--head-ink, var(--ink))" : "var(--ink)"}
-        air={mode === "home" && home.zone !== "below"}
-        above={mode === "home" ? home.covered : mode !== "open"}
-        veil={mode === "detail" || mode === "cart" || mode === "page"}
+        ink={mode === "home" ? "var(--head-ink, var(--ink))" : "var(--ink)"}
+        above={under || mode === "cart" || mode === "page"}
+        veil={under}
+        away={under && passed.down}
+        here={mode !== "home" ? null : home.ground ? placeOf(home.ground) : home.zone === "shelf" ? "shelf" : null}
         cartCount={cart.reduce((a, i) => a + i.qty, 0)}
         onLang={setLang}
         light={light}
@@ -529,8 +599,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         onCart={() => go("#/cart")}
         onBook={viewBook}
         onSection={goSection}
-        onSearch={() => setDialog("search")}
-        onStart={() => setDialog("start")}
+        onSearch={() => setSearching(true)}
         soundOn={soundOn}
         setSoundOn={setSoundOn}
       />
@@ -539,29 +608,32 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         order={order}
         arrange={arrange}
         onTune={tuneTo}
-        hidden={mode === "cart" || mode === "page" || mode === "open" || (mode === "home" && home.released)}
-        half={mode === "detail"}
+        hidden={mode === "cart" || mode === "page" || mode === "open" || (mode === "home" && home.released) || (mode === "detail" && bookPage.gone)}
         soundOn={soundOn}
       />
+      {mode === "home" && (
+        <div ref={(el) => { DECK.foot = el; }} className="foot bar" style={{ visibility: "hidden" }} data-block>
+          <OnAir />
+          <button className="link min-h-11" onClick={() => goSection("shelf")}>{bn ? `সব ${digits(BOOKS.length, lang)}টা বই` : `All ${BOOKS.length} books`}</button>
+        </div>
+      )}
 
       {/* the books: in front of the paintings, behind the text and controls */}
       {glOK && drawn && (
         <div className="pointer-events-none fixed left-0 top-0 z-20 h-[100lvh] w-full" aria-hidden>
-          <Stage onReady={() => setStageReady(true)} />
+          <Suspense><Stage onReady={() => setStageReady(true)} /></Suspense>
         </div>
       )}
       {night && (
         <div
-          ref={glow}
-          className="fade pointer-events-none fixed inset-0 z-[35] mix-blend-screen"
-          style={{ background: "radial-gradient(620px circle at var(--x, 50%) var(--y, 45%), rgba(255,176,98,0.16), transparent 72%)" }}
+          ref={(el) => { DECK.lamp = el; }}
+          className="lamp fade"
           aria-hidden
         />
       )}
 
       {mode === "home" && (
         <Home
-          night={night}
           selected={selected}
           order={order}
           arrange={arrange}
@@ -572,29 +644,28 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onOpenBook={openBook}
           onViewBook={viewBook}
           onShow={showOnShelf}
+          onGo={(y) => scrollTo(y, true)}
           dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
           onDedication={(d) => dedicate("kuashar-phool", d)}
         />
       )}
       {mode === "detail" && (
-        <>
-          <Detail
-            key={visit}
-            current={current}
-            order={order}
-            onCurrent={(slug) => replace({ name: "book", slug })}
-            onBook={viewBook}
-            onBack={goHome}
-            onAdd={add}
-            onRemoveOne={removeOne}
-            inCart={inCart}
-            onOpenBook={openBook}
-            dedications={dedications}
-            onDedication={dedicate}
-          />
-          {stageReady && <ViewTab view={view} onView={setView} />}
-          <BuyBar book={book} inCart={inCart} onAdd={add} />
-        </>
+        <Detail
+          key={visit}
+          book={book}
+          turning={turning}
+          side={bookPage.side}
+          gone={bookPage.gone}
+          onGo={(y) => scrollTo(y, true)}
+          onBook={viewBook}
+          onBack={goHome}
+          onAdd={add}
+          onRemoveOne={removeOne}
+          inCart={inCart}
+          onOpenBook={openBook}
+          dedication={dedications[current] ?? NO_DEDICATION}
+          onDedication={(d) => dedicate(current, d)}
+        />
       )}
       {mode === "open" && (
         <>
@@ -603,10 +674,10 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
             <p>{bn ? "নমুনা পাতা এখনও আসেনি। প্রথম কয়েক পাতা এখানে থাকবে।" : "The sample has not been supplied yet. The first pages will be here."}</p>
             {words && <p>{words}</p>}
           </main>
-          {!glOK && <FlatPages book={book} page={page} />}
+          {(!glOK || low) && <FlatPages book={book} page={page} />}
           <OpenControls
             page={page}
-            canMark={glOK}
+            canMark={glOK && !low}
             onTurn={turn}
             onClose={() => viewBook(current)}
             hl={hl}
@@ -632,8 +703,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       {route.name === "tonight" && <Tonight />}
       {route.name === "lost" && <NotFound />}
 
-      {dialog === "start" && <WhereToStart onClose={() => setDialog(null)} onResolve={(slug) => { setDialog(null); showOnShelf(slug); }} />}
-      {dialog === "search" && <Search onClose={() => setDialog(null)} onPick={(slug) => { setDialog(null); viewBook(slug); }} />}
+      {searching && <Search onClose={() => setSearching(false)} onPick={(slug) => { setSearching(false); viewBook(slug); }} />}
     </>
   );
 }

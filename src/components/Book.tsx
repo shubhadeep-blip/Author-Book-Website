@@ -21,7 +21,7 @@ const paper = new THREE.MeshStandardMaterial({ color: "#EFE8D8", roughness: 0.95
 
 // ── surfaces, each at its true size on something w × h ──
 const film = (map: THREE.Texture, w: number, h: number) => new THREE.MeshStandardMaterial({
-  map, roughness: 0.36, bumpMap: repeat("film", w / COVERS.film, h / COVERS.film), bumpScale: 0.07,
+  map, roughness: 0.32, bumpMap: repeat("film", w / COVERS.film, h / COVERS.film), bumpScale: 0.07,
 });
 const cloth = (map: THREE.Texture, foil: THREE.Texture, w: number, h: number) => new THREE.MeshStandardMaterial({
   map, roughnessMap: foil, metalnessMap: foil, roughness: 1, metalness: 1,
@@ -213,7 +213,7 @@ export default function BookModel({ book }: { book: Book }) {
       parts.leaf.update(st.dir > 0 ? e : 1 - e, tl, tr, valley);
     }
     bands.current.visible = hard && o < 0.01;
-    ribbon.current.visible = (S.bookmark[book.slug] ?? 1) > 1;
+    ribbon.current.visible = S.mode !== "home" && (S.bookmark[book.slug] ?? 1) > 1; // none hang from the shelf
   });
 
   return (

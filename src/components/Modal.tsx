@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { holdPage } from "../hold";
 
 /** A native dialog: keeps focus inside, closes on Escape or a click outside. */
 export default function Modal({
@@ -16,7 +17,8 @@ export default function Modal({
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    return () => d.close();
+    const letGo = holdPage(d);
+    return () => { letGo(); d.close(); };
   }, []);
   return (
     <dialog

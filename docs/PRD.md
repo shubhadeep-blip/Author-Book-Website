@@ -166,16 +166,13 @@ Each feature says when it is needed: **P0** demo, **P1** shop, **P2** digital.
 
 ### 7.1 The dial (P0): replaces the title ticker
 
-A radio tuning scale runs across the top. Fine tick marks, one taller mark per book, a fixed needle in the centre. The six rooms are marked as bands, like stations on an old set.
+A radio tuning scale at the foot of the window: fine marks, one per book, with a gap between the six rooms and a taller mark for the book on show. It carries no names, so it stays quiet.
 
-- Drag, swipe, use arrow keys, or click a mark to tune. The scale slides under the needle and settles on the nearest book with a slight overshoot (600ms).
-- The current title sits above the needle in large Bengali type, with the Latin spelling small beneath it.
-- Between two books the title loses focus for a moment, like a station slipping. With sound on, there is a breath of static.
+- Drag, swipe, use arrow keys, or click a mark to tune. Marks near the cursor rise, and a small card names the book under it.
+- Arrows at each end go to the book before and after.
 - As you scroll through the featured books, the dial tunes itself.
-- On phones: full width, 72px tall, one title at a time.
+- 72px tall, 52px in low windows. On phones it is as wide as the screen.
 - For screen readers it is a slider that announces the book title, not a number.
-
-It can reuse the current ticker's ordering and centring logic.
 
 ### 7.2 Ten o'clock (P0): the signature
 
@@ -183,20 +180,20 @@ It can reuse the current ticker's ordering and centring logic.
 |---|---|---|
 | Light | Pale fog | Near black, one warm lamp |
 | Dial | Red needle | Lit from behind in amber |
-| Featured books | Ghumghat, Sayaknama, Kuashar Phool, Bhasanbari | Noyti Raktakto Rabibar, Hawar Raat, Kuashar Phool, Bhasanbari |
+| Featured books | Ghumghat, Sayaknama, Taldighite Bhasiye Debo, Bhalobesechhilo Jara | Noyti Raktakto Rabibar, Hawar Raat, Midnight Horror, Kuashar Phool |
 | Opening line | "Tonight's story opens at ten." with a countdown | "It's past ten. Tonight's story is open until five." |
 | Tonight's story | Closed, or have it emailed | Open to everyone |
 
 - If someone has the page open at exactly 10 PM, the light goes down over 8 seconds. The featured books change only on the next visit, so nothing jumps while they read.
 - A lamp switch in the header changes the light by hand at any hour. It changes the look, not the story's hours. We remember the choice for that visit.
 - With reduced motion turned on, the change is a simple fade.
-- *Bhasanbari* is last in both lists because the last featured book becomes the centre of the shelf.
+- The last book in each list becomes the centre of the shelf, and its painting melts into the shelf's wall.
 
 **[Ask him]** We chose 10 PM because a Midnight Horror Station post announced a story for "exactly ten at night". Confirm that's a habit.
 
 ### 7.3 Six rooms (P0)
 
-The shelf is one row with a gap between groups. As you move into a room, its light and colours fade in.
+The shelf is one row with a gap between groups. Under it, the names of the six rooms turn like a wheel as you scroll: one at full strength, its neighbours dimmed but still readable, that room's covers staggered around it, and the whole page in its colours.
 
 | Room | Bengali | Light | Sound (P1, off until tapped) |
 |---|---|---|---|
@@ -208,7 +205,7 @@ The shelf is one row with a gap between groups. As you move into a room, its lig
 | Essays | নিজের কথা | Plain daylight | A pen on paper |
 
 - Shelf controls: arrange by room (default), newest, or length. Drop "by colour" and "by form".
-- A "See as a list" button opens `/books`. It is also what people see when 3D isn't available.
+- "See as a list" shows the same books as rows. It is also what people see when 3D isn't available.
 - Sounds must be real recordings with a licence on file.
 
 ### 7.4 "Heard it? Now read it." (P0): the main bridge
@@ -237,7 +234,8 @@ Keep the page-turning book, the highlighter and the bookmark. Change these:
 
 - **Sample length:** the first 8 to 12 pages, supplied by him. It ends mid-scene, then offers "Keep reading: add to cart".
 - **Lamp reading:** at night the page is lit from one side and the room falls dark.
-- **Phones:** one flat, scrollable page of real text by default, with a "See the 3D book" button. Long Bengali text on a tilted 3D page is hard to read on a small screen.
+- **Phones:** one page at a time. Held sideways, the page is as wide as a column of text and scrolls, because a whole page would be too small to read.
+- **Tools:** one row at the foot. On phones the sound switch is in the menu.
 - **His margin notes:** keep the feature, but show only notes he writes. Two per book is enough.
 
 ### 7.6 Signed copies and dedications (P0 to try, P1 to buy)
@@ -262,7 +260,7 @@ Two taps, one book.
 | Somewhere else | মৃত পেঁচাদের গান | ঘুমঘাট |
 | A little heartbroken | ভালোবেসেছিল যারা | ভাসানবাড়ি |
 
-A last option, "Just a page or two", always gives সায়কনামা. The answer slides the shelf to that book. **[Ask him]** to check these picks.
+A last option, "Just a page or two", always gives সায়কনামা. It is written as one sentence with two words to tap, set around the cover of the book it leads to. **[Ask him]** to check these picks.
 
 ### 7.9 Tonight's story (P0 page, P1 working)
 
@@ -288,7 +286,7 @@ Select a sentence in a sample and make a picture of it for Instagram or Facebook
 
 ### 7.12 The cart as a stack (P0)
 
-Keep it. Books drop into a pile as they are added. Replace the "Estuary Trilogy" slipcase with sets that you define in the admin.
+Keep it. Books drop into a pile as they are added, in front of the word "Cart". The pile never hides so much of the word that it can't be read, and both scroll away with the page. Replace the "Estuary Trilogy" slipcase with sets that you define in the admin.
 
 Suggested first set: "Three for the dark": হাওয়ার রাত, নয়টি রক্তাক্ত রবিবার, মিডনাইট হরর.
 
@@ -298,18 +296,20 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 
 ### 8.1 Home
 
-1. **Arrival.** Dial, first book, and the day or night line. Two buttons: "Heard a story? Find its book" and "Where to start".
-2. **Four featured books.** Each turns through its own painted scene as you scroll. Title, one line, price or partner shop, "See the book".
-3. **The shelf**, in six rooms.
-4. **Heard it? Now read it.**
-5. **Tonight's story.** Countdown by day, first paragraph by night.
-6. **Signed by him.** One real photo or short clip of him signing, how it works, delivery time.
-7. **About him.** 60 words, then a timeline from 2018 to today. Each year pulls that year's books forward.
-8. **Footer.** Email sign-up, help, YouTube, Facebook, Instagram, legal links, picture credits.
+1. **Four featured books.** Each fills the window: the book in the middle, its title behind it, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. The page always comes to rest on a whole poster.
+2. **The shelf.**
+3. **Six rooms**, one at a time.
+4. **Where to start.** One sentence that parts around a cover.
+5. **Heard it? Now read it.** The question on one side of the cover, the answer on the other.
+6. **Tonight's story.** A window that opens as you arrive. Countdown by day, first paragraph by night.
+7. **Signed by him.** The book opens to its title page and the words draw apart to make room. Later, one real photo or short clip of him signing.
+8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
+9. **About him.** 60 words that light up as they are read, then the years from 2018 to today, sideways, with each year's books.
+10. **Footer.** Email sign-up, help, YouTube, Facebook, Instagram, legal links, picture credits, and his name rising behind them.
 
 ### 8.2 A book
 
-On desktop the 3D book stays on the left while the text scrolls on the right. On phones the book is on top, and price and button stay fixed at the bottom.
+The book stands in the middle with its title behind it, as on the home page. Scroll, and on a desktop it turns to show its back and spine while the text passes beside it. Price and button follow in a bar once the first ones have gone. A book we can't sell yet says "Not on sale here yet" and gives one link to a shop.
 
 1. Room, form and year
 2. Title in Bengali, Latin spelling, "Sayak Aman"
@@ -486,19 +486,25 @@ When a real cover arrives, take that book's background from the cover's main col
 
 ### Type
 
-One sans for each script, matched in weight. All are free on Google Fonts. Geist has no Bengali letters, so Bengali is always Anek Bangla.
+One heavy condensed face sets every title in both scripts. Everything else is light and quiet. All are free on Google Fonts.
 
-| Use | English | Bengali |
+| Use | Typeface | Size |
 |---|---|---|
-| Poster titles and section headlines | Geist 800, as large as the space allows, spacing -0.045em | Anek Bangla 800, as large as the space allows, spacing 0 |
-| Second title | Geist, 32px | Anek Bangla, 34px |
-| Lead, hook | Geist, 24 and 20px | Anek Bangla, 25 and 23px |
-| Buttons, menu, labels | Geist, 17, 16 and 14px | Anek Bangla, one or two sizes larger |
-| Book pages and long reading | Literata, 18px, line height 1.65 | Noto Serif Bengali, line height 1.75 |
-
-Space comes in steps of 8, 16, 24, 32, 64 and 112px. Pages with two halves share one grid with the header.
+| Every title, name and large number, English and Bengali | Anek Bangla, weight 800, width 75% | As large as the space allows; names 30px, 22px on phones |
+| Whatever is read: leads, hooks, synopses, facts, passages, book pages | Literata; Noto Serif Bengali. Weight 300 to 380 | 18 to 27px |
+| Buttons, menu, labels, small notes | Geist; light Anek Bangla | 14 to 17px, never under 12 |
 
 Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
+
+### Layout
+
+**The book stands in the middle and the words arrange themselves around it.**
+
+- On a poster the title stands behind the book. A long title is parted in two, one half on each side. A word may tuck behind the book, but never so far that a letter or vowel sign is lost.
+- In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
+- Long passages are left-aligned. Only short lines are centred.
+- The page margin is 40px, 20px on phones, and the header, posters and sections share it.
+- Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
 
 ### Rules for Bengali
 
@@ -523,7 +529,14 @@ The current paintings are European orchards, seas and interiors. They are well d
 
 ### Motion
 
-Books move slowly and settle, with nothing bouncing. The site may be tense, but it never uses a jump scare: no sudden sound, flash or face. With reduced motion turned on, books fade between positions and the dial moves without sliding.
+Books move slowly and settle, with nothing bouncing. The site may be tense, but it never uses a jump scare: no sudden sound, flash or face.
+
+- One clock moves the page, the posters and the 3D books together, so they never drift apart.
+- Scrolling has weight, and posters and rooms always come to rest whole. A single small nudge of the wheel doesn't move you on.
+- Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
+- When the page changes, the book travels first and the words follow. Two captions are never on screen together.
+- Only digits roll. Bengali words move whole.
+- With reduced motion turned on, there is no tumble and no weight to the scrolling: books fade between positions, scenes are laid out open and the dial moves without sliding.
 
 ---
 
@@ -617,11 +630,12 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 | `src/views/Home.tsx` | New sections in the order of 8.1. Remove the "Life and work" content |
 | `src/scenes.ts` | New scenes and credits |
 | `src/index.css` | New colours, fonts and Bengali rules |
+| `src/sections/` | One file for each section of the home page |
 | `package.json` | Update Vite to 7.3.8 (security fix, still outstanding). Drop the single-file plugin |
 
 ### Speed
 
-- Useful content in under 2.5 seconds on a mid-range Android phone on 4G. The flat cover appears first and the 3D fades in after.
+- Useful content in under 2.5 seconds on a mid-range Android phone on 4G. The flat cover appears first and the 3D fades in after. The 3D books load beside the page, and if they fail the flat covers stay. **Not yet measured on a real phone.**
 - Each drawn book now takes about 17MB of memory, so 17 books would take about 290MB before the graphics card's copy. Load full-size covers only for the current book and its two neighbours, and small ones for the rest.
 - No 3D on Listen, Tonight, Checkout or Help.
 - Turn 3D off automatically on weak phones and when data saver is on.
@@ -629,7 +643,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 ### Access and safety
 
 - Everything works by keyboard and screen reader. Bengali text is marked `lang="bn"` so it is read correctly.
-- Text contrast at least 4.5. Buttons at least 44px.
+- Text contrast at least 4.5, and 3 for large titles, including dimmed ones. Buttons at least 44px. Reached with the keyboard, a button is never under a bar.
 - Sound never starts by itself.
 - Many of his listeners may be under 18. Accounts and orders are for adults; younger readers order through a parent.
 - India's new data protection rules bring most duties into force in mid-May 2027, a month after launch. Build for them from the start: ask only for what an order needs, keep marketing consent separate, and allow deletion.

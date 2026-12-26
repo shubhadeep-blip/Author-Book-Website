@@ -1,37 +1,50 @@
+import type { CSSProperties } from "react";
 import { isOnAir, useClock } from "../clock";
 import { useLang } from "../i18n";
 import { Countdown, EmailForm } from "../components/Chrome";
-import Lettering from "../components/Lettering";
+import { Lines } from "../components/Reveal";
+import { Night, Star, headline } from "../sections/Tonight";
+
+const OPEN = { "--open": 1, "--said": 1 } as CSSProperties; // the window, as the home page leaves it
 
 /** A reading page and nothing else. The story is his to choose, so its place is left empty and says so. */
 export default function Tonight() {
   const { lang, L } = useLang();
   const air = useClock(isOnAir);
+  const back = <a href="#/" className="link-u bar inline-flex min-h-11 items-center">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>;
   return (
-    <main className="view min-h-svh px-[var(--side)] pb-32 pt-[96px]" data-block>
-      <div key={String(air)} className="fade">
-        <Lettering as="h1" lang={lang} tall={0.4} text={air ? L("Tonight’s story", "আজ রাতের গল্প") : L("The\u00a0story opens at\u00a0ten.", "গল্প\u00a0খুলবে রাত\u00a0দশটায়।")} />
-        <p className="air mt-3"><span className="on-air" data-on={air || undefined} aria-hidden />{air ? L("Open until five", "খোলা ভোর পাঁচটা পর্যন্ত") : <Countdown />}</p>
-        {air ? (
-          <div className="reading mx-auto mt-14 max-w-[36em]">
+    <main className="view" data-block>
+      <section key={String(air)} className={`stage tonight fade !relative ${air ? "tale-top" : ""}`} style={OPEN} data-said>
+        <Night />
+        <div className="tonight-title">
+          <Star />
+          <Lines as="h1" lines={air ? [L("Tonight’s story", "আজ রাতের গল্প")] : headline(false, lang)} />
+        </div>
+        <div className="tonight-words">
+          {air ? <p className="lead">{L("Open until five in the morning, Kolkata time.", "খোলা ভোর পাঁচটা পর্যন্ত, কলকাতার সময়ে।")}</p> : (
+            <>
+              <p className="lead">{L("Come back then, or have it sent to you.", "তখন আসুন, নয়তো পাঠিয়ে দেব।")}</p>
+              <p className="title-1"><Countdown roll /></p>
+              <EmailForm quiet id="page-email" label={L("Your email", "আপনার ইমেল")} button={L("Send it at ten", "দশটায় পাঠান")} done={L("Done. It will reach you at ten tonight.", "হয়ে গেছে। আজ রাত দশটায় পৌঁছে যাবে।")} />
+              {back}
+            </>
+          )}
+        </div>
+      </section>
+      {air && (
+        <>
+          <article className="tale reading">
             <p>{L("Your story goes here.", "আপনার গল্প এখানে বসবে।")}</p>
             <p className="mt-6">{L(
               "Sayak, this page is yours. Pick one story each month. It opens to everyone at ten, with nothing to sign up for, and closes at five. This is the size and spacing it would be read in.",
               "সায়ক, এই পাতাটা আপনার। মাসে একটা গল্প বেছে দেবেন। রাত দশটায় সবার জন্য খুলবে, নাম লেখানোর ঝামেলা নেই, বন্ধ হবে ভোর পাঁচটায়। পাঠক এই মাপে, এই ফাঁকেই পড়বেন।"
             )}</p>
-            <div className="mt-12 grid gap-[18px]" aria-hidden>
-              {[100, 96, 100, 92, 100, 58].map((w, i) => <span key={i} className="block h-[14px] rounded-[2px] bg-current opacity-[0.13]" style={{ width: `${w}%` }} />)}
-            </div>
-            <p className="mt-16">{L("After the last line comes the book the story leads to.", "শেষ লাইনের পরে থাকবে সেই বই, যেখানে গল্পটা নিয়ে যায়।")}</p>
-          </div>
-        ) : (
-          <>
-            <p className="lead mt-6">{L("Come back then, or have it sent to you.", "তখন আসুন, নয়তো পাঠিয়ে দেব।")}</p>
-            <div className="mt-10"><EmailForm id="page-email" label={L("Your email", "আপনার ইমেল")} button={L("Send it to me at ten", "রাত দশটায় আমাকে পাঠান")} done={L("Done. It will reach you at ten tonight.", "হয়ে গেছে। আজ রাত দশটায় পৌঁছে যাবে।")} /></div>
-          </>
-        )}
-        <a href="#/" className="link-u mt-14 inline-flex min-h-11 items-center">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>
-      </div>
+            <div className="tale-gap" aria-hidden>{[100, 96, 100, 92, 100, 58].map((w, i) => <span key={i} style={{ width: `${w}%` }} />)}</div>
+            <p className="mt-14">{L("After the last line comes the book the story leads to.", "শেষ লাইনের পরে থাকবে সেই বই, যেখানে গল্পটা নিয়ে যায়।")}</p>
+          </article>
+          <div className="tale-end">{back}</div>
+        </>
+      )}
     </main>
   );
 }
@@ -39,10 +52,11 @@ export default function Tonight() {
 export function NotFound() {
   const { lang, L } = useLang();
   return (
-    <main className="view min-h-svh px-[var(--side)] pb-32 pt-[96px]">
-      <Lettering as="h1" lang={lang} tall={0.5} text={L("Nothing on\u00a0this\u00a0frequency.", "এই\u00a0ফ্রিকোয়েন্সিতে কিছু\u00a0নেই।")} />
-      <p className="lead mt-6">{L("The page may have moved, or the link may be missing a letter.", "পাতাটা হয়তো সরে গেছে, কিংবা লিঙ্কে একটা অক্ষর বাদ পড়েছে।")}</p>
-      <a href="#/" className="pill pill-ink mt-8">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>
+    <main className="view lost">
+      <div className="[--shut:0]"><Star /></div>
+      <Lines as="h1" lines={lang === "bn" ? ["এই ফ্রিকোয়েন্সিতে", "কিছু নেই।"] : ["Nothing on", "this frequency."]} />
+      <p className="lead">{L("The page may have moved, or the link may be missing a letter.", "পাতাটা হয়তো সরে গেছে, কিংবা লিঙ্কে একটা অক্ষর বাদ পড়েছে।")}</p>
+      <a href="#/" className="pill pill-ink">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>
     </main>
   );
 }

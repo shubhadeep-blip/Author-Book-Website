@@ -25,15 +25,25 @@ interface Light { amb: number; key: number; fill: number; lamp: number; shade: n
 const light = (amb: number, key: number, fill: number, lamp: number, shade: number, tint: string, room = 0.3): Light =>
   ({ amb: amb * 0.58, key, fill, lamp, shade, tint: new THREE.Color(tint), room });
 const DAY = light(1.05, 1.95, 0.55, 0, 0.3, "#fffaf2");
-const NIGHT = light(0.55, 0.85, 0.2, 1.5, 0.5, "#ffd9b0", 0.12);
+const NIGHT = light(0.8, 1.15, 0.3, 0.55, 0.4, "#fff1e2", 0.16); // dimmer, but a cover keeps its own colours
+const FROM = new THREE.Vector3(-15, 11, 34), FROM_SIDE = new THREE.Vector3(-21, 14, 31);
 /** Each room on the shelf is lit in its own way. */
 const ROOM_LIGHT: Record<RoomId, Light> = {
-  "horror": light(0.78, 1.3, 0.16, 1.0, 0.5, "#ffcfa8"),
+  "horror": light(0.9, 1.5, 0.3, 0.4, 0.45, "#ffe9da"),
   "thriller": light(0.85, 1.7, 0.6, 0, 0.45, "#d3e6ff"),
   "dark-fantasy": light(0.85, 1.45, 0.75, 0.2, 0.4, "#d6cdff"),
   "romance": light(1.0, 2.0, 0.35, 0, 0.3, "#ffe0cc"),
   "mixed": light(0.98, 1.95, 0.3, 0, 0.32, "#ffe6b4"),
   "essays": DAY,
+};
+
+/** Shadows on the wall fade out before they reach the words at its foot: between these two heights, in device px. */
+const words = { value: new THREE.Vector2(-2, -1) };
+const aboveWords = (m: THREE.WebGLProgramParametersWithUniforms) => {
+  m.uniforms.words = words;
+  m.fragmentShader = m.fragmentShader
+    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec2 words;")
+    .replace("( 1.0 - getShadowMask() )", "( 1.0 - getShadowMask() ) * smoothstep( words.x, words.y, gl_FragCoord.y )");
 };
 
 function Lights() {
@@ -60,17 +70,25 @@ function Lights() {
     lamp.current.intensity += (to.lamp - lamp.current.intensity) * k;
     // as the shelf scrolls away its shadows go first, so none is cut off by the page below
     const gone = S.mode === "home" ? smoother(0.05, 0.6, (M.y - sectionPx() * PINNED) / S.size.h) : 0;
-    // and they stay faint where words lie under them: the shelf's buttons, a poster in a tall window
-    const soft = S.mode === "home" ? lerp(S.size.w < S.size.h ? 0.35 : 1, 0.45, M.shelf) : 1;
+    const soft = S.mode === "home" ? lerp(1, 0.6, M.shelf) : 1; // a whole row casts a good deal of it
     shade.current.opacity += (to.shade * soft * (1 - gone) - shade.current.opacity) * (gone ? 1 : k);
+    const { room, shelf } = DECK, under = room.top + room.height;
+    if (S.mode === "home" || S.mode === "detail") {
+      // on its own page a book that has been turned has its words beside it, and none below
+      const from = S.size.h - (S.mode === "home" ? lerp(under, shelf.top + shelf.height - shelf.under, M.shelf) : lerp(under, DECK.rect.top + DECK.rect.height, Math.min(1, M.side)));
+      words.value.set(from, from + 70).multiplyScalar(gl.getPixelRatio());
+    } else if (S.mode === "cart") words.value.set(S.size.h - under, S.size.h - under + 150).multiplyScalar(gl.getPixelRatio()); // clear of the list
+    else words.value.set(-2, -1);
     key.current.color.lerp(to.tint, k);
+    // on the shelf a cover faces the reader squarely: light from further round, so that its blacks stay black
+    key.current.position.lerpVectors(FROM, FROM_SIDE, S.mode === "home" ? M.shelf : 0);
     scene.environmentIntensity += (to.room - scene.environmentIntensity) * k;
-    // the reading lamp follows the pointer
+    // the reading lamp follows the pointer, from high enough not to be mirrored in a cover that faces the reader
     const half = (VIEW_H * S.size.w) / S.size.h / 2;
     const f = S.reduced ? 1 : follow(6, M.dt);
     lamp.current.position.x += (S.pointer.nx * half - lamp.current.position.x) * f;
-    lamp.current.position.y += (S.pointer.ny * (VIEW_H / 2) + 2 - lamp.current.position.y) * f;
-    lamp.current.target.position.set(lamp.current.position.x * 0.9, lamp.current.position.y - 2, 0);
+    lamp.current.position.y += (S.pointer.ny * (VIEW_H / 2) + 13 - lamp.current.position.y) * f;
+    lamp.current.target.position.set(lamp.current.position.x * 0.9, lamp.current.position.y - 13, 0);
     lamp.current.target.updateMatrixWorld();
     // the wall that catches the shadows steps back to make room for the shelf
     const z = S.mode === "open" ? -3.6 : -5.4 - 6 * smoother(0.2, 0.6, S.mode === "home" ? M.shelf : 0);
@@ -88,7 +106,7 @@ function Lights() {
     <>
       <directionalLight
         ref={key}
-        position={[-15, 11, 34]}
+        position={FROM}
         intensity={DAY.key}
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -104,10 +122,10 @@ function Lights() {
       />
       <directionalLight ref={fill} position={[14, 20, 16]} intensity={DAY.fill} color="#dfe4f2" />
       <ambientLight ref={amb} intensity={DAY.amb} />
-      <spotLight ref={lamp} position={[0, 0, 26]} angle={0.42} penumbra={1} decay={0} color="#ffbd7a" intensity={0} />
+      <spotLight ref={lamp} position={[0, 13, 26]} angle={0.42} penumbra={1} decay={0} color="#ffdcb8" intensity={0} />
       <mesh ref={wall} position={[0, 0, -5.4]} receiveShadow>
         <planeGeometry />
-        <shadowMaterial ref={shade} opacity={DAY.shade} depthWrite={false} />
+        <shadowMaterial ref={shade} opacity={DAY.shade} depthWrite={false} onBeforeCompile={aboveWords} />
       </mesh>
     </>
   );
@@ -123,6 +141,7 @@ function Slipcase() {
   useFrame(() => {
     const inner = slipcasePose(pose.current);
     const p = pose.current;
+    p.on &&= S.live; // not before its books
     g.current.visible = p.on;
     if (!p.on) { age.current = 0; return; }
     age.current += M.dt;
@@ -203,7 +222,11 @@ function Clock() {
     S.size.w = size.width;
     S.size.h = size.height;
   }, [size]);
-  useEffect(() => addEffect(tick), []);
+  useEffect(() => {
+    S.staged = true;
+    const off = addEffect(tick);
+    return () => { S.staged = false; off(); };
+  }, []);
   useFrame(() => shelfTick(), -10);
   // a negative priority keeps automatic rendering on while running first
   return null;

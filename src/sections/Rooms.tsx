@@ -1,0 +1,123 @@
+import { useRef, useState } from "react";
+import { ROOMS, inRoom } from "../site.config";
+import { clamp01 } from "../stageState";
+import { smoother } from "../motion";
+import { turned } from "../settle";
+import { useLang } from "../i18n";
+import { Cover } from "../components/Paper";
+import { PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
+
+const LAST_ROOM = ROOMS.length - 1;
+const STEP = 0.8; // screens of scroll to a room
+const DIM = 0.66; // how much of its colour the name before or after has: any less and it cannot be read by day
+
+/** Where a room's books pass its name: across (% of the window), away from the middle (% of its
+    height), how large, and how much faster than the name they travel. */
+const WIDE = [
+  { x: 14, y: -9, size: 1, pace: 1.1 },
+  { x: 86, y: 8, size: 0.94, pace: 1.45 },
+  { x: 17.5, y: 32, size: 0.62, pace: 1.85 },
+  { x: 71, y: -30, size: 0.66, pace: 0.85 },
+];
+const TALL = [
+  { x: 20, y: -28, size: 1, pace: 1.1 },
+  { x: 79, y: 22.5, size: 1, pace: 1.4 },
+  { x: 74, y: -31, size: 0.76, pace: 1.7 },
+  { x: 25, y: 26, size: 0.76, pace: 0.9 },
+];
+
+/**
+ * The six rooms his books are kept in. Their names turn past the middle of the window like the
+ * drum of an old radio; each room's covers rise past its name, all at speeds of their own, and
+ * the page takes the room's colour.
+ */
+export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string) => void; onBook: (slug: string) => void; onGo: (y: number) => void }) {
+  const { lang, L, pick, num } = useLang();
+  const still = useStill();
+  const wrap = useRef<HTMLElement>(null);
+  const names = useRef<(HTMLLIElement | null)[]>([]);
+  const covers = useRef<(HTMLButtonElement | null)[][]>(ROOMS.map(() => []));
+  const [at, setAt] = useState(0);
+
+  useScrub(wrap, PINNED_SCENE, (p) => {
+    if (still) return;
+    const t = p * LAST_ROOM, i = Math.min(LAST_ROOM, Math.floor(t)), x = i + turned(t - i);
+    const h = window.innerHeight, slots = window.innerWidth / h > 0.95 ? WIDE : TALL;
+    names.current.forEach((el, n) => {
+      if (!el) return;
+      const d = n - x, far = Math.abs(d);
+      el.style.visibility = far > 1.8 ? "hidden" : "visible";
+      el.style.transform = `translate(-50%, -50%) rotateX(${(-d * 30).toFixed(2)}deg) translateZ(var(--drum))`;
+      el.style.opacity = (far < 1 ? 1 - (1 - DIM) * smoother(0, 1, far) : DIM * clamp01((1.8 - far) / 0.8)).toFixed(3);
+    });
+    covers.current.forEach((room, n) => room.forEach((el, j) => {
+      if (!el) return;
+      const slot = slots[j], d = (n - x) * 0.55 + (n - t) * 0.45, y = slot.y / 100 + d * slot.pace;
+      const out = Math.abs(y) > 0.95;
+      el.style.visibility = out ? "hidden" : "visible";
+      if (out) return;
+      el.style.left = `${slot.x}%`;
+      el.style.setProperty("--size", String(slot.size));
+      el.style.transform = `translate(-50%, -50%) translate3d(0, ${(y * h).toFixed(1)}px, 0)`;
+    }));
+    setAt(Math.round(x));
+  });
+
+  const go = (n: number) => {
+    const el = wrap.current!;
+    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * n) / LAST_ROOM);
+  };
+  const count = (n: number) => L(`${n} ${n === 1 ? "book" : "books"}`, `${num(n)}টি বই`);
+
+  if (still) return (
+    <section ref={wrap} id="rooms" data-ground="room:horror" className="sec" data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
+      <ul className="grid gap-24">
+        {ROOMS.map((r) => (
+          <li key={r.id}>
+            <h2 className="title-1">{pick(r.name)}</h2>
+            <p className="label mt-2">{pick(r.light)}</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-6">
+              {inRoom(r.id).map((b) => <button key={b.slug} className="link" onClick={() => onBook(b.slug)} aria-label={pick(b.title)}><Cover book={b} className="aspect-[0.68] w-[132px]" /></button>)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  const room = ROOMS[at];
+  return (
+    <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-stops={ROOMS.length} data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
+      <div className="stage rooms">
+        <ol className="rooms-names">
+          {ROOMS.map((r, n) => (
+            <li key={r.id} ref={(el) => { names.current[n] = el; }}>
+              <button
+                lang={lang}
+                onClick={() => (n === at ? onShow(inRoom(r.id)[0].slug) : go(n))}
+                onFocus={(e) => { if (n !== at && e.currentTarget.matches(":focus-visible")) go(n); }}
+                aria-label={`${pick(r.name)}, ${count(inRoom(r.id).length)}`}
+              >
+                {pick(r.name)}
+              </button>
+            </li>
+          ))}
+        </ol>
+        {ROOMS.map((r, n) => inRoom(r.id).map((b, j) => (
+          <button
+            key={b.slug} ref={(el) => { covers.current[n][j] = el; }} className="rooms-cover"
+            tabIndex={n === at ? 0 : -1} onClick={() => onBook(b.slug)} aria-label={pick(b.title)}
+          >
+            <Cover book={b} />
+          </button>
+        )))}
+        <div className="rooms-foot">
+          <p key={room.id} className="lead swap">{pick(room.light)}</p>
+          <button className="link-u min-h-11" onClick={() => onShow(inRoom(room.id)[0].slug)}>
+            {L(inRoom(room.id).length === 1 ? "See it on the shelf" : `See all ${count(inRoom(room.id).length)}`, `তাকে দেখুন: ${count(inRoom(room.id).length)}`)}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

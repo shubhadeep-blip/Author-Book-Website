@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
 import { lit } from "./ink";
-import { S, clamp01, isStacked, lerp, type HomeView } from "./stageState";
+import { S, clamp01, lerp, type BookPageView, type HomeView } from "./stageState";
 
 // ── easing ──
 /** Smootherstep of v between a and b. */
@@ -47,7 +47,7 @@ const gather = (u: number) => lerp(u, u * u * (3 - 2 * u), 0.7);
 /** However hard the page is flung, the shelf takes at least this long to gather, in seconds. */
 const GATHER_S = 1.7;
 /** And no more than this many paintings pass in a second. */
-const PANELS_S = 4;
+const PANELS_S = 3.2;
 /** The stage stays pinned for this many sections: every book, the shelf's arrival, and a rest. */
 export const PINNED = LAST + HANDOVER + 0.16;
 
@@ -57,6 +57,12 @@ export function travel(t: number): number {
   const r = t - i;
   return i + 0.2 * r + 0.8 * smoother(0.14, 0.895, r);
 }
+
+// ── a book's own page ──
+/** The side it shows as the page is scrolled: its front, then its back, then its spine. */
+const sideAt = (p: number) => smoother(0.03, 0.42, p) + smoother(0.56, 0.86, p);
+/** Where each side is at rest, as shares of that scroll. */
+export const SIDES_AT = [0, 0.49, 0.94];
 
 // ── poses ──
 const quat = (x: number, y: number, z: number) =>
@@ -98,15 +104,59 @@ export function heroPose(d: number, rest: THREE.Quaternion, out: THREE.Quaternio
 }
 
 // ── the painted deck ──
+/** A poster's words: the title in two or three pieces, each with where it starts and where it
+    comes to rest (px from the middle of the poster), and the lines of the caption. Pieces that
+    are one word together (`whole`) travel at one height. */
+export interface Parts { words: HTMLElement[]; whole: boolean; from: [number, number][]; to: [number, number][]; lines: HTMLElement[]; img: HTMLElement | null }
+
+/** Seconds since the first book appeared, by the clock the books move by. The page opens on a
+    closed title, and it parts as that book comes up. */
+let since = 0;
+
+/**
+ * The words of a poster `d` panels from rest, `away` of it scrolled off with the page. The title
+ * comes up closed, behind the book, and parts to either side as the book rises through it. The
+ * caption comes last, a line at a time and in its own place, so that nothing crosses the dial.
+ * When the book turns to its `side`, or opens, its title makes way; when another page takes the
+ * poster's place (`leaving`), its words are gone before they reach the header. The painting travels
+ * more slowly than its poster, so it looks as if it lay behind a window.
+ */
+function setWords({ words, whole, from, to, lines, img }: Parts, d: number, away: number, leaving: boolean, side: number) {
+  const h = DECK.rect.height, still = S.reduced, f = Math.max(0, -d, away), far = Math.abs(d);
+  const open = still ? 1 : smoother(0.8, 0.03, d) * smoother(0.15, 1.1, since) + 0.22 * f;
+  const aside = smoother(0, 0.62, side), read = leaving ? Math.max(left.open, M.open) : M.open;
+  const seen = (still ? 1 : 1 - (leaving ? smoother(0, 0.13, f) : smoother(0.1, 0.46, f))) * (1 - aside) * (1 - read);
+  words.forEach((el, i) => {
+    const x = lerp(from[i][0], to[i][0], open) + Math.sign(to[i][0]) * aside * DECK.rect.width * 0.16, y = lerp(from[i][1], to[i][1], Math.min(1, open));
+    const n = whole ? 0.5 : i, lag = still ? 0 : d * h * (d > 0 ? -0.16 + 0.13 * n : 0.12 - 0.14 * n);
+    el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${(y + lag).toFixed(2)}px, 0)`;
+    el.style.opacity = seen.toFixed(3);
+    el.style.visibility = seen < 0.004 ? "hidden" : "inherit";
+  });
+  lines.forEach((el, i) => {
+    const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, since - 0.13 * i);
+    // going, the first line leads: they never run into each other, and are gone before the book is over them
+    el.style.transform = still ? "" : `translate3d(0, ${(d > 0 ? 16 * (1 - o) - d * h : d * h * (0.07 + 0.09 * (lines.length - 1 - i))).toFixed(2)}px, 0)`;
+    el.style.opacity = o.toFixed(3);
+    el.style.visibility = o < 0.02 ? "hidden" : "inherit";
+  });
+  if (img) img.style.transform = still ? "" : `translate3d(0, ${(-d * 36).toFixed(3)}%, 0) scale(${(1.04 + 0.14 * far + 0.035 * side).toFixed(4)})`;
+}
+
 export const DECK = {
   win: null as HTMLElement | null,
   pin: null as HTMLElement | null, // one screen high; measures the home page's scroll length
   shelfUI: null as HTMLElement | null, // buttons laid over the shelf
   shelfBar: null as HTMLElement | null,
-  tab: null as HTMLElement | null, // buttons at the foot of the picture on the detail view
+  turns: null as HTMLElement | null, // the length of a book's own page over which it turns
+  head: null as HTMLElement | null, // the row of the header
   dial: null as HTMLElement | null,
+  foot: null as HTMLElement | null, // what stands to either side of the dial
+  lamp: null as HTMLElement | null, // the light that follows the pointer by night
+  titles: new Map<string, Parts>(),
   panels: new Map<string, HTMLElement>(),
   spot: null as HTMLElement | null, // the part of the picture kept free for the book
+  rest: null as HTMLElement | null, // the same as it is on a poster, whatever the view: titles are set around it
   rect: { left: 0, top: 0, width: 100, height: 100 }, // of the whole picture
   room: { left: 0, top: 0, width: 100, height: 100 }, // of that part
   shelf: { top: 0, height: 100, under: 100 }, // of the shelf and its buttons, and how much of that the buttons take
@@ -127,8 +177,29 @@ export const M = {
   y: 0, // smoothed scroll position
   pos: 0, // panels travelled on the home page
   shelf: 0, // 0 last featured book at rest … 1 shelf in place
+  side: 0, // on a book's own page: 0 its front, 1 its back, 2 its spine
+  open: 0, // 0 closed … 1 it is being read
   navK: 1, // progress of the current change of view
 };
+
+/** Where the lamp hangs, in px: it swings after the pointer, and back to the middle when that is gone. */
+const lamp = { x: -1, y: 0 };
+
+/** The header, and the words at the foot, step aside while a poster's title and book pass them.
+    If the posters stop there, they come back. */
+const pass = { head: 0, foot: 0, y: 0, pos: 0, moved: 0 };
+function passEdges(dt: number) {
+  if (Math.abs(M.y - pass.y) > 0.5 || Math.abs(M.pos - pass.pos) > 0.0015) pass.moved = M.now;
+  pass.y = M.y;
+  pass.pos = M.pos;
+  const r = M.pos % 1, last = M.pos >= LAST, on = S.mode === "home" && !S.reduced && M.now - pass.moved < 450;
+  const k = swap.prev && !S.reduced && swap.off < 1 ? swapK() : 0; // on a book's own page, when another takes its place
+  const head = on ? smoother(0.015, 0.1, r) * (1 - smoother(last ? 0.5 : 0.8, last ? 0.72 : 0.97, r)) : smoother(0.08, 0.26, k) * (1 - smoother(0.62, 0.86, k));
+  const foot = on && !last ? smoother(0.03, 0.14, r) * (1 - smoother(0.74, 0.94, r)) : 0;
+  pass.head += (head - pass.head) * follow(head > pass.head ? 18 : 9, dt);
+  pass.foot += (foot - pass.foot) * follow(9, dt);
+  if (DECK.head) DECK.head.style.opacity = S.reduced ? "" : (1 - pass.head).toFixed(3);
+}
 
 const NAV_MS = 950;
 const SWAP_MS = 1050;
@@ -137,12 +208,22 @@ let navStart = -1e9;
 let last = 0;
 let homeKey = "";
 
+/** To the nearest pixel of the screen: a painting whose edge falls between two shows a light line there. */
+const whole = (px: number) => { const k = window.devicePixelRatio || 1; return +(Math.round(px * k) / k).toFixed(3); };
+
+/** How things stood when the view changed: a poster leaves from where it was, as it was. */
+const left = { side: 0, open: 0 };
+/** How much of the posters is scrolled off with the page, in panels. */
+let gone = 0;
+
 /** Which book the detail view shows, and the one it is replacing. */
 const swap = {
   cur: S.slug,
   prev: null as string | null,
   dir: 1 as 1 | -1,
   start: -1e9,
+  side: 0, // how far the old one had turned
+  off: 0, // and how much of its poster was scrolled off
   queued: null as null | { slug: string; dir: 1 | -1 },
 };
 const swapK = () => (S.reduced ? 1 : clamp01((M.now - swap.start) / SWAP_MS));
@@ -155,10 +236,17 @@ export function showBook(slug: string, dir: 1 | -1) {
   swap.cur = slug;
   swap.dir = dir;
   swap.start = performance.now();
+  swap.side = M.side;
+  swap.off = gone;
+  M.side = gone = 0;
 }
+
+/** Which side a book shows on its own page. */
+export const sideOf = (slug: string) => (slug === swap.prev ? swap.side : slug === S.slug ? M.side : 0);
 
 /** Where a book's panel belongs right now, in panels from rest; null when it has no place. */
 export function deckOffset(slug: string): number | null {
+  if (S.mode === "cart" || S.mode === "page") return null;
   if (S.mode === "home") {
     const i = FEATURED.indexOf(slug);
     if (i < 0) return null;
@@ -167,7 +255,7 @@ export function deckOffset(slug: string): number | null {
   }
   const k = swapK();
   if (slug === swap.cur) return swap.prev ? swap.dir * (1 - smoother(0, 1, k)) : 0;
-  if (slug === swap.prev && k < 1) return -swap.dir * smoother(0, 1, k);
+  if (slug === swap.prev && k < 1 && swap.off < 1) return lerp(-swap.off, swap.off > 0.04 ? -1 : -swap.dir, smoother(0, 1, k));
   return null;
 }
 
@@ -183,22 +271,32 @@ export function snapScroll() {
   jump = true;
 }
 let jump = true;
+let seen = 0; // where the page was a frame ago
 
+/** On a book's own page: whether its poster has arrived. What is said of the book waits for that. */
+let here = 1;
 const panelSnap = new Map<string, number | null>(); // offsets when the view changed
 const panelNow = new Map<string, number | null>();
 
 /** Advance everything by one frame. Called before the 3D stage renders. */
 export function tick() {
   const now = performance.now();
+  S.glide?.(now); // the page itself first, so everything below reads the same scroll
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   M.now = now;
   M.dt = dt;
+  if (S.live) since += dt;
 
   if (navSeen !== S.nav) {
     navStart = navSeen ? now : -1e9; // the first painting is simply there
     navSeen = S.nav;
-    for (const slug of DECK.panels.keys()) panelSnap.set(slug, panelNow.get(slug) ?? null);
+    for (const slug of DECK.panels.keys()) {
+      const d = panelNow.get(slug) ?? null;
+      panelSnap.set(slug, d === null ? null : Math.max(-1, d - gone));
+    }
+    left.side = M.side;
+    left.open = M.open;
     swap.cur = S.slug;
     swap.prev = null;
     swap.queued = null;
@@ -215,16 +313,20 @@ export function tick() {
   }
 
   const target = window.scrollY;
+  // taken there at once, by a link or a key, or already past the books: nothing between is played out over the new place
+  if (Math.abs(target - seen) > pinHeight() * 1.5) jump = true;
+  seen = target;
+  if (jump || (S.mode === "home" && target - sectionPx() * PINNED > pinHeight() * 0.98)) M.y = target;
   M.y += (target - M.y) * (S.reduced ? 1 : follow(RATE.scroll, dt));
   if (Math.abs(target - M.y) < 0.1) M.y = target;
 
-  let release = 0;
+  let release = 0, side = 0;
   if (S.mode === "home") {
     const px = sectionPx();
     const t = M.y / px;
     release = Math.max(0, target - px * PINNED);
     const goal = t <= LAST ? travel(t) : LAST + gather(Math.min(1, (t - LAST) / HANDOVER));
-    if (jump || S.reduced) M.pos = goal;
+    if (jump || S.reduced || release > pinHeight() * 0.98) M.pos = goal; // out of sight there is nothing to play out
     else {
       const up = goal > M.pos;
       const slow = up ? M.pos >= LAST - 1e-4 : M.pos > LAST;
@@ -235,22 +337,50 @@ export function tick() {
     jump = false;
     M.shelf = clamp01(M.pos - LAST);
     reportHome(release);
-  } else if (S.mode !== "open" && isStacked()) release = target; // the picture scrolls away with the page
+  } else if (S.mode === "detail") {
+    // where the window has no room beside the book, it scrolls away with the page instead of turning
+    const run = S.turning && DECK.turns ? DECK.turns.offsetHeight - window.innerHeight : 0;
+    release = Math.max(0, target - run);
+    if (run > 0) side = sideAt(clamp01(M.y / run));
+    reportBook(release);
+  } else if (S.mode === "cart") release = target;
+  M.side += (side - M.side) * (S.reduced ? 1 : follow(16, dt)); // eased once more, for when another book takes its place
+  M.open += ((S.mode === "open" ? 1 : 0) - M.open) * (S.reduced ? 1 : follow(6, dt));
 
+  if (DECK.lamp) {
+    const x = S.pointer.on ? S.pointer.x : window.innerWidth / 2, y = S.pointer.on ? S.pointer.y : window.innerHeight * 0.44;
+    const f = S.reduced || lamp.x < 0 ? 1 : follow(6, dt);
+    lamp.x += (x - lamp.x) * f;
+    lamp.y += (y - lamp.y) * f;
+    DECK.lamp.style.transform = `translate3d(${lamp.x.toFixed(1)}px, ${lamp.y.toFixed(1)}px, 0)`;
+  }
+
+  gone = release / (DECK.rect.height || 1);
+  passEdges(dt);
   const away = S.mode === "home" ? 0 : release;
-  if (DECK.tab) DECK.tab.style.translate = `0 ${-away}px`;
+  if (DECK.turns) {
+    DECK.turns.style.setProperty("--face", M.side.toFixed(4));
+    DECK.turns.style.setProperty("--gone", gone.toFixed(3));
+  }
   if (DECK.dial) DECK.dial.style.opacity = clamp01(1 - away / 40).toFixed(3);
+  if (DECK.foot) {
+    const a = (S.mode === "home" ? 1 - smoother(0, 0.2, M.shelf) : S.mode === "detail" ? here : 0) * clamp01(1 - release / 120) * (1 - pass.foot);
+    DECK.foot.style.opacity = a.toFixed(3);
+    DECK.foot.style.visibility = a > 0.02 ? "visible" : "hidden";
+  }
   if (DECK.shelfUI) {
-    const a = S.mode === "home" ? smoother(0.93, 0.995, M.shelf) : 0;
+    const a = S.mode === "home" ? smoother(0.93, 0.995, M.shelf) * smoother(0.86, 1, M.navK) : 0; // once the books stand there again
     DECK.shelfUI.style.opacity = a.toFixed(3);
     DECK.shelfUI.style.visibility = a > 0.02 ? "visible" : "hidden";
     DECK.shelfUI.style.translate = release ? `0 ${-release}px` : "none";
   }
 
   // place the painted panels
-  if (DECK.win) DECK.win.style.translate = release ? `0 ${-release}px` : "none";
+  if (DECK.win) DECK.win.style.translate = release ? `0 ${-whole(release)}px` : "none";
+  const tall = DECK.rect.height || pinHeight(); // it has no size of its own while a page without a poster is open
   for (const [slug, el] of DECK.panels) {
     let d = deckOffset(slug);
+    const leaving = d === null; // if it is still to be seen, another page is taking its place
     if (M.navK < 1) {
       const from = panelSnap.get(slug) ?? null;
       if (d === null && from !== null) d = lerp(from, from > 0 && S.mode !== "home" ? 1 : -1, M.navK);
@@ -260,9 +390,14 @@ export function tick() {
     panelNow.set(slug, d);
     el.style.visibility = d === null ? "hidden" : "visible";
     if (d !== null) {
-      el.style.transform = `translate3d(0, ${(d * 100).toFixed(3)}%, 0)`;
+      el.style.transform = `translate3d(0, ${whole(d * tall)}px, 0)`;
+      if (slug === FEATURED[LAST]) el.style.setProperty("--off", (S.mode === "home" ? smoother(0, 0.06, -d) : 0).toFixed(3)); // the shelf's ground is its own
+      const parts = DECK.titles.get(slug);
+      if (parts) setWords(parts, d, S.mode === "detail" && slug !== swap.prev ? gone : 0, leaving, leaving ? left.side : slug === swap.prev ? swap.side : M.side);
     }
   }
+  here = 1 - smoother(0.015, 0.2, Math.abs(panelNow.get(S.slug) ?? 0));
+  DECK.turns?.style.setProperty("--here", here.toFixed(3));
   read(DECK.win, DECK.rect);
   read(DECK.spot, DECK.room);
   read(DECK.shelfUI, DECK.shelf);
@@ -270,7 +405,7 @@ export function tick() {
   inkEdges();
 }
 
-const HEAD = 72; // the header's height, as in the stylesheet
+const HEAD = 72, FOOT = 72; // the header and the dial, as in the stylesheet
 
 /** The header and the dial lie across the posters: each takes the ink of the one it is on, exactly as the edge passes. */
 const edges = { head: "", dial: "" };
@@ -280,7 +415,7 @@ function inkEdges() {
     return S.mode === "home" && i <= LAST && M.pos <= LAST ? lit(bookBySlug(FEATURED[i]), S.night) : null;
   };
   const h = DECK.rect.height || 1, root = document.documentElement.style;
-  const head = on(HEAD / 2 / h), dial = on(1 - 48 / h), key = dial ? dial.ink + dial.pop : "";
+  const head = on(HEAD / 2 / h), dial = on(1 - FOOT / 2 / h), key = dial ? dial.ink + dial.pop : "";
   if (edges.head !== (head?.ink ?? "")) root.setProperty("--head-ink", (edges.head = head?.ink ?? "") || "var(--ink)");
   if (edges.dial !== key) {
     edges.dial = key;
@@ -289,20 +424,19 @@ function inkEdges() {
   }
 }
 
+/** The section across the middle of the window lends the whole page its ink. */
 function reportHome(release: number) {
-  const head = HEAD / 2;
-  let ink = "", first = Infinity;
-  if (release > 0) document.querySelectorAll<HTMLElement>("[data-sec]").forEach((el) => {
-    const r = el.getBoundingClientRect();
+  let ground = "", first = Infinity;
+  if (release > 0) document.querySelectorAll<HTMLElement>("[data-ground]").forEach((el) => {
+    const r = el.getBoundingClientRect(), mid = window.innerHeight * 0.56;
     first = Math.min(first, r.top);
-    if (r.top < head && r.bottom > head) ink = getComputedStyle(el).color;
+    if (r.top < mid && r.bottom > mid) ground = el.dataset.ground!;
   });
   const v: HomeView = {
-    zone: first < head ? "below" : M.shelf > 0.5 ? "shelf" : "hero",
+    zone: first < HEAD / 2 ? "below" : M.shelf > 0.5 ? "shelf" : "hero",
     hero: Math.min(LAST, Math.max(0, Math.round(M.pos))),
     released: release > 24,
-    ink,
-    covered: first < HEAD,
+    ground,
   };
   const key = Object.values(v).join();
   if (key !== homeKey) {
@@ -310,7 +444,18 @@ function reportHome(release: number) {
     S.onHome(v);
   }
 }
-/** Report the home view again on the next frame, e.g. after coming back to it. */
-export function resetHome() {
-  homeKey = "";
+/** What a book's own page shows: a side of the book, or what comes after it. */
+let bookKey = "";
+function reportBook(release: number) {
+  const h = DECK.rect.height || window.innerHeight;
+  const v: BookPageView = { side: Math.round(M.side), released: release > 24, gone: release > h * 0.55 };
+  const key = Object.values(v).join();
+  if (key !== bookKey) {
+    bookKey = key;
+    S.onBookPage(v);
+  }
+}
+/** Report again on the next frame, e.g. after coming back to a page. */
+export function reportAgain() {
+  homeKey = bookKey = "";
 }
