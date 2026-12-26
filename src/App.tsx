@@ -8,7 +8,7 @@ import { comeToRest } from "./settle";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
-import { LangContext, digits, type Lang } from "./i18n";
+import { LangContext,  type Lang } from "./i18n";
 import { playPageSound } from "./audio";
 import Deck from "./components/Deck";
 import Dial from "./components/Dial";
@@ -614,7 +614,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       {mode === "home" && (
         <div ref={(el) => { DECK.foot = el; }} className="foot bar" style={{ visibility: "hidden" }} data-block>
           <OnAir />
-          <button className="link min-h-11" onClick={() => goSection("shelf")}>{bn ? `সব ${digits(BOOKS.length, lang)}টা বই` : `All ${BOOKS.length} books`}</button>
         </div>
       )}
 
