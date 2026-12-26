@@ -16,7 +16,7 @@ const DIM = 0.66; // how much of its colour the name before or after has: any le
 const WIDE = [
   { x: 14, y: -9, size: 1, pace: 1.1 },
   { x: 86, y: 8, size: 0.94, pace: 1.45 },
-  { x: 23.5, y: 32, size: 0.62, pace: 1.85 },
+  { x: 17.5, y: 32, size: 0.62, pace: 1.85 },
   { x: 71, y: -30, size: 0.66, pace: 0.85 },
 ];
 const TALL = [

@@ -486,6 +486,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 
 /* the six rooms: names on a drum, covers going by */
 .rooms { --em: clamp(58px, min(10.6vw, 21.5svh), 212px); --drum: calc(var(--em) * 2.1); perspective: 1700px; }
+.rooms:lang(bn) { --em: clamp(58px, min(9.3vw, 18.9svh), 186px); } /* its longest name stays between the covers */
 .rooms-names { position: absolute; inset: 0; font-size: var(--em); transform: translateZ(calc(var(--drum) * -1)); transform-style: preserve-3d; }
 .rooms-names > li { position: absolute; left: 50%; top: 48.5%; }
 .rooms-names button { display: block; padding: 0 0.12em; line-height: 1.1; white-space: nowrap; }
