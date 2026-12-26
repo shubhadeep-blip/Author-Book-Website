@@ -271,6 +271,7 @@ export function snapScroll() {
   jump = true;
 }
 let jump = true;
+let seen = 0; // where the page was a frame ago
 
 /** On a book's own page: whether its poster has arrived. What is said of the book waits for that. */
 let here = 1;
@@ -312,6 +313,10 @@ export function tick() {
   }
 
   const target = window.scrollY;
+  // taken there at once, by a link or a key, or already past the books: nothing between is played out over the new place
+  if (Math.abs(target - seen) > pinHeight() * 1.5) jump = true;
+  seen = target;
+  if (jump || (S.mode === "home" && target - sectionPx() * PINNED > pinHeight() * 0.98)) M.y = target;
   M.y += (target - M.y) * (S.reduced ? 1 : follow(RATE.scroll, dt));
   if (Math.abs(target - M.y) < 0.1) M.y = target;
 
@@ -321,7 +326,7 @@ export function tick() {
     const t = M.y / px;
     release = Math.max(0, target - px * PINNED);
     const goal = t <= LAST ? travel(t) : LAST + gather(Math.min(1, (t - LAST) / HANDOVER));
-    if (jump || S.reduced || release > pinHeight()) M.pos = goal; // out of sight there is nothing to play out
+    if (jump || S.reduced || release > pinHeight() * 0.98) M.pos = goal; // out of sight there is nothing to play out
     else {
       const up = goal > M.pos;
       const slow = up ? M.pos >= LAST - 1e-4 : M.pos > LAST;
