@@ -1,17 +1,19 @@
 // ─── Paintings behind the books ─────────────────────────────────────────────
 // Public-domain works of the Bengal School, from Wikimedia Commons. To change
-// one, replace its file in src/assets/scenes.
-import staircase from "./assets/scenes/staircase.webp";
-import flame from "./assets/scenes/shaded-flame.webp";
-import mist from "./assets/scenes/trees-in-mist.webp";
-import star from "./assets/scenes/evening-star.webp";
-import city from "./assets/scenes/city-in-the-night.webp";
-import dwarkapuri from "./assets/scenes/dwarkapuri.webp";
-import champa from "./assets/scenes/sat-bhai-champa.webp";
-import hills from "./assets/scenes/hillscape.webp";
-import domes from "./assets/scenes/jibansmriti-river.webp";
-import boat from "./assets/scenes/village-music.webp";
-import river from "./assets/scenes/river-view.webp";
+// one, replace its file in src/assets/scenes and run `python3 scripts/ink.py`.
+// The deck shows the baked grey in `ink/`, laid over each book's colour; the
+// paintings in their own colours are the originals beside it.
+import staircase from "./assets/scenes/ink/staircase.webp";
+import flame from "./assets/scenes/ink/shaded-flame.webp";
+import mist from "./assets/scenes/ink/trees-in-mist.webp";
+import star from "./assets/scenes/ink/evening-star.webp";
+import city from "./assets/scenes/ink/city-in-the-night.webp";
+import dwarkapuri from "./assets/scenes/ink/dwarkapuri.webp";
+import champa from "./assets/scenes/ink/sat-bhai-champa.webp";
+import hills from "./assets/scenes/ink/hillscape.webp";
+import domes from "./assets/scenes/ink/jibansmriti-river.webp";
+import boat from "./assets/scenes/ink/village-music.webp";
+import river from "./assets/scenes/ink/river-view.webp";
 
 export interface Scene {
   src: string;

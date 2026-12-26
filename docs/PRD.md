@@ -486,13 +486,24 @@ When a real cover arrives, take that book's background from the cover's main col
 
 ### Type
 
-One heavy condensed face sets every title in both scripts. Everything else is light and quiet. All are free on Google Fonts.
+**One family to a script.** Geist sets every English word; Anek Bangla every Bengali one. Weight and
+size do all the work, so nothing on the site is set in a face that appears nowhere else. Both are
+free on Google Fonts. Noto Serif Bengali is loaded for one thing only: the pages printed into the
+3D books, which are a picture of a printed book.
 
-| Use | Typeface | Size |
-|---|---|---|
-| Every title, name and large number, English and Bengali | Anek Bangla, weight 800, width 75% | As large as the space allows; names 30px, 22px on phones |
-| Whatever is read: leads, hooks, synopses, facts, passages, book pages | Literata; Noto Serif Bengali. Weight 300 to 380 | 18 to 27px |
-| Buttons, menu, labels, small notes | Geist; light Anek Bangla | 14 to 17px, never under 12 |
+| Use | English | Bengali | Weight |
+|---|---|---|---|
+| Titles, names, large numbers | Geist | Anek Bangla, width 75% | 800; 700 for the smaller ones in English |
+| Whatever is read: leads, hooks, synopses, facts | Geist | Anek Bangla | 400 |
+| Long light lines: the passage, a book's hook | Geist | Anek Bangla | 300 |
+| Buttons, menu, labels, small notes | Geist | Anek Bangla | 500 for buttons, 400 elsewhere; never under 12px |
+
+Tracking is −0.012em on English text and −0.035em on English titles and large numbers; Bengali is
+never tightened. Figures are tabular, so they do not shift as they roll.
+
+A sans runs wider than the condensed Bengali, so anything sized for the Bengali had to be measured
+again: a headline beside a book follows the width of its column, not the height of the window, and
+the years in the timeline are set to clear each other where the numbers trail the covers.
 
 Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
@@ -534,7 +545,12 @@ The current paintings are European orchards, seas and interiors. They are well d
 
 Books move slowly and settle, with nothing bouncing. The site may be tense, but it never uses a jump scare: no sudden sound, flash or face.
 
-- One clock moves the page, the posters and the 3D books together, so they never drift apart.
+- One clock moves the page, the posters and the 3D books together, so they never drift apart. The
+  books follow the page almost exactly: Lenis has already smoothed it, and a second lag would slide
+  them off their paintings.
+- Nothing is painted twice. The paintings are stored with their printing baked in, and are laid over
+  each book's colour inside one element, so the browser never runs a full-screen filter or blend
+  while the page moves. Every style is written only when it changes, so a still frame costs nothing.
 - Scrolling has weight, and posters and rooms always come to rest whole. A single small nudge of the wheel doesn't move you on.
 - Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
 - When the page changes, the book travels first and the words follow. Two captions are never on screen together.

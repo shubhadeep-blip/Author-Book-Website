@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
-import { SCENES } from "../scenes";
+import staircase from "../assets/scenes/staircase.webp"; // here it hangs in its own colours
 import { smoother } from "../motion";
 import { useLang } from "../i18n";
 import { Lines, useScrub } from "../components/Reveal";
@@ -17,9 +17,9 @@ export default function Plate({ onBook }: { onBook: (slug: string) => void }) {
   return (
     <section ref={wrap} id="plate" data-ground="plate" className="sec" data-block>
       <div className="around plate">
-        <Lines className="side-title" lines={lang === "bn" ? ["সিঁড়িতে", "দেখা"] : ["Meeting at", "the Staircase"]} />
+        <Lines className="side-title" lines={lang === "bn" ? ["সিঁড়িতে", "দেখা"] : ["Meeting", "at the", "Staircase"]} />
         <div ref={art} className="plate-art">
-          <img src={SCENES[BEHIND].src} width={1400} height={1892} alt={L("Two veiled figures meet at the top of a dark stair, in front of a lit archway.", "আলো-আসা খিলানের সামনে, অন্ধকার সিঁড়ির মাথায় ঘোমটা দেওয়া দু’জন মুখোমুখি।")} loading="lazy" draggable={false} />
+          <img src={staircase} width={1400} height={1892} alt={L("Two veiled figures meet at the top of a dark stair, in front of a lit archway.", "আলো-আসা খিলানের সামনে, অন্ধকার সিঁড়ির মাথায় ঘোমটা দেওয়া দু’জন মুখোমুখি।")} loading="lazy" draggable={false} />
         </div>
         <div className="plate-words">
           <p className="lead">{L(
