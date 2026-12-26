@@ -503,7 +503,10 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 - On a poster the title stands behind the book. A long title is parted in two, one half on each side. A word may tuck behind the book, but never so far that a letter or vowel sign is lost.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned. Only short lines are centred.
-- The page margin is 40px, 20px on phones, and the header, posters and sections share it.
+- The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a wider margin of its own, 7.5% of the window, so it never reaches the edges.
+- Space is the main material. Sections stand 26svh apart, a poster's caption sits about 80px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
+- One filled button to a screen. Every other way on is a quiet underlined link beside it.
+- Each screen carries as few separate pieces as it can: one name to a row in the list of stories, one line at the foot of a poster, no label that the shape of the thing already gives.
 - Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
 
 ### Rules for Bengali

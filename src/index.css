@@ -28,11 +28,11 @@
   --dusk: 900ms; /* how long the light takes to change */
   --head: 72px;
   --dial: 72px;
-  --words: 172px; /* what a poster says under its book */
+  --words: 196px; /* what a poster says under its book */
 }
 @media (max-width: 767px) { :root { --side: 20px; --head: 60px; } }
-@media (max-height: 700px) { :root { --words: 140px; } }
-@media (max-width: 767px) { :root { --words: 192px; } } /* its buttons take two rows */
+@media (max-height: 700px) { :root { --words: 150px; } }
+@media (max-width: 767px) { :root { --words: 202px; } } /* its buttons take two rows */
 /* a window too low for words under a book, as a phone held sideways: they stand to either side of it. `LOW` in the scripts */
 @media (max-height: 500px) and (min-width: 560px) { :root { --head: 56px; --dial: 52px; --words: 0px; } }
 
@@ -295,9 +295,11 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .poster { position: absolute; right: 0; top: 0; width: 100vw; height: 100svh; pointer-events: none; animation: fade 500ms ease both; }
 .poster-title { position: absolute; inset: 0; padding: 0; line-height: 1; }
 .poster-title > span { position: absolute; left: 50%; top: calc(var(--top) + (100svh - var(--top) - var(--dial) - var(--words)) / 2); will-change: transform; }
-.poster-words { position: absolute; left: var(--side); right: var(--side); bottom: calc(var(--dial) + 4px); display: grid; justify-items: center; gap: 2px; text-align: center; }
-.poster-words > .pill { margin-top: 16px; pointer-events: auto; }
-@media (max-height: 700px) { .poster-words > .pill, .ways { margin-top: 10px; } }
+.poster-words { position: absolute; left: var(--side); right: var(--side); bottom: calc(var(--dial) + 14px); display: grid; justify-items: center; gap: 8px; text-align: center; }
+.poster-words > .pill { margin-top: 26px; pointer-events: auto; }
+@media (max-height: 700px) { .poster-words > .pill, .ways { margin-top: 12px; } .poster-words { gap: 5px; } }
+/* on a small screen the caption keeps a little of that air, without crowding the book */
+@media (max-width: 767px) { .poster-words { bottom: calc(var(--dial) + 8px); gap: 5px; } .poster-words > .pill { margin-top: 18px; } }
 
 /* by night a lamp follows the pointer: it lights the wall, behind the books and the words */
 .lamp { position: fixed; z-index: 12; left: 0; top: 0; width: 110vmax; height: 110vmax; margin: -55vmax 0 0 -55vmax; pointer-events: none; will-change: transform; transform: translate3d(50vw, 45vh, 0); background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 6%, transparent) 26%, color-mix(in srgb, var(--ink) 2.4%, transparent) 58%, transparent); }
@@ -314,6 +316,10 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; margin-top: 16px; }
 .ways > .pill { min-width: 212px; }
 .ways > .link-u, .ways-note { margin-left: 14px; }
+/* one filled button to a book, and the other ways in as quiet links beside it */
+.ways > * + .stepper { min-height: 44px; } /* as high as the link it takes the place of */
+.ways > .pill-ink + .pill-quiet { display: inline-block; min-width: 0; min-height: 44px; padding: 0; border: 0; line-height: 44px; font-size: 15px; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.ways > .pill-ink + .pill-quiet:hover { background: none; opacity: 0.68; }
 .ways-note > a { padding-block: 13px; } /* room for a thumb, without moving the line */
 .stepper { gap: 0; padding: 0 3px; justify-content: space-between; }
 .stepper > button { width: 44px; height: 44px; border-radius: 50%; font-size: 21px; font-weight: 300; line-height: 1; transition: opacity 200ms ease; }
@@ -372,7 +378,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .next-book > .cover { margin-bottom: 26px; transition: translate 500ms var(--ease-out); }
 .next-book:hover > .cover { translate: 0 -8px; }
 .next-book > .label { max-width: 22em; text-wrap: balance; }
-.book-end { text-wrap: balance; display: grid; justify-items: center; gap: 28px; padding: 0 var(--side) clamp(120px, 18svh, 180px); text-align: center; }
+.book-end { text-wrap: balance; display: grid; justify-items: center; gap: 34px; padding: clamp(40px, 7svh, 90px) var(--side) clamp(140px, 22svh, 220px); text-align: center; }
 
 /* the way to buy, once the poster that had it has gone */
 .buy-bar { position: fixed; z-index: 35; inset: auto 0 0; display: grid; place-items: end center; height: 128px; padding-bottom: 20px; background: linear-gradient(transparent, var(--bg) 78%); opacity: 0; translate: 0 60px; transition: opacity 300ms ease, translate 600ms var(--ease-out); pointer-events: none; }
@@ -388,8 +394,6 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
   .ways > .link-u, .ways-note { margin: 0; }
   .ways-note { display: grid; align-content: center; min-height: 44px; text-wrap: balance; }
   .ways-note > a { margin-block: -12px -8px; } /* its room for a thumb lies over the lines around it, so the words stay clear of the book */
-  .ways > * + .stepper { min-height: 44px; } /* as high as the link it takes the place of */
-  .ways > .pill-ink + .pill-quiet { display: inline-block; min-width: 0; min-height: 44px; padding: 0; border: 0; line-height: 44px; font-size: 15px; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
   .turns-text { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .spread-page, .next-book { translate: none !important; rotate: none !important; } }
@@ -461,7 +465,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 
 /* ── below the shelf ──
    One page and one ground: it takes the ink of whatever is in the middle of the window. */
-.sec { position: relative; z-index: 30; padding: clamp(110px, 20svh, 210px) var(--side); text-align: center; }
+.sec { position: relative; z-index: 30; padding: clamp(130px, 26svh, 290px) var(--side); text-align: center; }
 /* a scene that is played by scrolling: it stays put while the page goes by */
 .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 /* what a scene says, replaced */
@@ -497,11 +501,11 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .rooms-foot { position: absolute; inset: auto var(--side) max(24px, 5svh); display: grid; justify-items: center; gap: 2px; text-align: center; }
 
 /* a book, with the words to either side of it, as on the posters. Where it is narrow they stand above and below */
-.around { display: grid; justify-items: center; gap: clamp(28px, 4.5svh, 48px); }
+.around { display: grid; justify-items: center; gap: clamp(34px, 5.5svh, 60px); }
 .around-foot { min-height: 168px; } /* what stands under it does not move when the words change */
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
   .side-title { font-size: clamp(34px, min(4.9vw, 12.5svh), 124px); }
-  .around { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4.5svh clamp(28px, 4.4vw, 90px); }
+  .around { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6svh clamp(44px, 6.5vw, 140px); }
   .around > :first-child { justify-self: end; text-align: right; }
   .around > :nth-child(3) { justify-self: start; text-align: left; }
   .around > .around-foot { grid-column: 1 / -1; }
@@ -527,13 +531,13 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 @media (max-width: 767px) and (min-height: 501px) { #start { padding-block: 14svh; } .start-book { width: min(25svh, 54vw); } .listen-cover { width: min(30svh, 62vw) !important; } }
 
 /* heard it: the names, the book, what is known */
-.find { width: min(360px, 100%); margin: 8px 0 16px; }
+.find { width: min(360px, 100%); margin: 10px 0 22px; }
 .find .field { text-align: inherit; }
 .listen { align-items: start; }
 .listen-list { display: grid; justify-items: center; }
 .listen-list > .lead, .listen-known > .lead { max-width: 19em; }
-.listen-list > .lead { margin-top: 18px; }
-.story { display: grid; justify-items: inherit; min-width: 72px; min-height: 60px; padding: 7px 0; opacity: 0.78; transition: opacity 300ms ease, translate 500ms var(--ease-out); }
+.listen-list > .lead { margin-top: 22px; }
+.story { display: grid; justify-items: inherit; min-width: 72px; min-height: 52px; padding: 9px 0; opacity: 0.78; transition: opacity 300ms ease, translate 500ms var(--ease-out); }
 .story:hover { opacity: 1; }
 .story > .label { color: inherit; }
 .story[aria-pressed="true"] { opacity: 1; }
@@ -542,12 +546,12 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .listen-cover > div { width: 100%; }
 .cover-blank { background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: none; }
 .cover-blank::after { display: none; }
-.listen-facts, .listen-known { display: grid; justify-items: center; gap: 24px; }
+.listen-facts, .listen-known { display: grid; justify-items: center; gap: 30px; }
 .figure { font-size: clamp(56px, min(6vw, 11svh), 104px); line-height: 1.05; }
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
   .listen-list { justify-items: end; }
   .listen-facts, .listen-known { justify-items: start; }
-  .listen-facts { gap: 4svh; }
+  .listen-facts { gap: 5svh; }
   .listen-cover { margin-top: 1.4svh; } /* level with the two headlines */
   .story[aria-pressed="true"] { translate: -14px 0; }
 }
@@ -555,7 +559,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* a painting on its own, whole, in its own colours. Its dark runs out into the page */
 .plate-art { height: min(84svh, 43vw); aspect-ratio: 1400 / 1892; overflow: hidden; clip-path: inset(calc(var(--shut, 0) * 34%) calc(var(--shut, 0) * 30%)); mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent), linear-gradient(transparent, #000 5% 95%, transparent); mask-composite: intersect; }
 .plate-art > img { width: 100%; height: 100%; object-fit: cover; scale: calc(1 + var(--shut, 0) * 0.3); }
-.plate-words { display: grid; gap: 14px; justify-items: center; }
+.plate-words { display: grid; gap: 22px; justify-items: center; }
 .plate-words > .lead { max-width: 19em; }
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) { .plate-words { justify-items: start; } }
 #plate { padding-block: 8svh; }
@@ -579,7 +583,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .night-trees { position: absolute; left: 50%; bottom: 0; width: max(102vw, 96svh); max-width: none; translate: -50% calc(58% - var(--shut) * 22%); }
 .night-star { width: min(13svh, 26vw); margin: 0 auto 2.4svh; rotate: calc(var(--shut) * -30deg); }
 .tonight-title { position: relative; translate: 0 calc((1 - var(--said, 0)) * 13svh); }
-.tonight-words { position: relative; display: grid; justify-items: center; gap: 22px; margin-top: 3svh; opacity: var(--said, 0); translate: 0 calc((1 - var(--said, 0)) * 40px); }
+.tonight-words { position: relative; display: grid; justify-items: center; gap: 30px; margin-top: 4.5svh; opacity: var(--said, 0); translate: 0 calc((1 - var(--said, 0)) * 40px); }
 .tonight:not([data-said]) .tonight-words { visibility: hidden; }
 @media (max-height: 700px) { .night-star { width: 9svh; } .tonight-words { gap: 12px; margin-top: 1.5svh; } }
 
@@ -603,7 +607,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
   /* the words lie close to the closed book, and draw back as far as it opens */
   .signed { --most: min(74svh, 34vw); --near: calc((1 - var(--open, 0)) * var(--most) * 0.336); grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(var(--most) * 1.36) minmax(0, 1fr); gap: clamp(28px, 3.4vw, 72px); align-items: center; }
   .signed-title { display: grid; justify-self: end; text-align: right; translate: var(--near) 0; }
-  .signed-words { display: grid; justify-self: start; justify-items: start; gap: 28px; order: 2; text-align: left; translate: calc(var(--near) * -1) 0; }
+  .signed-words { display: grid; justify-self: start; justify-items: start; gap: 34px; order: 2; text-align: left; translate: calc(var(--near) * -1) 0; }
 }
 .folio { container-type: size; display: grid; place-items: center; place-self: stretch; perspective: 4200px; }
 /* it lies tilted, and is level before its cover swings up past the words above it */
@@ -657,9 +661,9 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* the last page */
 .footer-name { margin-top: 12svh; overflow: clip; }
 .footer-name .lettering { text-align: center; }
-.footer-notes { display: grid; gap: 28px 64px; margin-top: 6svh; text-align: left; }
+.footer-notes { display: grid; gap: 34px 80px; margin-top: 9svh; max-width: 46em; text-align: left; }
 .footer-notes li { padding: 3px 0; }
-@media (min-width: 1024px) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; } }
+@media (min-width: 1024px) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
 
 /* ── a low window ──
    The book has the middle to itself: its name in the left corner, the way in on the right. */

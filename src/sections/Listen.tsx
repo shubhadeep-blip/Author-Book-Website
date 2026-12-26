@@ -44,8 +44,7 @@ export default function Listen({ onBook }: { onBook: (slug: string) => void }) {
           </div>
           {found.map((s) => (
             <button key={s.id} className="story" onClick={() => setChosen(s.id)} aria-pressed={s === story}>
-              <span lang="bn" className="title-2">{s.title.bn}</span>
-              {lang === "en" && <span className="label">{s.title.en}</span>}
+              <span lang={lang} className="title-2">{pick(s.title)}</span>
             </button>
           ))}
         </div>

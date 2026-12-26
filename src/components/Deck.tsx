@@ -103,11 +103,12 @@ const endsInSign = /[\u0982\u0983\u09BE\u09C0\u09CB\u09CC]$/, startsWithSign = /
  */
 function arrange(book: Book): Setting {
   const title = book.title.bn, spot = { top: DECK.rest!.offsetTop, height: DECK.rest!.offsetHeight }, w = DECK.rest!.offsetWidth; // not `innerWidth`: a phone may report another while the page loads
-  const side = w < 768 ? 20 : 40, words = title.split(" "), wide = (t: string) => widthOf(t, "bn");
+  // the title keeps a wide margin of its own: on a large window it stops well short of the edges
+  const side = Math.max(w < 768 ? 20 : 40, w * 0.075), words = title.split(" "), wide = (t: string) => widthOf(t, "bn");
   const edge = outlineAt(book, { width: w, height: DECK.win!.offsetHeight }, spot), centre = spot.top + spot.height / 2;
   if (!isTall()) {
     const low = isLow(), mid = -spot.height * (low ? 0.2 : 0.03), whole = Boolean(book.halves), lift = whole ? 0 : low ? 0.1 : 0.16;
-    const most = spot.height * (low ? 0.48 : whole ? 0.66 : 0.54); // where it is low, clear of the words in the corners below
+    const most = spot.height * (low ? 0.44 : whole ? 0.58 : 0.48); // where it is low, clear of the words in the corners below
     const splits = book.halves ? [book.halves] : words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
     /** How far from the middle a side of the title begins, set at `size`. */
     const inner = (text: string, way: 1 | -1, size: number) => {
