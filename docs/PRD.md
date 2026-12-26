@@ -304,7 +304,11 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 6. **Tonight's story.** A window that opens as you arrive. Countdown by day, first paragraph by night.
 7. **Signed by him.** The book opens to its title page and the words draw apart to make room. Later, one real photo or short clip of him signing.
 8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
-9. **About him.** 60 words that light up as they are read, then the years from 2018 to today, sideways, with each year's books.
+9. **About him.** 60 words that light up as they are read, then his years, sideways. One year fills
+   the screen at a time: its number and its books, with the years on either side faded out, so no
+   number is ever cut off by an edge. The page comes to rest on a whole year. A year he published
+   nothing in is left out rather than shown empty. A faded year can still be reached by keyboard,
+   and tabbing to it brings the page to it.
 10. **Footer.** Email sign-up, help, YouTube, Facebook, Instagram, legal links, picture credits, and his name rising behind them.
 
 ### 8.2 A book

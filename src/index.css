@@ -650,23 +650,23 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* his years, passing sideways */
 .years { --year: clamp(300px, min(50vw, 92svh), 900px); }
 .years-track { position: absolute; inset: 0 auto 0 calc(50% - var(--year) / 2); display: flex; will-change: transform; }
-.years-track > li { position: relative; flex: none; width: var(--year); }
+.years-track > li { position: relative; flex: none; display: grid; align-content: center; justify-items: center; gap: clamp(20px, 5svh, 64px); width: var(--year); height: 100%; }
 /* The numbers trail the covers, which brings each within 0.76 of a slot of the next. A year is about
    2.45 times its own size wide in Geist, so it is set to stand clear even then. */
-.years-number { position: absolute; inset: auto 0 9svh; text-align: center; font-size: min(calc(var(--year) * 0.28), 30svh); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.years-number { text-align: center; font-size: min(calc(var(--year) * 0.3), 30svh); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .years-number:lang(bn) { font-size: min(calc(var(--year) * 0.375), 36svh); }
-.years-books { position: absolute; inset: 0 0 24svh; display: flex; align-items: center; justify-content: center; gap: 26px; }
+.years-books { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .years-books > button { width: clamp(104px, min(12.5vw, 25svh), 230px); will-change: transform; }
 .years-books .cover { transition: translate 500ms var(--ease-out); }
-.years-books > button[data-low] .cover { translate: 0 6svh; }
+.years-books > button[data-low] .cover { translate: 0 4svh; }
 .years-books > button:hover .cover { translate: 0 -8px; }
-.years-books > button[data-low]:hover .cover { translate: 0 calc(6svh - 8px); }
+.years-books > button[data-low]:hover .cover { translate: 0 calc(4svh - 8px); }
 .years-still { display: grid; gap: 64px; }
 .years-still .years-number { position: static; font-size: 72px; }
 .years-still .years-books { position: static; flex-wrap: wrap; margin-top: 16px; }
 .years-still .years-books > button { width: 132px; }
 .years-still .cover { translate: none !important; }
-.years-still > li[data-empty] { display: none; }
+
 @media (max-width: 767px) { .years { --year: 84vw; } .years-books { gap: 14px; } .years-books > button { width: min(25vw, 19svh); } }
 
 /* the last page */
