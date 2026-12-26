@@ -4,7 +4,7 @@ import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roo
 import { S, VIEW_H, onePage, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
 import { DECK, LAST, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
-import { comeToRest } from "./settle";
+import { onePerScroll, type Turner } from "./turner";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
@@ -71,10 +71,14 @@ function useRoomy() {
   return roomy;
 }
 
-/** Gives the wheel its weight. It moves the page inside `tick()`, on the same beat as the books. */
+/** Both move the page inside `tick()`, on the same beat as the books: one turns the posters, a book
+    to a scroll; the other gives the wheel its weight on the rest of the page. */
+let turner: Turner | null = null;
 let glide: Lenis | null = null;
 const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 function scrollTo(y: number, smooth: boolean) {
+  if (smooth && turner?.reach(y)) return;
+  turner?.halt();
   if (glide && smooth) {
     glide.resize();
     const screens = Math.abs(y - window.scrollY) / window.innerHeight;
@@ -198,14 +202,13 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     })();
     if (!glOK) S.live = true; // the covers are pictures, and already there
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let settling = () => {};
     const on = () => {
       S.reduced = mq.matches;
-      settling();
+      turner?.stop();
       glide?.destroy();
-      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.078, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
-      S.glide = glide && ((now) => glide?.raf(now));
-      settling = glide ? comeToRest(glide) : () => {};
+      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.1, virtualScroll: ({ event }) => !event.defaultPrevented, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
+      turner = onePerScroll(glide);
+      S.glide = (now) => { turner?.frame(now); glide?.raf(now); };
     };
     on();
     mq.addEventListener("change", on);
@@ -242,9 +245,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     window.addEventListener("scroll", passing, { passive: true });
     return () => {
       window.removeEventListener("scroll", passing);
-      settling();
+      turner?.stop();
       glide?.destroy();
-      glide = S.glide = null;
+      glide = turner = S.glide = null;
       mq.removeEventListener("change", on);
       window.removeEventListener("wheel", drop);
       window.removeEventListener("touchmove", drop);

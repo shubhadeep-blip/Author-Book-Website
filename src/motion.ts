@@ -45,12 +45,12 @@ export const SECTION = 1.25;
 const HANDOVER = 1.6;
 /** An even walk with soft ends: this is a long, quiet move, not a page turn. */
 const gather = (u: number) => lerp(u, u * u * (3 - 2 * u), 0.7);
-/** However hard the page is flung, the shelf takes at least this long to gather, in seconds. */
-const GATHER_S = 1.7;
+/** However the page is moved, the shelf takes at least this long to gather, in seconds. */
+const GATHER_S = 0.7;
 /** And no more than this many paintings pass in a second. */
 const PANELS_S = 3.2;
 /** The stage stays pinned for this many sections: every book, the shelf's arrival, and a rest. */
-export const PINNED = LAST + HANDOVER + 0.16;
+export const PINNED = LAST + HANDOVER + 0.05;
 
 /** Books hold still around rest and glide in between: t in sections → panels travelled. */
 export function travel(t: number): number {
@@ -58,6 +58,11 @@ export function travel(t: number): number {
   const r = t - i;
   return i + 0.2 * r + 0.8 * smoother(0.14, 0.895, r);
 }
+
+/** Where the page is, in sections → panels: the posters, then the shelf gathering as one more. */
+const panels = (t: number) => (t <= LAST ? travel(t) : LAST + gather(Math.min(1, (t - LAST) / HANDOVER)));
+/** A scene in several parts holds still around each and moves on in between: `r` of the way to the next → how far it has come. */
+export const turned = (r: number) => smoother(0.16, 0.84, r);
 
 // ── a book's own page ──
 /** The side it shows as the page is scrolled: its front, then its back, then its spine. */
@@ -266,6 +271,13 @@ const pinHeight = () => DECK.pin?.offsetHeight || window.innerHeight;
 export const sectionPx = () => pinHeight() * SECTION;
 export const heroRestY = (i: number) => Math.round(sectionPx() * i);
 export const shelfRestY = () => Math.round(sectionPx() * (LAST + HANDOVER + 0.04));
+/** Which panel the page is on when it is scrolled to `y`, and back again. */
+export const panelAt = (y: number) => panels(y / sectionPx());
+export function panelY(p: number) {
+  let a = 0, b = LAST + HANDOVER;
+  for (let i = 0; i < 24; i++) { const t = (a + b) / 2; if (panels(t) < p) a = t; else b = t; }
+  return ((a + b) / 2) * sectionPx();
+}
 
 // ── writing to the page ──
 // Every value below is written each frame. Keeping the last one means an idle frame costs nothing,
@@ -353,7 +365,7 @@ export function tick(at?: number) {
     const px = sectionPx();
     const t = M.y / px;
     release = Math.max(0, target - px * PINNED);
-    const goal = t <= LAST ? travel(t) : LAST + gather(Math.min(1, (t - LAST) / HANDOVER));
+    const goal = panels(t);
     if (jump || S.reduced || release > pinHeight() * 0.98) M.pos = goal; // out of sight there is nothing to play out
     else {
       const up = goal > M.pos;

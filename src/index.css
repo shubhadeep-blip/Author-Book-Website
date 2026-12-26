@@ -25,9 +25,9 @@
   --soft: color-mix(in srgb, currentColor 82%, transparent);
   --dusk: 900ms; /* how long the light takes to change */
   --head: 72px;
-  --top: calc(var(--head) + 16svh); /* where the room for a book begins on its poster: its title stands above it */
+  --top: calc(var(--head) + 19svh); /* where the room for a book begins on its poster: its title stands above it */
   --base: 40px; /* from the last button on a poster or the shelf to the foot of the window */
-  --words: 186px; /* what a poster says under its book, and the air above it */
+  --words: 174px; /* what a poster says under its book, and the air above it */
 }
 @media (max-width: 767px) { :root { --side: 20px; --head: 60px; --base: calc(28px + env(safe-area-inset-bottom)); } }
 @media (max-height: 700px) { :root { --words: 156px; --base: 26px; } }
@@ -48,6 +48,7 @@ html {
 html body[data-scroll-locked] { margin-right: 0 !important; overflow: clip visible !important; }
 html[data-light="night"] { color-scheme: dark; }
 /* ten o'clock: the words change over quickly, halfway down, so they can be read almost throughout */
+html[data-posters] { touch-action: pinch-zoom; } /* a finger turns them as a wheel does: see `turner.ts` */
 html[data-posters]:not([data-slow]) { transition: none; } /* the posters have inks of their own: fading the page behind them would restyle all of it, frame after frame */
 html[data-slow] { --dusk: 8000ms; transition: --bg 8000ms ease, --ink 900ms ease 2500ms, --accent 900ms ease 2500ms; }
 body {
@@ -71,7 +72,8 @@ html[data-hl] .deck { cursor: crosshair; touch-action: none; }
 /* In the components layer, so a Tailwind class on an element always wins over the class it has here. */
 @layer components {
 /* ── type ──
-   Titles stand out by their size, never by their weight: nothing on the site is bolder than medium. Bengali hangs from a joined line: never tighten,
+   English titles stand out by their size and are never bolder than medium. Bengali ones are heavy and condensed,
+   as on the covers: do not lighten them. Bengali hangs from a joined line: never tighten,
    slant or crop it, and leave room for the marks above and below. */
 :lang(bn) { letter-spacing: 0; }
 .lettering, .display, .side-title, .title-0, .title-1, .title-2, .title-3, .name, .figure, .years-number, .sentence, .rooms-names button {
@@ -81,6 +83,7 @@ html[data-hl] .deck { cursor: crosshair; touch-action: none; }
   letter-spacing: var(--tighter);
   color: var(--accent);
 }
+:is(.lettering, .display, .side-title, .title-0, .title-1, .title-2, .title-3, .name, .figure, .years-number, .sentence):lang(bn), .rooms-names button:lang(bn) { font-weight: 800; }
 .lettering { line-height: 0.94; white-space: nowrap; padding-bottom: 0.16em; }
 .lettering:lang(bn) { line-height: 1.08; font-family: "Anek Bangla", system-ui, sans-serif; word-spacing: 0.08em; } /* its own typeface for the space too, so that words stand as far apart on the English pages as on the Bengali ones */
 .display { font-size: clamp(50px, min(7.4vw, 14svh), 136px); line-height: 0.92; text-wrap: balance; }
@@ -416,6 +419,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .cart-pay { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 60px; padding: 18px 0 max(20px, 3svh); isolation: isolate; } /* at the end the bill stands clear of its fade */
 .cart-pay::before { content: ""; position: absolute; z-index: -1; inset: -64px -100vmax 0; background: linear-gradient(transparent, var(--bg) 64px); pointer-events: none; } /* the list goes out under it */
 .cart-pay > p { display: flex; align-items: baseline; gap: 14px; }
+@media (max-width: 479px) { .cart-pay { gap: 16px; } .cart-pay .pill { padding-inline: 20px; } }
 @media (max-width: 767px) {
   .cart { padding-top: 56svh; }
   .cart-row { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 0 18px; }
@@ -500,7 +504,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 
 /* the six rooms: names on a drum, covers going by */
 .rooms { --em: clamp(54px, min(8.6vw, 17.5svh), 172px); --drum: calc(var(--em) * 2.1); perspective: 1700px; }
-.rooms:lang(bn) { --em: clamp(56px, min(8.6vw, 17.5svh), 172px); } /* its longest name stays between the covers */
+.rooms:lang(bn) { --em: clamp(58px, min(9.3vw, 18.9svh), 186px); } /* its longest name stays between the covers */
 .rooms-names { position: absolute; inset: 0; font-size: var(--em); transform: translateZ(calc(var(--drum) * -1)); transform-style: preserve-3d; }
 .rooms-names > li { position: absolute; left: 50%; top: 50%; }
 .rooms-names button { display: block; padding: 0 0.12em; line-height: 1.1; white-space: nowrap; }
@@ -529,7 +533,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .sentence { font-size: clamp(42px, min(11.4vw, 5.8svh), 72px); line-height: 1.06; text-wrap: balance; }
 .sentence:lang(bn) { line-height: 1.3; }
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
-  .sentence { font-size: clamp(34px, min(4.5vw, 7.6svh), 72px); line-height: 1.1; }
+  .sentence { font-size: clamp(34px, min(5.1vw, 12svh), 118px); }
 }
 .turn { position: relative; display: inline-block; vertical-align: baseline; text-align: inherit; line-height: inherit; transition: opacity 250ms ease; }
 .held { display: block; } /* the words to change have a line of their own */
@@ -631,7 +635,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .folio-inside { transform: rotateY(180deg); border-radius: 3px 1px 1px 3px; padding: 1.6% 0 1.6% 1.6%; }
 .folio-inside > img { filter: sepia(0.35) saturate(0.7) brightness(1.02); }
 .folio-inside::after { content: ""; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(20, 14, 10, 0.42), transparent 12%); }
-.folio-title { font-family: var(--title); font-weight: 500; font-stretch: 75%; font-size: 2.7em; line-height: 1.2; }
+.folio-title { font-family: var(--title); font-weight: 800; font-stretch: 75%; font-size: 2.7em; line-height: 1.2; }
 .folio-author { font-size: max(12px, 1.15em); }
 .folio-lines { display: grid; gap: 0.5em; width: 100%; margin-block: auto; color: #1e2f86; }
 .folio-line { position: relative; display: block; }
@@ -650,8 +654,9 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* his years: a number that turns, and the covers passing under it */
 .years { --year: clamp(300px, min(46vw, 84svh), 820px); --tall: clamp(155px, min(18.6vw, 38svh), 350px); display: grid; grid-template: auto var(--tall) / minmax(0, 1fr); align-content: center; gap: clamp(28px, 6svh, 72px); }
 .years-number { text-align: center; font-size: min(calc(var(--year) * 0.36), 30svh); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.years-number:lang(bn) { font-size: clamp(112px, min(18.75vw, 36svh), 337px); }
 .years-wheels { display: flex; justify-content: center; height: 1.1em; line-height: 1.1; overflow: clip; mask-image: linear-gradient(transparent, #000 14% 86%, transparent); }
-.years-wheels > span > span { display: grid; justify-items: center; will-change: transform; }
+.years-wheels > span > span { display: grid; justify-items: center; will-change: transform; transition: transform 700ms var(--ease-out); }
 .years-wheels > span > span > span { height: 1.1em; }
 .years-track { display: flex; width: max-content; margin-left: calc(50% - var(--year) / 2); will-change: transform; }
 .years-track > li { flex: none; display: grid; align-content: center; justify-items: center; width: var(--year); }
@@ -664,7 +669,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .years-still .years-books > button { width: 132px; }
 .years-still .cover { translate: none !important; }
 
-@media (max-width: 767px) { .years { --year: 84vw; --tall: min(37vw, 28svh); } .years-books { gap: 14px; } }
+@media (max-width: 767px) { .years { --year: 84vw; --tall: min(37vw, 28svh); } .years-number:lang(bn) { font-size: min(31.5vw, 36svh); } .years-books { gap: 14px; } }
 
 /* the last page */
 .footer-name { margin-top: 10svh; overflow: clip; }

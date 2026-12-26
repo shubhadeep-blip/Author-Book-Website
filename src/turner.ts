@@ -1,0 +1,246 @@
+// ─── One scroll, one book ───────────────────────────────────────────────────
+// The opening is four posters and then the shelf. There one scroll, however hard, moves the page
+// to the next of them and no further, and it always comes to rest on a whole one. From the shelf
+// down the page is free, and Lenis eases it.
+//
+// A hand on a wheel or a trackpad sends dozens of events, and a trackpad goes on sending them for
+// a second after it has let go. `Stroke` tells where one scroll ends and the next begins.
+import type Lenis from "lenis";
+import { LAST, panelAt, panelY, shelfRestY, heroRestY } from "./motion";
+import { S, clamp01 } from "./stageState";
+
+/** The shelf comes after the last poster. */
+const SHELF = LAST + 1;
+const stopY = (i: number) => (i > LAST ? shelfRestY() : heroRestY(i));
+
+const TURN = 1; // seconds from one poster to the next
+const GATHER = 1.5; // and from the last one to the shelf, where all the books come together
+const LET_GO = 150; // ms without an event: the hand has let go, and what comes next is another scroll
+const LANDED = 0.72; // of the time a turn takes: the book is all but there, and another scroll may send it on
+
+export class Stroke {
+  /** How strong it is now, eased; the most it has been; and the least since then. */
+  private size = 0; private peak = 0; private low = 0;
+  private way = 0; private at = -1e9; private since = 0;
+  /** Takes the next event, `d` px at `at` ms. True when it is the first of a new scroll. */
+  next(d: number, at: number) {
+    const way = Math.sign(d), now = Math.abs(d), quiet = at - this.at > LET_GO;
+    this.at = at;
+    if (!quiet && way === this.way) {
+      this.size += (now - this.size) * 0.4;
+      if (this.size >= this.peak) this.peak = this.low = this.size;
+      else this.low = Math.min(this.low, this.size);
+      // what a hand leaves behind only dies away: if it grows again, there is a hand on it again
+      if (at - this.since < 300 || this.size < this.low * 1.8 + 6) return false;
+    }
+    this.way = way;
+    this.since = at;
+    this.size = this.peak = this.low = now;
+    return true;
+  }
+}
+
+/** Quick to answer, slow to come to rest. */
+const settle = (t: number) => { const u = 1 - (1 - t) ** 1.45; return u * u * (3 - 2 * u); };
+/** The same from a finger that lets go at a speed of its own, `m`. */
+const carry = (m: number) => (t: number) => t * (1 - t) ** 2 * m + t * t * (3 - 2 * t);
+
+export interface Turner {
+  /** Once a frame, before anything reads where the page is. */
+  frame: (now: number) => void;
+  /** Goes to `y` if that is a poster or the shelf and the page is among them. */
+  reach: (y: number) => boolean;
+  /** Another part of the site moves the page now. */
+  halt: () => void;
+  stop: () => void;
+}
+
+export function onePerScroll(glide: Lenis | null): Turner {
+  // everything here is counted in panels, as `M.pos` is: 0 the first poster, `SHELF` the shelf
+  let run: { from: number; to: number; k: number; time: number; ease: (t: number) => number } | null = null;
+  let last = 0;
+  const here = () => panelAt(window.scrollY);
+  const write = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
+  const go = (to: number, speed = 0) => {
+    const from = here(), far = Math.abs(to - from);
+    glide?.reset(); // or it would carry on to where it was going
+    run = null;
+    if (S.reduced || far < 0.0005) { write(stopY(to)); return; }
+    const time = (Math.max(from, to) > LAST + 0.001 ? GATHER : TURN) * (far < 1 ? Math.max(0.5, far) : 1 + 0.3 * (far - 1));
+    const m = Math.min(3, (speed * Math.sign(to - from) * time) / far);
+    run = { from, to, k: 0, time, ease: m > 0.3 ? carry(m) : settle };
+  };
+  const busy = () => !!run && run.k < LANDED;
+  /** The next one that way, from wherever the page is. */
+  const turn = (way: number) => {
+    const p = run ? run.to : here(), to = way > 0 ? Math.floor(p + 0.02) + 1 : Math.ceil(p - 0.02) - 1;
+    // sent on before it has quite stopped, it keeps the speed it has
+    const speed = run ? ((run.ease(Math.min(1, run.k + 0.01)) - run.ease(run.k)) / 0.01) * ((run.to - run.from) / run.time) : 0;
+    go(Math.min(SHELF, Math.max(0, to)), speed);
+  };
+
+  const taken = (e: Event) => S.mode !== "home" || document.body.hasAttribute("data-scroll-locked") || !!(e.target as Element).closest?.('dialog, [role="dialog"], [role="listbox"], [data-lenis-prevent]');
+  /** The shelf as a list scrolls by itself first. */
+  const inList = (e: Event, way: number) => {
+    const el = (e.target as Element).closest?.(".shelf-list");
+    return !!el && (way < 0 ? el.scrollTop > 0 : el.scrollTop < el.scrollHeight - el.clientHeight - 1);
+  };
+
+  // ── wheel and trackpad ──
+  const stroke = new Stroke();
+  let spent = false, sum = 0; // whether this scroll has had its book; what it has come to until then
+  const wheel = (e: WheelEvent) => {
+    if (e.ctrlKey || taken(e)) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    flung = false;
+    if (stroke.next(dy, e.timeStamp)) { spent = false; sum = 0; }
+    if (busy() || finger?.ours) { spent = true; e.preventDefault(); return; }
+    const shelf = stopY(SHELF), y = run ? stopY(run.to) : window.scrollY, ahead = run ? y : glide?.targetScroll ?? y;
+    if (!spent && inList(e, dy)) return;
+    if (y > shelf + 1 && (dy > 0 || ahead > shelf + 1)) {
+      // free; but coming up, a scroll ends at the shelf, and the posters are for the next one
+      if (ahead + dy > shelf) return;
+      spent = true;
+      e.preventDefault();
+      if (glide) glide.scrollTo(shelf, { programmatic: false, lerp: glide.options.lerp }); else write(shelf);
+      return;
+    }
+    if (!spent && !run && dy > 0 && y >= shelf - 1) return; // on down the page
+    e.preventDefault();
+    if (spent || y > shelf + 8 || (run && dy > 0 && y >= shelf - 1)) return; // it is still on its way to the shelf
+    sum += dy;
+    if (Math.abs(sum) < 8) return; // a finger laid on a trackpad is not a scroll
+    spent = true;
+    turn(sum);
+  };
+
+  // ── keys ──
+  const key = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || taken(e)) return;
+    const on = e.target as Element, space = e.key === " ";
+    if (on.closest?.('input, textarea, select, [role="combobox"]') || (space && on.closest?.("button, a, summary"))) return;
+    const way = e.key === "ArrowDown" || e.key === "PageDown" || (space && !e.shiftKey) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || space ? -1 : 0;
+    const shelf = stopY(SHELF), y = run ? stopY(run.to) : window.scrollY, by = way * (e.key.startsWith("Arrow") ? 100 : window.innerHeight * 0.9);
+    if (e.key === "Home" && y <= shelf + 1) { e.preventDefault(); go(0); return; }
+    if (!way || inList(e, way)) return;
+    if (y > shelf + 1) {
+      if ((glide?.targetScroll ?? y) + by > shelf) return;
+      e.preventDefault();
+      if (glide) glide.scrollTo(shelf, { programmatic: false, lerp: glide.options.lerp }); else write(shelf);
+      return;
+    }
+    if (!run && way > 0 && y >= shelf - 1) return;
+    e.preventDefault();
+    if (!busy() && !(way > 0 && y >= shelf - 1)) turn(way);
+  };
+
+  // ── a finger: the poster follows it, and goes on to the next or back once it lets go ──
+  interface Finger { x: number; y: number; ours: boolean | null; still: boolean; from: number; base: number; p: number; v: number; at: number }
+  let finger: Finger | null = null, flung = false; // `flung`: the browser is carrying the page on after a swipe of its own
+  const letGo = () => {
+    const f = finger;
+    finger = null;
+    if (!f?.ours) { flung = !!f; return; }
+    if (f.still) { if (!run) go(f.base); return; }
+    const far = f.p - f.from, way = Math.sign(far);
+    const on = way && f.v * way > -0.15 && (Math.abs(far) > 0.05 || Math.abs(f.v) > 0.35);
+    go(Math.min(SHELF, Math.max(0, on ? f.base + way : f.base)), f.v);
+  };
+  const touch = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (e.type === "touchend" || e.type === "touchcancel") { if (!e.touches.length) letGo(); return; }
+    if (e.type === "touchstart") {
+      flung = false;
+      finger = e.touches.length > 1 || taken(e) ? null : { x: t.clientX, y: t.clientY, ours: null, still: false, from: 0, base: 0, p: 0, v: 0, at: e.timeStamp };
+      return;
+    }
+    const f = finger;
+    if (!f || f.ours === false) return;
+    if (e.touches.length > 1) { letGo(); return; }
+    const dx = t.clientX - f.x, dy = t.clientY - f.y;
+    if (f.ours === null) {
+      const y = window.scrollY, shelf = stopY(SHELF), across = Math.abs(dx) > Math.abs(dy);
+      if (Math.hypot(dx, dy) < 3) {
+        if (dy > 1 && Math.abs(y - shelf) <= 1 && e.cancelable) e.preventDefault(); // or the browser has it before it is clear whose it is
+        return;
+      }
+      f.ours = !!run || (y < shelf - 1 ? across || y > 1 || dy < 0 : y <= shelf + 1 && !across && dy > 0 && !inList(e, -1));
+      if (!f.ours) return;
+      f.still = across; // a book is being turned in the hand
+      f.base = run ? run.to : Math.round(here());
+      f.p = f.from = here();
+      f.y = t.clientY;
+      if (!across) { run = null; glide?.reset(); }
+    }
+    if (e.cancelable) e.preventDefault();
+    if (f.still) return;
+    const p = Math.min(SHELF, f.base + 1, Math.max(0, f.base - 1, f.from + ((f.y - t.clientY) / window.innerHeight) * 1.1));
+    f.v += ((p - f.p) / Math.max(4, e.timeStamp - f.at) * 1000 - f.v) * 0.5;
+    f.at = e.timeStamp;
+    f.p = p;
+  };
+
+  // ── whatever else moves the page: its scrollbar, a swipe from further down, a change of size ──
+  let idle = 0, seen = window.scrollY, rest: number | null = null;
+  const settleDown = () => {
+    if (S.mode !== "home" || run || finger) return;
+    if (glide?.isScrolling === "smooth") { idle = window.setTimeout(settleDown, 120); return; }
+    const y = window.scrollY, p = here(), i = Math.round(p);
+    rest = Math.abs(y - stopY(i)) <= 2 ? i : null;
+    if (rest === null && y < stopY(SHELF)) go(i);
+  };
+  const moved = () => {
+    const y = window.scrollY, was = seen, shelf = stopY(SHELF);
+    seen = y;
+    clearTimeout(idle);
+    if (S.mode !== "home" || run) return;
+    if (flung && was > shelf && y < shelf) {
+      // it would fly past the shelf and the posters: catch it here
+      flung = false;
+      const root = document.documentElement.style;
+      root.overflowY = "hidden";
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.overflowY = ""; }));
+      go(SHELF);
+      return;
+    }
+    if (y <= shelf + 2) idle = window.setTimeout(settleDown, 160);
+  };
+  const resized = () => { if (S.mode === "home" && !run && rest !== null) write(stopY(rest)); };
+  idle = window.setTimeout(settleDown, 160);
+
+  const firm = { passive: false } as const;
+  window.addEventListener("wheel", wheel, { capture: true, passive: false });
+  window.addEventListener("keydown", key);
+  for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) window.addEventListener(type, touch, firm);
+  window.addEventListener("scroll", moved, { passive: true });
+  window.addEventListener("resize", resized);
+  return {
+    frame(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // after a hiccup it goes on from where it was, and skips nothing
+      last = now;
+      if (finger?.ours && !finger.still) write(panelY(finger.p));
+      if (!run) return;
+      run.k = clamp01(run.k + dt / run.time);
+      if (run.k < 1) { write(panelY(run.from + (run.to - run.from) * run.ease(run.k))); return; }
+      rest = run.to;
+      write(stopY(run.to));
+      run = null;
+      glide?.reset();
+    },
+    reach(y) {
+      if (window.scrollY > stopY(SHELF) + 1) return false;
+      for (let i = 0; i <= SHELF; i++) if (Math.abs(stopY(i) - y) < 2) { go(i); return true; }
+      return false;
+    },
+    halt() { run = null; finger = null; },
+    stop() {
+      clearTimeout(idle);
+      window.removeEventListener("wheel", wheel, { capture: true });
+      window.removeEventListener("keydown", key);
+      for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) window.removeEventListener(type, touch);
+      window.removeEventListener("scroll", moved);
+      window.removeEventListener("resize", resized);
+    },
+  };
+}

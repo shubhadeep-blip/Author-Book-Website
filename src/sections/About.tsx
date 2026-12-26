@@ -3,8 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { BOOKS, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
 import { Cover, lightAt } from "../components/Paper";
-import { put, smoother } from "../motion";
-import { turned } from "../settle";
+import { put, smoother, turned } from "../motion";
 import { Lines, PINNED_SCENE, Passage, useLean, useScrub } from "../components/Reveal";
 
 const FIRST = Math.min(...BOOKS.map((b) => b.year)), LATEST = Math.max(...BOOKS.map((b) => b.year));
@@ -49,7 +48,8 @@ function Years({ onBook, onGo }: { onBook: (slug: string) => void; onGo: (y: num
     const t = p * LAST_YEAR, i0 = Math.min(LAST_YEAR - 1, Math.floor(t)), r = t - i0, w = col.current;
     const x = i0 + 0.18 * r + 0.82 * turned(r); // it lingers on a year, and moves on in between
     put(el, "transform", `translate3d(${(-x * w).toFixed(1)}px, 0, 0)`);
-    WHEELS.forEach(({ turnsAt }, i) => put(wheels.current[i], "transform", `translate3d(0, ${(-1.1 * turnsAt.reduce((a, at) => a + smoother(0.12, 0.88, x - at), 0)).toFixed(4)}em, 0)`));
+    // the number clicks over by itself, halfway: wherever the page stops, it shows a whole year
+    WHEELS.forEach(({ turnsAt }, i) => put(wheels.current[i], "transform", `translate3d(0, ${(-1.1 * turnsAt.filter((at) => x - at >= 0.5).length).toFixed(1)}em, 0)`));
     ([...el.children] as HTMLElement[]).forEach((li, i) => {
       const d = i - x, far = Math.abs(d), out = far > 1.15;
       // one year at a time: the one you are on stands alone. A faded one stays in the tab order, and
@@ -84,7 +84,7 @@ function Years({ onBook, onGo }: { onBook: (slug: string) => void; onGo: (y: num
     onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * i) / LAST_YEAR);
   };
   return (
-    <section ref={wrap} id="years" data-ground="about" className="relative z-30" data-stops={still ? undefined : YEARS.length} data-block aria-label={L("His books by year", "সাল ধরে ওঁর বই")}>
+    <section ref={wrap} id="years" data-ground="about" className="relative z-30" data-block aria-label={L("His books by year", "সাল ধরে ওঁর বই")}>
       <div className={still ? "sec" : "stage years"}>
         {!still && (
           <p className="years-number years-wheels" aria-hidden>

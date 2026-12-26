@@ -24,7 +24,7 @@ function drawMark(ctx: Ctx, x: number, y: number, size: number, color: string, l
 // ─── What the books are drawn from: typefaces and cover images ──────────────
 /** Titles wear the same face here as on the rest of the site. */
 const TITLE = `"Anek Bangla", system-ui, sans-serif`;
-const title = (px: number) => `500 condensed ${px}px ${TITLE}`;
+const title = (px: number) => `800 condensed ${px}px ${TITLE}`;
 const TEXT = `"Noto Serif Bengali", Georgia, serif`;
 const TEXT_EN = `"Geist", system-ui, sans-serif`;
 const PLAIN = `"Anek Bangla", system-ui, sans-serif`;

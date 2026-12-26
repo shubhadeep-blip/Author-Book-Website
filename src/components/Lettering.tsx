@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 // under the last line for whatever hangs there
 const SPACE = 0.11;
 const FIT = { bn: { line: 1.08, tail: 0.16 }, en: { line: 0.94, tail: 0.16 } };
-/** The one title face, for both scripts, as a canvas asks for it. */
-export const titleFace = (px: number) => `500 condensed ${px}px "Anek Bangla"`;
+/** The title face of the script `text` is in, as a canvas asks for it. */
+export const titleFace = (px: number, text = "\u0995") => (/[\u0980-\u09ff]/.test(text) ? `800 condensed ${px}px "Anek Bangla"` : `500 ${px}px "Geist"`);
 
 /** Widths of the words at 1px, measured in the real typeface. */
 const known = new Map<string, number>();
@@ -43,7 +43,7 @@ function edgeOf(word: string, lang: string) {
   if (e === undefined) {
     pen ??= document.createElement("canvas").getContext("2d");
     if (!pen) return 0;
-    pen.font = titleFace(100);
+    pen.font = titleFace(100, word);
     e = -pen.measureText(word).actualBoundingBoxLeft / 100;
     edges.set(key, e);
   }
@@ -55,9 +55,9 @@ function edgeOf(word: string, lang: string) {
 const clearances = new Map<string, number>();
 let plate: CanvasRenderingContext2D | null = null;
 const EM = 40, WIDE = 640, HIGH = 130, BASE = 70, AIR = 0.1;
-const plateOf = () => {
+const plateOf = (text?: string) => {
   plate ??= Object.assign(document.createElement("canvas"), { width: WIDE, height: HIGH }).getContext("2d", { willReadFrequently: true });
-  if (plate) plate.font = titleFace(EM);
+  if (plate) plate.font = titleFace(EM, text);
   return plate;
 };
 function inkOf(line: string, foot: boolean) {
@@ -92,16 +92,17 @@ export function clearanceOf(above: string, below: string) {
 }
 
 /** The ink of a Bengali line at 1px: how high it stands, how far its middle is from the middle of
-    its box, and how far under its foot it reaches at each step across, from the middle of the ink.
-    Letters end at 0; signs hang below that. */
+    its box, and, at each step across from the middle of the ink, how far it reaches over its foot
+    and under it. Letters end at 0; signs hang below that. */
 export function outlineOf(line: string) {
-  const feet: { x: number; low: number }[] = [];
-  if (!plateOf()) return { up: 1, middle: 0, feet };
+  const feet: { x: number; low: number }[] = [], heads: { x: number; high: number }[] = [];
+  if (!plateOf(line)) return { up: 1, middle: 0, feet, heads };
   const left = edgeOf(line.split(" ")[0], "bn") - widthOf(line, "bn") / 2;
   inkOf(line, true).forEach((y, x) => { if (y > -999) feet.push({ x: left + (x - 3.5) / EM, low: (y + 1 - BASE) / EM }); });
+  inkOf(line, false).forEach((y, x) => { if (y < 999) heads.push({ x: left + (x - 3.5) / EM, high: (BASE - y) / EM }); });
   const middle = feet.length ? (feet[0].x + feet[feet.length - 1].x) / 2 : 0;
-  feet.forEach((at) => { at.x -= middle; });
-  return { up: plate!.measureText(line).actualBoundingBoxAscent / EM, middle, feet };
+  for (const at of [...feet, ...heads]) at.x -= middle;
+  return { up: plate!.measureText(line).actualBoundingBoxAscent / EM, middle, feet, heads };
 }
 
 // typefaces arrive in pieces, some of them late: whatever was measured without them is measured again
@@ -170,7 +171,7 @@ export default function Lettering({ text, lang, tall, as: Tag = "p", className =
     const see = new ResizeObserver(measure);
     see.observe(box.current!);
     waiting.add(measure);
-    void document.fonts?.load(titleFace(40), text).catch(() => {});
+    void document.fonts?.load(titleFace(40, text), text).catch(() => {});
     return () => { gone = true; waiting.delete(measure); see.disconnect(); };
   }, [text, lang, tall]);
   return (

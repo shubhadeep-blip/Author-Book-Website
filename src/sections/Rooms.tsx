@@ -1,8 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { ROOMS, inRoom } from "../site.config";
 import { clamp01 } from "../stageState";
-import { put, smoother } from "../motion";
-import { turned } from "../settle";
+import { put, smoother, turned } from "../motion";
 import { useLang } from "../i18n";
 import { Cover, lightAt } from "../components/Paper";
 import { PINNED_SCENE, useLean, useScrub, useStill } from "../components/Reveal";
@@ -16,8 +15,8 @@ const DIM = 0.66; // how much of its colour the name before or after has: any le
 const WIDE = [
   { x: 13, y: -7, size: 1, pace: 1.1 },
   { x: 87, y: 7, size: 1, pace: 1.4 },
-  { x: 27, y: 30, size: 0.66, pace: 1.75 },
-  { x: 73, y: -30, size: 0.66, pace: 0.85 },
+  { x: 25, y: 31, size: 0.66, pace: 1.75 },
+  { x: 75, y: -31, size: 0.66, pace: 0.85 },
 ];
 const TALL = [
   { x: 20, y: -28, size: 1, pace: 1.1 },
@@ -91,7 +90,7 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
 
   const room = ROOMS[at];
   return (
-    <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-stops={ROOMS.length} data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
+    <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
       <div ref={drum} className="stage rooms">
         <ol className="rooms-names">
           {ROOMS.map((r, n) => (

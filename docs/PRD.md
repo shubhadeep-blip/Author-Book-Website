@@ -168,7 +168,8 @@ Each feature says when it is needed: **P0** demo, **P1** shop, **P2** digital.
 
 There was a radio dial here. It was taken out: a rail across the foot of every poster made the middle feel tight.
 
-- On the home page, scrolling moves from poster to poster, and always comes to rest on a whole one.
+- **On the four posters, one scroll is one book.** However hard the flick, it moves to the next poster and stops there; from the last one it moves to the shelf. The next scroll counts as soon as the book has come to rest. It is the same with a wheel, a trackpad, a finger and the keys. Coming back up, a scroll stops at the shelf first.
+- **From the shelf down the page scrolls freely.** It goes exactly as far as it is scrolled, eased, and nothing locks or pulls it.
 - On the shelf: click a book, drag or swipe the row, use the arrow keys, or the arrow at either edge of the window.
 - On a book's own page: the arrow keys, or the same two arrows.
 - The lower corners carry tonight's line and the way to all the books, level with the button in the middle.
@@ -294,7 +295,7 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 
 ### 8.1 Home
 
-1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. The page always comes to rest on a whole poster.
+1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
 3. **Six rooms**, one at a time.
 4. **Where to start.** One sentence that parts around a cover.
@@ -304,7 +305,8 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
 9. **About him.** 60 words that light up as they are read, then his years, sideways. One year fills
    the screen at a time: its number and its books, with the years on either side faded out, so no
-   number is ever cut off by an edge. The page comes to rest on a whole year. A year he published
+   number is ever cut off by an edge. The number clicks over by itself, so wherever
+   the page stops it shows a whole year. A year he published
    nothing in is left out rather than shown empty. A faded year can still be reached by keyboard,
    and tabbing to it brings the page to it.
 10. **Footer.** Email sign-up, help, YouTube, Facebook, Instagram, legal links, picture credits, and his name rising behind them.
@@ -489,13 +491,14 @@ When a real cover arrives, take that book's background from the cover's main col
 ### Type
 
 **One family to a script.** Geist sets every English word; Anek Bangla every Bengali one. Size
-does the work: nothing is bolder than medium, and nothing on the site is set in a face that appears nowhere else. Both are
+does the work in English, where nothing is bolder than medium. Bengali titles are heavy and condensed, as on the
+covers, and are not to be lightened or made smaller. Nothing on the site is set in a face that appears nowhere else. Both are
 free on Google Fonts. Noto Serif Bengali is loaded for one thing only: the pages printed into the
 3D books, which are a picture of a printed book.
 
 | Use | English | Bengali | Weight |
 |---|---|---|---|
-| Titles, names, large numbers | Geist | Anek Bangla, width 75% | 500 |
+| Titles, names, large numbers | Geist | Anek Bangla, width 75% | 500 English, 800 Bengali |
 | Whatever is read: leads, hooks, synopses, facts | Geist | Anek Bangla | 400 |
 | Long light lines: the passage, a book's hook | Geist | Anek Bangla | 300 |
 | Buttons, menu, labels, small notes | Geist | Anek Bangla | 500 for buttons, 400 elsewhere; never under 12px |
@@ -513,11 +516,11 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands above the book, whole and in the middle, and the book just touches its feet. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
+- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned. Only short lines are centred.
-- The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a wider margin of its own, 7.5% of the window, so it never reaches the edges.
-- Space is the main material. Each spread below the shelf is one whole window with its words in the very middle, a poster's caption sits about 80px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
+- The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a margin of its own, 4.5% of the window, so it never reaches the edges.
+- Space is the main material. Each spread below the shelf is one whole window with its words in the very middle, a poster's caption sits about 50px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
 - One filled button to a screen. Every other way on is a quiet underlined link beside it.
 - Each screen carries as few separate pieces as it can: one name to a row in the list of stories, one line at the foot of a poster, no label that the shape of the thing already gives.
 - Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
@@ -553,7 +556,7 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 - Nothing is painted twice. The paintings are stored with their printing baked in, and are laid over
   each book's colour inside one element, so the browser never runs a full-screen filter or blend
   while the page moves. Every style is written only when it changes, so a still frame costs nothing.
-- Scrolling has weight, and posters and rooms always come to rest whole. A single small nudge of the wheel doesn't move you on.
+- Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`).
 - Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises out of the trees and crosses the sky. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.

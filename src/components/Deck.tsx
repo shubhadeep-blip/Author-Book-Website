@@ -100,8 +100,8 @@ function CartWord({ pile }: { pile: string }) {
 type Setting = { size: number; lines: string[]; from: [number, number][]; to: [number, number][] };
 const LINE = 1.02; // from one line of a title to the next, or more where signs would touch
 const FOOT = 0.315; // from the middle of a line down to the foot of its letters
-const TUCK = 0.05; // how much of its letters may stand behind the book: a touch
-const MOST = { h: 0.185, w: 0.21 }; // no title is larger than these shares of the window, so that short ones and long ones stay alike
+const TUCK = 0.14; // how much of its letters may stand behind the book: their feet
+const MOST = { h: 0.238, w: 0.31 }; // no title is larger than these shares of the window, so that short ones and long ones stay alike
 
 /**
  * How a title stands on its poster: whole, in the middle, with an even space between its words.
@@ -111,18 +111,20 @@ const MOST = { h: 0.185, w: 0.21 }; // no title is larger than these shares of t
  */
 function arrange(book: Book): Setting {
   const spot = { top: DECK.rest!.offsetTop, height: DECK.rest!.offsetHeight }, w = DECK.rest!.offsetWidth, h = DECK.win!.offsetHeight; // not `innerWidth`: a phone may report another while the page loads
-  const side = Math.max(w < 768 ? 20 : 40, w * 0.075), ceiling = headPx() + 4; // a wide margin of its own: on a large window it stops well short of the edges
+  const side = Math.max(w < 768 ? 18 : 40, w * 0.045); // a wide margin of its own: on a large window it stops well short of the edges
   const edge = outlineAt(book, { width: w, height: h }, spot), centre = spot.top + spot.height / 2;
+  // it keeps under the header, but a tall stroke may rise in the empty space to either side of the site's name
+  const ceiling = (x: number) => (w >= 1024 && Math.abs(x) > 104 && Math.abs(x) < w / 2 - 350 ? headPx() * 0.7 : headPx() + 4);
   const words = book.title.bn.split(" "), wide = (t: string) => widthOf(t, "bn");
   let best = { size: 0, line: LINE, foot: 0, lines: [book.title.bn] };
   for (let cuts = 0; cuts < 1 << (words.length - 1); cuts++) {
     const lines = [words[0]];
     words.slice(1).forEach((x, i) => { if (cuts & (1 << i)) lines.push(x); else lines[lines.length - 1] += ` ${x}`; });
     const line = Math.max(LINE, ...lines.slice(1).map((l, i) => clearanceOf(lines[i], l)));
-    const { up } = outlineOf(lines[0]), { feet } = outlineOf(lines[lines.length - 1]);
+    const { heads } = outlineOf(lines[0]), { feet } = outlineOf(lines[lines.length - 1]);
     for (let size = Math.min((w - side * 2) / Math.max(...lines.map(wide)), h * MOST.h, w * MOST.w); size > best.size; size *= 0.98) {
       const foot = Math.min(spot.top + spot.height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (low > 0.03 ? low : -TUCK) * size));
-      if (foot - ((lines.length - 1) * line + up) * size >= ceiling) best = { size, line, foot, lines };
+      if (heads.every(({ x, high }) => foot - ((lines.length - 1) * line + high) * size >= ceiling(x * size))) best = { size, line, foot, lines };
     }
   }
   const { size, line, foot, lines } = best, last = foot - FOOT * size - centre;
