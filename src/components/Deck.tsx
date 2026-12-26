@@ -22,8 +22,8 @@ export default function Deck({ mode, night, flat, past, pile, onView }: {
 }) {
   // decode every painting ahead of time, the featured ones first
   useEffect(() => {
-    const imgs = [...DECK.panels].sort((a, b) => FEATURED.indexOf(b[0]) - FEATURED.indexOf(a[0])).map(([, el]) => el.firstElementChild as HTMLImageElement);
-    void (async () => { for (const img of imgs) await img.decode().catch(() => {}); })();
+    const order = [...DECK.panels.keys()].sort((a, b) => FEATURED.indexOf(b) - FEATURED.indexOf(a));
+    void (async () => { for (const slug of order) { const img = new Image(); img.src = SCENES[slug].src; await img.decode().catch(() => {}); } })();
   }, []);
   return (
     <div ref={(el) => { DECK.win = el; }} className="deck fade" data-mode={mode}>
@@ -38,7 +38,7 @@ export default function Deck({ mode, night, flat, past, pile, onView }: {
             data-follow={follow || undefined}
             style={{ ...(follow ? null : wear(lit(b, night))), visibility: "hidden" }}
           >
-            <img src={scene.src} alt="" style={{ objectPosition: scene.focus }} decoding="async" draggable={false} />
+            <div className="art" style={{ backgroundImage: `url(${scene.src})`, backgroundPosition: scene.focus }} />
             <Poster book={b} caption={mode === "home" && FEATURED.includes(b.slug)} hidden={mode === "page"} onView={onView} />
             {flat && (mode === "home" || mode === "detail") && (
               <span className="spot ![visibility:inherit] flex items-center justify-center">

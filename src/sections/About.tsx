@@ -3,10 +3,11 @@ import { useReducedMotion } from "motion/react";
 import { BOOKS, type Book } from "../site.config";
 import { useLang } from "../i18n";
 import { Cover } from "../components/Paper";
+import { smoother } from "../motion";
 import { Lines, PINNED_SCENE, Passage, useScrub } from "../components/Reveal";
 
 const FIRST = Math.min(...BOOKS.map((b) => b.year)), LATEST = Math.max(...BOOKS.map((b) => b.year));
-const YEARS: { year: number; books: Book[] }[] = Array.from({ length: LATEST - FIRST + 1 }, (_, i) => ({ year: FIRST + i, books: BOOKS.filter((b) => b.year === FIRST + i) }));
+const YEARS: { year: number; books: Book[] }[] = Array.from({ length: LATEST - FIRST + 1 }, (_, i) => ({ year: FIRST + i, books: BOOKS.filter((b) => b.year === FIRST + i) })).filter(({ books }) => books.length);
 const LAST_YEAR = YEARS.length - 1;
 
 /** Who he is, read at the pace of the page; then his years, one after another, passing sideways. */
@@ -41,8 +42,15 @@ function Years({ onBook, onGo }: { onBook: (slug: string) => void; onGo: (y: num
     const x = p * LAST_YEAR, w = col.current;
     el.style.transform = `translate3d(${(-x * w).toFixed(1)}px, 0, 0)`;
     [...el.children].forEach((li, i) => {
-      const d = i - x;
-      (li as HTMLElement).style.visibility = Math.abs(d) * w > window.innerWidth * 0.5 + w * 1.4 ? "hidden" : "visible";
+      const d = i - x, far = Math.abs(d);
+      // one year at a time: the one you are on stands alone, and no number is ever cut off by an edge.
+      // A faded year stays in the tab order, and tabbing to it brings the page to it; it takes no
+      // presses meanwhile, so nothing invisible can be clicked.
+      const near = 1 - smoother(0.12, 0.62, far);
+      const el = li as HTMLElement;
+      el.style.opacity = near.toFixed(3);
+      el.style.pointerEvents = near < 0.4 ? "none" : "auto";
+      el.style.visibility = far * w > window.innerWidth * 0.5 + w * 1.4 ? "hidden" : "visible";
       li.querySelectorAll<HTMLElement>("[data-part]").forEach((part) => {
         const k = Number(part.dataset.part); // the number trails, the covers run ahead
         part.style.transform = `translate3d(${(d * w * (k < 0 ? -0.24 : 0.1 + 0.13 * k)).toFixed(1)}px, 0, 0)`;
@@ -66,11 +74,11 @@ function Years({ onBook, onGo }: { onBook: (slug: string) => void; onGo: (y: num
     onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * i) / LAST_YEAR);
   };
   return (
-    <section ref={wrap} id="years" data-ground="about" className="relative z-30" data-block aria-label={L("His books by year", "সাল ধরে ওঁর বই")}>
+    <section ref={wrap} id="years" data-ground="about" className="relative z-30" data-stops={still ? undefined : YEARS.length} data-block aria-label={L("His books by year", "সাল ধরে ওঁর বই")}>
       <div className={still ? "sec" : "stage years"}>
         <ol ref={track} className={still ? "years-still" : "years-track"}>
           {YEARS.map(({ year, books }, i) => (
-            <li key={year} data-empty={!books.length || undefined}>
+            <li key={year}>
               <p data-part="-1" className="years-number">{num(year)}</p>
               <div className="years-books">
                 {books.map((b, j) => (

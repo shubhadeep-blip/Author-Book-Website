@@ -26,9 +26,9 @@ function drawMark(ctx: Ctx, x: number, y: number, size: number, color: string, l
 const TITLE = `"Anek Bangla", system-ui, sans-serif`;
 const title = (px: number) => `800 condensed ${px}px ${TITLE}`;
 const TEXT = `"Noto Serif Bengali", Georgia, serif`;
-const TEXT_EN = `"Literata", Georgia, serif`;
+const TEXT_EN = `"Geist", system-ui, sans-serif`;
 const PLAIN = `"Anek Bangla", system-ui, sans-serif`;
-const FACES = [title(40), `400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `400 22px "Literata"`];
+const FACES = [title(40), `400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `400 22px "Geist"`];
 /** Resolves once the faces drawn onto the books are available (or after a short wait). */
 export function loadFonts(): Promise<unknown> {
   if (!document.fonts?.load) return Promise.resolve();

@@ -34,7 +34,7 @@ export function damp(o: Damped, target: number, time: number, dt: number) {
   return o.v;
 }
 
-export const RATE = { scroll: 25, rotation: 11 };
+export const RATE = { scroll: 60, rotation: 11 }; // the books are all but locked to the page: Lenis has already smoothed it, and a second lag would slide them off their paintings
 
 // ── home page rhythm ──
 export const LAST = FEATURED.length - 1;
@@ -129,18 +129,18 @@ function setWords({ words, whole, from, to, lines, img }: Parts, d: number, away
   words.forEach((el, i) => {
     const x = lerp(from[i][0], to[i][0], open) + Math.sign(to[i][0]) * aside * DECK.rect.width * 0.16, y = lerp(from[i][1], to[i][1], Math.min(1, open));
     const n = whole ? 0.5 : i, lag = still ? 0 : d * h * (d > 0 ? -0.16 + 0.13 * n : 0.12 - 0.14 * n);
-    el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${(y + lag).toFixed(2)}px, 0)`;
-    el.style.opacity = seen.toFixed(3);
-    el.style.visibility = seen < 0.004 ? "hidden" : "inherit";
+    put(el, "transform", `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${(y + lag).toFixed(2)}px, 0)`);
+    put(el, "opacity", seen.toFixed(3));
+    put(el, "visibility", seen < 0.004 ? "hidden" : "inherit");
   });
   lines.forEach((el, i) => {
     const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, since - 0.13 * i);
     // going, the first line leads: they never run into each other, and are gone before the book is over them
-    el.style.transform = still ? "" : `translate3d(0, ${(d > 0 ? 16 * (1 - o) - d * h : d * h * (0.07 + 0.09 * (lines.length - 1 - i))).toFixed(2)}px, 0)`;
-    el.style.opacity = o.toFixed(3);
-    el.style.visibility = o < 0.02 ? "hidden" : "inherit";
+    put(el, "transform", still ? "" : `translate3d(0, ${(d > 0 ? 16 * (1 - o) - d * h : d * h * (0.07 + 0.09 * (lines.length - 1 - i))).toFixed(2)}px, 0)`);
+    put(el, "opacity", o.toFixed(3));
+    put(el, "visibility", o < 0.02 ? "hidden" : "inherit");
   });
-  if (img) img.style.transform = still ? "" : `translate3d(0, ${(-d * 36).toFixed(3)}%, 0) scale(${(1.04 + 0.14 * far + 0.035 * side).toFixed(4)})`;
+  if (img) put(img, "transform", still ? "" : `translate3d(0, ${(-d * 36).toFixed(3)}%, 0) scale(${(1.04 + 0.14 * far + 0.035 * side).toFixed(4)})`);
 }
 
 export const DECK = {
@@ -265,6 +265,22 @@ export const sectionPx = () => pinHeight() * SECTION;
 export const heroRestY = (i: number) => Math.round(sectionPx() * i);
 export const shelfRestY = () => Math.round(sectionPx() * (LAST + HANDOVER + 0.04));
 
+// ── writing to the page ──
+// Every value below is written each frame. Keeping the last one means an idle frame costs nothing,
+// and a moving one only touches what actually moved.
+let written = new WeakMap<Element, Map<string, string>>();
+function put(el: HTMLElement | null | undefined, prop: string, value: string) {
+  if (!el) return;
+  let had = written.get(el);
+  if (!had) written.set(el, (had = new Map()));
+  if (had.get(prop) === value) return;
+  had.set(prop, value);
+  if (prop.startsWith("--")) el.style.setProperty(prop, value);
+  else el.style[prop as "opacity"] = value;
+}
+/** Forget what was written, so the next frame sets everything again. */
+const forget = () => { written = new WeakMap(); };
+
 /** Jump the smoothed scroll to the real one, e.g. after a change of view. */
 export function snapScroll() {
   M.y = window.scrollY;
@@ -359,24 +375,24 @@ export function tick() {
   passEdges(dt);
   const away = S.mode === "home" ? 0 : release;
   if (DECK.turns) {
-    DECK.turns.style.setProperty("--face", M.side.toFixed(4));
-    DECK.turns.style.setProperty("--gone", gone.toFixed(3));
+    put(DECK.turns, "--face", M.side.toFixed(4));
+    put(DECK.turns, "--gone", gone.toFixed(3));
   }
-  if (DECK.dial) DECK.dial.style.opacity = clamp01(1 - away / 40).toFixed(3);
+  if (DECK.dial) put(DECK.dial, "opacity", clamp01(1 - away / 40).toFixed(3));
   if (DECK.foot) {
     const a = (S.mode === "home" ? 1 - smoother(0, 0.2, M.shelf) : S.mode === "detail" ? here : 0) * clamp01(1 - release / 120) * (1 - pass.foot);
-    DECK.foot.style.opacity = a.toFixed(3);
-    DECK.foot.style.visibility = a > 0.02 ? "visible" : "hidden";
+    put(DECK.foot, "opacity", a.toFixed(3));
+    put(DECK.foot, "visibility", a > 0.02 ? "visible" : "hidden");
   }
   if (DECK.shelfUI) {
     const a = S.mode === "home" ? smoother(0.93, 0.995, M.shelf) * smoother(0.86, 1, M.navK) : 0; // once the books stand there again
-    DECK.shelfUI.style.opacity = a.toFixed(3);
-    DECK.shelfUI.style.visibility = a > 0.02 ? "visible" : "hidden";
-    DECK.shelfUI.style.translate = release ? `0 ${-release}px` : "none";
+    put(DECK.shelfUI, "opacity", a.toFixed(3));
+    put(DECK.shelfUI, "visibility", a > 0.02 ? "visible" : "hidden");
+    put(DECK.shelfUI, "translate", release ? `0 ${-release}px` : "none");
   }
 
   // place the painted panels
-  if (DECK.win) DECK.win.style.translate = release ? `0 ${-whole(release)}px` : "none";
+  if (DECK.win) put(DECK.win, "translate", release ? `0 ${-whole(release)}px` : "none");
   const tall = DECK.rect.height || pinHeight(); // it has no size of its own while a page without a poster is open
   for (const [slug, el] of DECK.panels) {
     let d = deckOffset(slug);
@@ -388,16 +404,16 @@ export function tick() {
     }
     if (d !== null && Math.abs(d) >= 1) d = null;
     panelNow.set(slug, d);
-    el.style.visibility = d === null ? "hidden" : "visible";
+    put(el, "visibility", d === null ? "hidden" : "visible");
     if (d !== null) {
-      el.style.transform = `translate3d(0, ${whole(d * tall)}px, 0)`;
-      if (slug === FEATURED[LAST]) el.style.setProperty("--off", (S.mode === "home" ? smoother(0, 0.06, -d) : 0).toFixed(3)); // the shelf's ground is its own
+      put(el, "transform", `translate3d(0, ${whole(d * tall)}px, 0)`);
+      if (slug === FEATURED[LAST]) put(el, "--off", (S.mode === "home" ? smoother(0, 0.06, -d) : 0).toFixed(3)); // the shelf's ground is its own
       const parts = DECK.titles.get(slug);
       if (parts) setWords(parts, d, S.mode === "detail" && slug !== swap.prev ? gone : 0, leaving, leaving ? left.side : slug === swap.prev ? swap.side : M.side);
     }
   }
   here = 1 - smoother(0.015, 0.2, Math.abs(panelNow.get(S.slug) ?? 0));
-  DECK.turns?.style.setProperty("--here", here.toFixed(3));
+  put(DECK.turns, "--here", here.toFixed(3));
   read(DECK.win, DECK.rect);
   read(DECK.spot, DECK.room);
   read(DECK.shelfUI, DECK.shelf);
@@ -425,9 +441,14 @@ function inkEdges() {
 }
 
 /** The section across the middle of the window lends the whole page its ink. */
+let grounds: HTMLElement[] = [], groundsAt = -1e9;
 function reportHome(release: number) {
   let ground = "", first = Infinity;
-  if (release > 0) document.querySelectorAll<HTMLElement>("[data-ground]").forEach((el) => {
+  if (M.now - groundsAt > 250) { // a page changes now and then; this runs every frame
+    grounds = [...document.querySelectorAll<HTMLElement>("[data-ground]")];
+    groundsAt = M.now;
+  }
+  if (release > 0) grounds.forEach((el) => {
     const r = el.getBoundingClientRect(), mid = window.innerHeight * 0.56;
     first = Math.min(first, r.top);
     if (r.top < mid && r.bottom > mid) ground = el.dataset.ground!;
@@ -458,4 +479,6 @@ function reportBook(release: number) {
 /** Report again on the next frame, e.g. after coming back to a page. */
 export function reportAgain() {
   homeKey = bookKey = "";
+  groundsAt = -1e9;
+  forget();
 }

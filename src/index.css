@@ -14,12 +14,13 @@
 /* One face sets every title, in both scripts: Anek Bangla at its heaviest and narrowest. All
    the rest stays light beside it: whatever is read has a book face, Literata or Noto Serif
    Bengali; controls and small notes have a plain one, Geist or a lighter Anek Bangla. */
-:root, [lang="en"] { --plain: "Geist", "Anek Bangla", system-ui, sans-serif; --text: "Literata", "Noto Serif Bengali", Georgia, serif; }
-:root:lang(bn), [lang="bn"] { --plain: "Anek Bangla", "Geist", system-ui, sans-serif; --text: "Noto Serif Bengali", Georgia, serif; }
+/* one family to a script, so weight and size do all the work */
+:root, [lang="en"] { --plain: "Geist", "Anek Bangla", system-ui, sans-serif; --text: var(--plain); --tight: -0.012em; --tighter: -0.035em; }
+:root:lang(bn), [lang="bn"] { --plain: "Anek Bangla", "Geist", system-ui, sans-serif; --text: var(--plain); --tight: 0em; --tighter: 0em; }
 @layer base { [lang] { font-family: var(--plain); } } /* a default: every class for a title wins over it */
 
 :root {
-  --title: "Anek Bangla", system-ui, sans-serif;
+  --title: var(--plain);
   --side: 40px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
@@ -33,6 +34,7 @@
 @media (max-width: 767px) { :root { --side: 20px; --head: 60px; } }
 @media (max-height: 700px) { :root { --words: 150px; } }
 @media (max-width: 767px) { :root { --words: 202px; } } /* its buttons take two rows */
+@media (max-width: 380px) { :root { --words: 220px; } } /* a long name takes a line more */
 /* a window too low for words under a book, as a phone held sideways: they stand to either side of it. `LOW` in the scripts */
 @media (max-height: 500px) and (min-width: 560px) { :root { --head: 56px; --dial: 52px; --words: 0px; } }
 
@@ -54,7 +56,7 @@ body {
   font-size: 16px;
   font-weight: 400;
   line-height: 1.55;
-  letter-spacing: -0.005em;
+  letter-spacing: var(--tight);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -77,46 +79,48 @@ html[data-hl] .deck { cursor: crosshair; touch-action: none; }
   font-family: var(--title);
   font-weight: 800;
   font-stretch: 75%;
-  letter-spacing: 0;
+  letter-spacing: var(--tighter);
   color: var(--accent);
 }
 .lettering { line-height: 0.94; white-space: nowrap; padding-bottom: 0.16em; }
 .lettering:lang(bn) { line-height: 1.08; }
-.display { font-size: clamp(54px, min(8vw, 15svh), 150px); line-height: 0.94; text-wrap: balance; }
+.display { font-size: clamp(50px, min(7.4vw, 14svh), 136px); line-height: 0.92; text-wrap: balance; }
 .display:lang(bn) { font-size: clamp(50px, min(7.6vw, 14svh), 140px); line-height: 1.14; }
 /* a headline that stands to one side of a book, or above it where there is no room beside */
-.side-title { font-size: clamp(46px, min(13.4vw, 9svh), 84px); line-height: 0.98; }
+.side-title { font-size: clamp(40px, min(12.4vw, 8.4svh), 76px); line-height: 1.02; text-wrap: balance; }
 .side-title:lang(bn) { line-height: 1.16; }
-.title-0 { font-size: clamp(40px, min(4.6vw, 8.4svh), 84px); line-height: 1; }
+.title-0 { font-size: clamp(37px, min(4.2vw, 7.8svh), 76px); line-height: 1.02; }
 .title-0:lang(bn) { line-height: 1.2; }
-.title-1 { font-size: clamp(34px, min(3.4vw, 5.6svh), 56px); line-height: 1.06; text-wrap: balance; }
+.title-1 { font-size: clamp(31px, min(3.1vw, 5.2svh), 50px); line-height: 1.1; text-wrap: balance; }
 .title-1:lang(bn) { line-height: 1.24; }
-.title-2 { font-size: 34px; line-height: 1.1; word-spacing: 0.04em; }
+.title-2 { font-size: 30px; line-height: 1.16; word-spacing: 0.02em; }
 .title-2:lang(bn) { line-height: 1.26; }
-.title-3 { font-size: 24px; line-height: 1.2; word-spacing: 0.05em; }
+.title-3 { font-size: 22px; line-height: 1.26; word-spacing: 0.02em; }
 .title-3:lang(bn) { line-height: 1.34; }
 .title-2, .title-3, .name { color: inherit; }
-.name { display: grid; align-items: center; min-height: 44px; font-size: 24px; line-height: 1; word-spacing: 0.04em; white-space: nowrap; }
-@media (min-width: 1024px) { .name { font-size: 30px; } }
+:lang(en) :is(.title-2, .title-3, .name) { font-weight: 700; }
+.name { display: grid; align-items: center; min-height: 44px; font-size: 22px; line-height: 1.04; word-spacing: 0.02em; white-space: nowrap; }
+@media (min-width: 1024px) { .name { font-size: 27px; } }
 .lead, .hook, .turns-hook, .passage { font-family: var(--text); text-wrap: balance; }
-.lead { font-size: clamp(20px, 1.36vw, 27px); font-weight: 350; line-height: 1.5; letter-spacing: -0.012em; }
-.lead:lang(bn) { line-height: 1.6; letter-spacing: 0; }
-.hook { font-size: clamp(18px, 1.12vw, 22px); font-weight: 380; line-height: 1.45; letter-spacing: -0.01em; }
-.hook:lang(bn) { line-height: 1.55; letter-spacing: 0; }
-.reading { font-family: var(--text); font-size: 18px; line-height: 1.7; letter-spacing: 0; }
-.reading:lang(bn) { line-height: 1.8; }
-.label { font-size: 14px; line-height: 1.5; letter-spacing: 0; color: var(--soft); }
-.label:lang(bn) { font-size: 16px; }
-.bar { font-size: 15px; line-height: 1.4; letter-spacing: -0.006em; }
-.bar:lang(bn) { font-size: 17px; letter-spacing: 0; }
+.lead { font-size: clamp(19px, 1.2vw, 23px); font-weight: 400; line-height: 1.58; letter-spacing: var(--tight); }
+.lead:lang(bn) { font-size: clamp(19px, 1.24vw, 24px); line-height: 1.68; }
+.hook { font-size: clamp(17px, 1.04vw, 20px); font-weight: 400; line-height: 1.52; letter-spacing: var(--tight); }
+.hook:lang(bn) { font-size: clamp(18px, 1.08vw, 21px); line-height: 1.62; }
+.reading { font-family: var(--text); font-size: clamp(17px, 0.98vw, 19px); font-weight: 400; line-height: 1.75; letter-spacing: var(--tight); }
+.reading:lang(bn) { font-size: clamp(18px, 1.02vw, 20px); line-height: 1.85; }
+.label { font-size: 14px; font-weight: 400; line-height: 1.5; letter-spacing: 0; color: var(--soft); }
+.label:lang(bn) { font-size: 15px; }
+.bar { font-size: 15px; line-height: 1.45; letter-spacing: var(--tight); }
+.bar:lang(bn) { font-size: 16px; }
 .muted { color: var(--soft); }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 @media (max-width: 767px) {
-  .lead, .lead:lang(bn) { font-size: 19px; }
-  .hook, .hook:lang(bn) { font-size: 17px; }
-  .title-2 { font-size: 30px; }
-  .name { font-size: 22px; }
+  .lead, .lead:lang(bn) { font-size: 18px; }
+  .hook, .hook:lang(bn) { font-size: 16px; }
+  .title-2 { font-size: 27px; }
+  .title-3 { font-size: 20px; }
+  .name { font-size: 21px; }
 }
 
 /* ── controls ──
@@ -137,9 +141,10 @@ summary::-webkit-details-marker { display: none; }
   padding: 0 26px;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font-weight: 450;
+  font-weight: 500;
   font-size: 16px;
-  letter-spacing: -0.008em;
+  letter-spacing: var(--tight);
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
   transition: background-color 250ms ease;
 }
@@ -149,7 +154,7 @@ summary::-webkit-details-marker { display: none; }
 .pill:lang(bn) { padding-top: 2px; font-size: 18px; letter-spacing: 0; }
 
 .price { line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
-.price[data-size="l"] { font-size: 22px; letter-spacing: -0.02em; }
+.price[data-size="l"] { font-size: 21px; letter-spacing: var(--tighter); }
 .price[data-size="l"]:lang(bn) { font-size: 25px; letter-spacing: 0; }
 
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; padding: 0 5px; border-radius: 999px; background: currentColor; font-size: 12px; font-weight: 500; line-height: 1; animation: count 420ms var(--ease-out); }
@@ -165,8 +170,8 @@ summary::-webkit-details-marker { display: none; }
 main:focus, dialog:focus { outline: none; }
 
 /* a line to write on */
-.field { width: 100%; min-height: 52px; padding: 0 2px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 18px; letter-spacing: -0.01em; outline: none; }
-.field:lang(bn) { font-size: 20px; letter-spacing: 0; }
+.field { width: 100%; min-height: 52px; padding: 0 2px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 18px; letter-spacing: var(--tight); outline: none; }
+.field:lang(bn) { font-size: 19px; }
 .field::placeholder { color: var(--soft); opacity: 1; }
 .field:hover { border-color: currentColor; }
 .field:focus { border-color: currentColor; box-shadow: 0 1px 0 currentColor; border-radius: 0; }
@@ -226,7 +231,7 @@ dialog.search { margin-top: 9svh; max-height: 82svh; overflow: clip; }
 dialog.search[open] { display: flex; flex-direction: column; } /* what is typed stays in sight; the titles move under it */
 .search-list { min-height: 92px; margin: 16px -10px 0; padding: 4px 10px 32px; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(#000 calc(100% - 40px), transparent calc(100% - 4px)); }
 .search .list-row { padding-inline: 2px; }
-.search .field { min-height: 60px; font-size: 24px; font-weight: 300; letter-spacing: -0.02em; }
+.search .field { min-height: 60px; font-size: 24px; font-weight: 300; letter-spacing: var(--tighter); }
 .search .field:lang(bn) { font-size: 25px; letter-spacing: 0; }
 @media (max-width: 767px) { .search .field, .search .field:lang(bn) { font-size: 20px; } }
 dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease both; }
@@ -276,20 +281,22 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .deck[data-mode="open"] .spot-now { top: var(--head); height: calc(100svh - var(--head) - 16px); }
 @media (max-width: 767px), (max-aspect-ratio: 105/100) { .deck { --top: calc(var(--head) + 16svh); } .spot > .flat-cover { translate: 0 5%; } }
 /* the cart’s own word, behind the pile */
-.deck-word { position: absolute; left: 50%; top: calc(var(--head) + (58svh - var(--head)) * 0.38); padding: 0; translate: -50% -50%; font-size: min(46vw, 46svh); line-height: 1 !important; transition: top 800ms var(--ease-move), font-size 800ms var(--ease-move); }
+.deck-word { position: absolute; left: 50%; top: calc(var(--head) + (58svh - var(--head)) * 0.38); padding: 0; translate: -50% -50%; font-size: min(34vw, 40svh); line-height: 1 !important; transition: top 800ms var(--ease-move), font-size 800ms var(--ease-move); }
 .deck-word[data-alone] { top: calc(var(--head) + (58svh - var(--head)) * 0.56); }
+.deck-word:lang(bn) { font-size: min(46vw, 46svh); } /* the condensed Bengali word runs narrower than the sans */
 
 /* a painting, printed in the book's one ink */
 .scene { position: absolute; inset: 0; overflow: hidden; will-change: transform; background: var(--bg); color: var(--ink); transition: --bg var(--dusk) ease, --ink var(--dusk) ease, --accent var(--dusk) ease, --melt 950ms ease; }
-.scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.1) brightness(1.75); transition: opacity 950ms ease; }
-.scene[data-pale] > img { opacity: 0.3; }
+/* the painting is already grey: blending it into the book's colour inside this one element lets the browser draw it once and simply move it */
+.scene > .art { position: absolute; inset: 0; background-color: var(--bg); background-size: cover; background-repeat: no-repeat; background-blend-mode: multiply; transition: opacity 950ms ease; }
+.scene[data-pale] > .art { opacity: 0.3; }
 /* on a book's own page, and above the shelf, the painting has no lower edge: it melts into the ground that follows */
 .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 46svh; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 62%, transparent) 55%, var(--bg) 96%); opacity: max(var(--melt), var(--off, 0)); pointer-events: none; }
 .deck[data-mode="detail"] .scene { --melt: 1; }
 .scene[data-follow] { transition: none; } /* the page beneath it is already changing */
 /* while the book is read, the painting falls back */
-.deck[data-mode="open"] .scene > img { opacity: 0.34; }
-.deck[data-mode="open"] .scene[data-pale] > img { opacity: 0.12; }
+.deck[data-mode="open"] .scene > .art { opacity: 0.34; }
+.deck[data-mode="open"] .scene[data-pale] > .art { opacity: 0.12; }
 
 /* the title stands behind the book; what it is about, and the way in, below */
 .poster { position: absolute; right: 0; top: 0; width: 100vw; height: 100svh; pointer-events: none; animation: fade 500ms ease both; }
@@ -325,11 +332,11 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .stepper > button { width: 44px; height: 44px; border-radius: 50%; font-size: 21px; font-weight: 300; line-height: 1; transition: opacity 200ms ease; }
 .stepper > button:hover { opacity: 0.6; }
 .stepper > button:focus-visible { outline-offset: -4px; }
-.turns-hook { font-size: clamp(27px, min(2.35vw, 4.7svh), 46px); font-weight: 300; line-height: 1.28; letter-spacing: -0.022em; }
-.turns-hook:lang(bn) { line-height: 1.5; letter-spacing: 0; }
+.turns-hook { font-size: clamp(25px, min(2.2vw, 4.4svh), 42px); font-weight: 300; line-height: 1.24; letter-spacing: var(--tighter); }
+.turns-hook:lang(bn) { line-height: 1.46; }
 .turns-story { display: grid; justify-items: center; gap: 36px; padding: clamp(96px, 17svh, 170px) var(--side) 0; }
 .turns-story > .turns-hook { max-width: 17em; text-align: center; }
-.turns-text { max-width: 34em; }
+.turns-text { max-width: 31em; }
 .turns-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 760px; margin-inline: auto; padding: clamp(72px, 12svh, 120px) var(--side) 0; text-align: center; }
 
 /* where there is room beside it, the book stays in the middle and turns: its words come up to it from both sides */
@@ -457,7 +464,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .shelf-list > * { max-width: 1120px; margin-inline: auto; }
 .list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 24px; width: 100%; min-height: 60px; padding: 6px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); text-align: left; transition: padding 400ms var(--ease-out); }
 .list-row:last-child { border-bottom: 0; }
-.list-row > span { font-family: var(--text); font-weight: 380; }
+.list-row > span { font-family: var(--text); font-weight: 400; }
 .list-row .title-3 { font-size: 27px; }
 .shelf-list:hover .list-row:not(:hover) { color: var(--soft); }
 .list-row:hover { padding-inline: 18px 4px; }
@@ -478,8 +485,8 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .lines[data-seen] .line > span { translate: none; }
 
 /* a passage lights up as it is read */
-.passage { font-size: clamp(25px, min(2.9vw, 5.2svh), 50px); font-weight: 300; line-height: 1.38; letter-spacing: -0.02em; text-wrap: pretty; }
-.passage:lang(bn) { font-size: clamp(26px, min(2.9vw, 5.2svh), 48px); line-height: 1.55; letter-spacing: 0; }
+.passage { font-size: clamp(24px, min(2.7vw, 4.9svh), 44px); font-weight: 300; line-height: 1.34; letter-spacing: var(--tighter); text-wrap: pretty; }
+.passage:lang(bn) { font-size: clamp(25px, min(2.8vw, 5svh), 46px); line-height: 1.5; }
 .passage > span { opacity: clamp(0.26, calc((var(--p, 1) * (var(--n) + 9) - var(--i)) / 9), 1); }
 
 /* figures that turn */
@@ -506,6 +513,8 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
   .side-title { font-size: clamp(34px, min(4.9vw, 12.5svh), 124px); }
   .around { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6svh clamp(44px, 6.5vw, 140px); }
+  .side-title { font-size: clamp(34px, min(4.5vw, 7.6svh), 64px); }
+  .side-title:lang(bn) { font-size: clamp(36px, min(5.4vw, 8.4svh), 72px); } /* the condensed one needs less room */
   .around > :first-child { justify-self: end; text-align: right; }
   .around > :nth-child(3) { justify-self: start; text-align: left; }
   .around > .around-foot { grid-column: 1 / -1; }
@@ -547,7 +556,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .cover-blank { background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: none; }
 .cover-blank::after { display: none; }
 .listen-facts, .listen-known { display: grid; justify-items: center; gap: 30px; }
-.figure { font-size: clamp(56px, min(6vw, 11svh), 104px); line-height: 1.05; }
+.figure { font-size: clamp(54px, min(5.7vw, 10.4svh), 98px); line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
 @media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
   .listen-list { justify-items: end; }
   .listen-facts, .listen-known { justify-items: start; }
@@ -641,21 +650,23 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* his years, passing sideways */
 .years { --year: clamp(300px, min(50vw, 92svh), 900px); }
 .years-track { position: absolute; inset: 0 auto 0 calc(50% - var(--year) / 2); display: flex; will-change: transform; }
-.years-track > li { position: relative; flex: none; width: var(--year); }
-.years-number { position: absolute; inset: auto 0 9svh; text-align: center; font-size: min(calc(var(--year) * 0.46), 40svh); line-height: 1; }
-.years-number:lang(bn) { font-size: min(calc(var(--year) * 0.375), 36svh); } /* its figures are wider */
-.years-books { position: absolute; inset: 0 0 24svh; display: flex; align-items: center; justify-content: center; gap: 26px; }
+.years-track > li { position: relative; flex: none; display: grid; align-content: center; justify-items: center; gap: clamp(20px, 5svh, 64px); width: var(--year); height: 100%; }
+/* The numbers trail the covers, which brings each within 0.76 of a slot of the next. A year is about
+   2.45 times its own size wide in Geist, so it is set to stand clear even then. */
+.years-number { text-align: center; font-size: min(calc(var(--year) * 0.3), 30svh); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.years-number:lang(bn) { font-size: min(calc(var(--year) * 0.375), 36svh); }
+.years-books { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .years-books > button { width: clamp(104px, min(12.5vw, 25svh), 230px); will-change: transform; }
 .years-books .cover { transition: translate 500ms var(--ease-out); }
-.years-books > button[data-low] .cover { translate: 0 6svh; }
+.years-books > button[data-low] .cover { translate: 0 4svh; }
 .years-books > button:hover .cover { translate: 0 -8px; }
-.years-books > button[data-low]:hover .cover { translate: 0 calc(6svh - 8px); }
+.years-books > button[data-low]:hover .cover { translate: 0 calc(4svh - 8px); }
 .years-still { display: grid; gap: 64px; }
 .years-still .years-number { position: static; font-size: 72px; }
 .years-still .years-books { position: static; flex-wrap: wrap; margin-top: 16px; }
 .years-still .years-books > button { width: 132px; }
 .years-still .cover { translate: none !important; }
-.years-still > li[data-empty] { display: none; }
+
 @media (max-width: 767px) { .years { --year: 84vw; } .years-books { gap: 14px; } .years-books > button { width: min(25vw, 19svh); } }
 
 /* the last page */
