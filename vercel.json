@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }, { "key": "Referrer-Policy", "value": "no-referrer" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=31536000, immutable" }] }
+  ]
+}

@@ -4,7 +4,7 @@ import { DECK, SIDES_AT } from "../motion";
 import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
 import { Arrow } from "../components/Icons";
-import { Cover, Kind, Price } from "../components/Paper";
+import { Kind, LitCover, Price } from "../components/Paper";
 import { Lines, useScrub } from "../components/Reveal";
 import Modal from "../components/Modal";
 import DedicationForm, { written, type Dedication } from "../components/DedicationForm";
@@ -245,7 +245,7 @@ function Next({ book, onBook }: { book: Book; onBook: (slug: string) => void }) 
         <Lines className="side-title" lines={lang === "bn" ? ["এরপর", "পড়ুন"] : ["Read", "next"]} />
         {nextBooks(book).map(({ book: b, why }) => (
           <button key={b.slug} className="next-book" onClick={() => onBook(b.slug)}>
-            <Cover book={b} />
+            <LitCover book={b} />
             <span className="title-2">{pick(b.title)}</span>
             <span className="label">{pick(why)}</span>
           </button>

@@ -15,5 +15,5 @@ OUT = "src/assets/scenes/ink"
 os.makedirs(OUT, exist_ok=True)
 for f in sorted(glob.glob("src/assets/scenes/*.webp")):
     p = os.path.join(OUT, os.path.basename(f))
-    Image.open(f).convert("L").point(LUT).convert("RGB").save(p, "WEBP", quality=84, method=6)
+    Image.open(f).convert("L").point(LUT).convert("RGB").save(p, "WEBP", quality=74, method=6)
     print(f"{os.path.basename(f):26s} {os.path.getsize(f) // 1024:4d} kB -> {os.path.getsize(p) // 1024:4d} kB")

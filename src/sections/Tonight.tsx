@@ -1,9 +1,9 @@
-import { useRef } from "react";
+import { useRef, type Ref } from "react";
 import { isOnAir, useClock } from "../clock";
 import sky from "../assets/night/sky.webp";
 import star from "../assets/night/star.webp";
 import trees from "../assets/night/trees.webp";
-import { smoother } from "../motion";
+import { put, smoother } from "../motion";
 import { useLang } from "../i18n";
 import { Countdown, EmailForm } from "../components/Chrome";
 import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
@@ -16,7 +16,7 @@ export const Night = () => (
     <img className="night-trees" src={trees} width={1600} height={457} alt="" loading="lazy" draggable={false} />
   </div>
 );
-export const Star = () => <img className="night-star" src={star} width={356} height={287} alt="" loading="lazy" draggable={false} />;
+export const Star = ({ at }: { at?: Ref<HTMLImageElement> }) => <img ref={at} className="night-star" src={star} width={356} height={287} alt="" loading="lazy" draggable={false} />;
 /** The hours, as every place that names them says it. */
 export const headline = (air: boolean, lang: string) =>
   air ? [lang === "bn" ? "দশটা বেজে গেছে।" : "It’s past ten."] : lang === "bn" ? ["গল্প খুলবে", "রাত দশটায়।"] : ["The story opens", "at ten."];
@@ -25,19 +25,23 @@ export const headline = (air: boolean, lang: string) =>
 export default function TonightTeaser() {
   const { lang, L } = useLang();
   const air = useClock(isOnAir), still = useStill();
-  const wrap = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), star = useRef<HTMLImageElement>(null);
   useScrub(wrap, PINNED_SCENE, (p) => {
     const el = stage.current!, open = still ? 1 : smoother(-0.12, 0.66, p), said = still ? 1 : smoother(0.44, 0.76, p);
     el.style.setProperty("--open", open.toFixed(4));
     el.style.setProperty("--said", said.toFixed(4));
     el.toggleAttribute("data-said", said > 0.02);
+    // the star rises out of the trees and crosses to its place, steeply at first and then hardly at all
+    const up = still ? 1 : smoother(0.06, 0.74, p), short = 1 - up;
+    put(star.current, "transform", short ? `translate3d(${(-short * 34).toFixed(2)}vw, ${(short * short * 52).toFixed(2)}svh, 0) rotate(${(-short * 200).toFixed(1)}deg) scale(${(0.5 + 0.5 * up).toFixed(3)})` : "none");
+    put(star.current, "opacity", (still ? 1 : smoother(0.08, 0.24, p)).toFixed(3));
   });
   return (
     <section ref={wrap} id="tonight" data-ground="tonight" data-rest={still ? undefined : 0.86} className="relative z-30" style={{ height: still ? undefined : "240svh" }} data-block>
       <div ref={stage} className="stage tonight">
         <Night />
         <div className="tonight-title">
-          <Star />
+          <Star at={star} />
           <Lines lines={headline(air, lang)} />
         </div>
         <div className="tonight-words">

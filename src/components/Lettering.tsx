@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 const SPACE = 0.11;
 const FIT = { bn: { line: 1.08, tail: 0.16 }, en: { line: 0.94, tail: 0.16 } };
 /** The one title face, for both scripts, as a canvas asks for it. */
-export const titleFace = (px: number) => `800 condensed ${px}px "Anek Bangla"`;
+export const titleFace = (px: number) => `500 condensed ${px}px "Anek Bangla"`;
 
 /** Widths of the words at 1px, measured in the real typeface. */
 const known = new Map<string, number>();

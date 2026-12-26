@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
 import { lit } from "./ink";
+import { groundsNow, measureAgain, scrubAll } from "./scrub";
 import { S, clamp01, lerp, type BookPageView, type HomeView } from "./stageState";
 
 // ── easing ──
@@ -34,7 +35,7 @@ export function damp(o: Damped, target: number, time: number, dt: number) {
   return o.v;
 }
 
-export const RATE = { scroll: 60, rotation: 11 }; // the books are all but locked to the page: Lenis has already smoothed it, and a second lag would slide them off their paintings
+export const RATE = { scroll: 140, rotation: 11 }; // the books are all but locked to the page: Lenis has already smoothed it, and a second lag would slide them off their paintings
 
 // ── home page rhythm ──
 export const LAST = FEATURED.length - 1;
@@ -115,7 +116,7 @@ let since = 0;
 /**
  * The words of a poster `d` panels from rest, `away` of it scrolled off with the page. The title
  * moves as one piece, always in the middle. The caption comes last, a line at a time and in its
- * own place, so that nothing crosses the dial. When the book turns to its `side`, or opens, its
+ * own place. When the book turns to its `side`, or opens, its
  * title fades; when another page takes the poster's place (`leaving`), its words are gone before
  * they reach the header. The painting travels more slowly than its poster, so it looks as if it
  * lay behind a window.
@@ -149,8 +150,9 @@ export const DECK = {
   shelfBar: null as HTMLElement | null,
   turns: null as HTMLElement | null, // the length of a book's own page over which it turns
   head: null as HTMLElement | null, // the row of the header
-  dial: null as HTMLElement | null,
-  foot: null as HTMLElement | null, // what stands to either side of the dial
+  foot: null as HTMLElement | null, // what stands in the two lower corners
+  steps: null as HTMLElement | null, // the way to the book before and the one after
+  stage: null as HTMLElement | null, // the canvas the books are drawn on
   lamp: null as HTMLElement | null, // the light that follows the pointer by night
   titles: new Map<string, Parts>(),
   panels: new Map<string, HTMLElement>(),
@@ -178,6 +180,7 @@ export const M = {
   shelf: 0, // 0 last featured book at rest … 1 shelf in place
   side: 0, // on a book's own page: 0 its front, 1 its back, 2 its spine
   open: 0, // 0 closed … 1 it is being read
+  speed: 0, // how fast the page is going, in screens a second, eased
   navK: 1, // progress of the current change of view
 };
 
@@ -268,7 +271,7 @@ export const shelfRestY = () => Math.round(sectionPx() * (LAST + HANDOVER + 0.04
 // Every value below is written each frame. Keeping the last one means an idle frame costs nothing,
 // and a moving one only touches what actually moved.
 let written = new WeakMap<Element, Map<string, string>>();
-function put(el: HTMLElement | null | undefined, prop: string, value: string) {
+export function put(el: HTMLElement | null | undefined, prop: string, value: string) {
   if (!el) return;
   let had = written.get(el);
   if (!had) written.set(el, (had = new Map()));
@@ -293,9 +296,14 @@ let here = 1;
 const panelSnap = new Map<string, number | null>(); // offsets when the view changed
 const panelNow = new Map<string, number | null>();
 
-/** Advance everything by one frame. Called before the 3D stage renders. */
-export function tick() {
-  const now = performance.now();
+/** Parts of the page whose covers tip with its speed. */
+export const leaning = new Set<HTMLElement>();
+const speed: Damped = { v: 0, vel: 0 };
+
+/** Advance everything by one frame. Called before the 3D stage renders, with the browser's own time
+    for that frame: a clock read here would run a little early or late each time, and the page with it. */
+export function tick(at?: number) {
+  const now = at || performance.now();
   S.glide?.(now); // the page itself first, so everything below reads the same scroll
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
@@ -329,8 +337,13 @@ export function tick() {
 
   const target = window.scrollY;
   // taken there at once, by a link or a key, or already past the books: nothing between is played out over the new place
-  if (Math.abs(target - seen) > pinHeight() * 1.5) jump = true;
+  const moved = target - seen;
+  if (Math.abs(moved) > pinHeight() * 1.5) jump = true;
   seen = target;
+  M.speed = damp(speed, jump || S.reduced ? 0 : Math.max(-4, Math.min(4, moved / dt / (window.innerHeight || 1))), 0.22, dt);
+  if (Math.abs(M.speed) < 0.004) M.speed = 0;
+  scrubAll(target);
+  for (const el of leaning) put(el, "--lean", (M.speed / 4).toFixed(3));
   if (jump || (S.mode === "home" && target - sectionPx() * PINNED > pinHeight() * 0.98)) M.y = target;
   M.y += (target - M.y) * (S.reduced ? 1 : follow(RATE.scroll, dt));
   if (Math.abs(target - M.y) < 0.1) M.y = target;
@@ -371,13 +384,15 @@ export function tick() {
   }
 
   gone = release / (DECK.rect.height || 1);
+  // scrolled out of sight, or on a page that has none: neither the posters nor the books are drawn
+  S.idle = S.mode === "page" ? M.navK >= 1 : S.mode !== "open" && M.navK >= 1 && gone > 0.997;
+  put(DECK.win, "contentVisibility", S.idle ? "hidden" : "visible");
+  put(DECK.stage, "visibility", S.idle ? "hidden" : "visible");
   passEdges(dt);
-  const away = S.mode === "home" ? 0 : release;
   if (DECK.turns) {
     put(DECK.turns, "--face", M.side.toFixed(4));
     put(DECK.turns, "--gone", gone.toFixed(3));
   }
-  if (DECK.dial) put(DECK.dial, "opacity", clamp01(1 - away / 40).toFixed(3));
   if (DECK.foot) {
     const a = (S.mode === "home" ? 1 - smoother(0, 0.2, M.shelf) : S.mode === "detail" ? here : 0) * clamp01(1 - release / 120) * (1 - pass.foot);
     put(DECK.foot, "opacity", a.toFixed(3));
@@ -388,6 +403,13 @@ export function tick() {
     put(DECK.shelfUI, "opacity", a.toFixed(3));
     put(DECK.shelfUI, "visibility", a > 0.02 ? "visible" : "hidden");
     put(DECK.shelfUI, "translate", release ? `0 ${-release}px` : "none");
+  }
+
+  if (DECK.steps) {
+    const a = S.mode === "home" ? (S.flatShelf ? 0 : smoother(0.93, 0.995, M.shelf)) * smoother(0.86, 1, M.navK) : S.mode === "detail" ? here * (1 - smoother(0.02, 0.2, M.side)) : 0;
+    const seen = a * clamp01(1 - release / 120);
+    put(DECK.steps, "opacity", seen.toFixed(3));
+    put(DECK.steps, "visibility", seen > 0.02 ? "visible" : "hidden");
   }
 
   // place the painted panels
@@ -413,45 +435,36 @@ export function tick() {
   }
   here = 1 - smoother(0.015, 0.2, Math.abs(panelNow.get(S.slug) ?? 0));
   put(DECK.turns, "--here", here.toFixed(3));
-  read(DECK.win, DECK.rect);
-  read(DECK.spot, DECK.room);
-  read(DECK.shelfUI, DECK.shelf);
-  if (DECK.shelfBar) DECK.shelf.under = DECK.shelfBar.offsetHeight;
+  if (!S.idle) {
+    read(DECK.win, DECK.rect);
+    read(DECK.spot, DECK.room);
+    read(DECK.shelfUI, DECK.shelf);
+    if (DECK.shelfBar) DECK.shelf.under = DECK.shelfBar.offsetHeight;
+  }
   inkEdges();
 }
 
-const HEAD = 72, FOOT = 72; // the header and the dial, as in the stylesheet
+const HEAD = 72, FOOT = 128; // the header, and the row in the lower corners, as in the stylesheet
 
-/** The header and the dial lie across the posters: each takes the ink of the one it is on, exactly as the edge passes. */
-const edges = { head: "", dial: "" };
+/** Both lie across the posters: each takes the ink of the one it is on, exactly as the edge passes. */
 function inkEdges() {
   const on = (at: number) => {
     const i = Math.floor(M.pos + at);
-    return S.mode === "home" && i <= LAST && M.pos <= LAST ? lit(bookBySlug(FEATURED[i]), S.night) : null;
+    return S.mode === "home" && i <= LAST && M.pos <= LAST ? lit(bookBySlug(FEATURED[i]), S.night).ink : "var(--ink)";
   };
-  const h = DECK.rect.height || 1, root = document.documentElement.style;
-  const head = on(HEAD / 2 / h), dial = on(1 - FOOT / 2 / h), key = dial ? dial.ink + dial.pop : "";
-  if (edges.head !== (head?.ink ?? "")) root.setProperty("--head-ink", (edges.head = head?.ink ?? "") || "var(--ink)");
-  if (edges.dial !== key) {
-    edges.dial = key;
-    root.setProperty("--dial-ink", dial?.ink ?? "var(--ink)");
-    root.setProperty("--dial-pop", dial?.pop ?? "var(--accent)");
-  }
+  const h = DECK.rect.height || 1;
+  put(DECK.head?.parentElement, "--on", on(HEAD / 2 / h));
+  put(DECK.foot, "--on", on(1 - FOOT / 2 / h));
 }
 
 /** The section across the middle of the window lends the whole page its ink. */
-let grounds: HTMLElement[] = [], groundsAt = -1e9;
 function reportHome(release: number) {
   let ground = "", first = Infinity;
-  if (M.now - groundsAt > 250) { // a page changes now and then; this runs every frame
-    grounds = [...document.querySelectorAll<HTMLElement>("[data-ground]")];
-    groundsAt = M.now;
+  if (release > 0) for (const g of groundsNow()) {
+    const top = g.top - seen, mid = window.innerHeight * 0.56;
+    first = Math.min(first, top);
+    if (top < mid && g.bottom - seen > mid) ground = g.el.dataset.ground!;
   }
-  if (release > 0) grounds.forEach((el) => {
-    const r = el.getBoundingClientRect(), mid = window.innerHeight * 0.56;
-    first = Math.min(first, r.top);
-    if (r.top < mid && r.bottom > mid) ground = el.dataset.ground!;
-  });
   const v: HomeView = {
     zone: first < HEAD / 2 ? "below" : M.shelf > 0.5 ? "shelf" : "hero",
     hero: Math.min(LAST, Math.max(0, Math.round(M.pos))),
@@ -478,6 +491,6 @@ function reportBook(release: number) {
 /** Report again on the next frame, e.g. after coming back to a page. */
 export function reportAgain() {
   homeKey = bookKey = "";
-  groundsAt = -1e9;
+  measureAgain();
   forget();
 }

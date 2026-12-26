@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { BOOKS, STORIES, bookBySlug, canSell, spellings, type Story } from "../site.config";
 import { matches, useLang } from "../i18n";
 import { EASE_OUT } from "../providers";
-import { Buy, Cover } from "../components/Paper";
+import { Buy, LitCover } from "../components/Paper";
 import { EmailForm } from "../components/Chrome";
-import { Lines, Roll } from "../components/Reveal";
+import { Lines, Roll, usePart } from "../components/Reveal";
 
 /** "2.2M plays" and "22 লক্ষ বার শোনা": the figure, and what it counts. */
 const figure = (plays: string) => /^(\S+(?: লক্ষ)?) (.*)$/.exec(plays)?.slice(1) ?? [plays, ""];
@@ -14,6 +14,8 @@ const figure = (plays: string) => /^(\S+(?: লক্ষ)?) (.*)$/.exec(plays)?.
     them, and the book between the two. The page takes the ink of whichever book has been found. */
 export default function Listen({ onBook }: { onBook: (slug: string) => void }) {
   const { lang, L, pick, num } = useLang();
+  const wrap = useRef<HTMLElement>(null), spread = useRef<HTMLDivElement>(null);
+  usePart(wrap, spread);
   const [q, setQ] = useState("");
   const [chosen, setChosen] = useState("kuashar-phool");
   const names = (s: Story) => [s.title.bn, s.title.en, ...s.alsoSpelled];
@@ -32,9 +34,9 @@ export default function Listen({ onBook }: { onBook: (slug: string) => void }) {
   const [n, what] = story ? figure(pick(story.plays)) : ["", ""];
 
   return (
-    <section id="listen" data-ground={book ? `book:${book.slug}` : "footer"} className="sec" data-block>
+    <section ref={wrap} id="listen" data-ground={book ? `book:${book.slug}` : "footer"} className="sec one" data-block>
       <h2 className="sr-only">{L("Heard it? Now read it.", "শুনেছেন? এবার পড়ুন।")}</h2>
-      <div className="around listen">
+      <div ref={spread} className="around listen">
         <div className="listen-list">
           <Lines as="p" mute className="side-title" lines={[L("Heard it?", "শুনেছেন?")]} />
           <p className="lead">{L("Many people know his stories by ear. Find the one you remember.", "ওঁর গল্প অনেকেই কানে শুনে চেনেন। যেটা মনে আছে, খুঁজে নিন।")}</p>
@@ -56,7 +58,7 @@ export default function Listen({ onBook }: { onBook: (slug: string) => void }) {
               variants={{ from: (d: number) => ({ y: 120 * d, opacity: 0, rotateZ: 3 * d }), to: (d: number) => ({ y: -120 * d, opacity: 0, rotateZ: -3 * d }) }}
               initial="from" animate={{ y: 0, opacity: 1, rotateZ: 0 }} exit="to" transition={{ duration: 0.75, ease: EASE_OUT }}
             >
-              {book ? <button className="block w-full" onClick={() => onBook(book.slug)} aria-label={pick(book.title)}><Cover book={book} /></button> : <span className="cover cover-blank" />}
+              {book ? <button className="block w-full" onClick={() => onBook(book.slug)} aria-label={pick(book.title)}><LitCover book={book} /></button> : <span className="cover cover-blank" />}
             </motion.div>
           </AnimatePresence>
         </div>

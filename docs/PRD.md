@@ -10,7 +10,7 @@ Version 1, 25 December 2026. Written for whoever designs and builds the site.
 
 **What it is.** A shop and home for one Bengali writer of horror, thriller, dark fantasy, romance and personal essays, who already has a very large listening audience.
 
-**The idea.** *A bookshop that behaves like late-night radio.* Many of his readers met him through audio: his own show, Midnight Horror Station, and adaptations on Sunday Suspense and Goppo Mir-er Thek. So you find books by tuning a dial, each genre has its own light and sound, and at 10 at night the whole site goes on air.
+**The idea.** *A bookshop that behaves like late-night radio.* Many of his readers met him through audio: his own show, Midnight Horror Station, and adaptations on Sunday Suspense and Goppo Mir-er Thek. So each genre has its own light and sound, and at 10 at night the whole site goes on air.
 
 **Three jobs, in order**
 
@@ -22,7 +22,7 @@ Version 1, 25 December 2026. Written for whoever designs and builds the site.
 
 | Stripe Press | This site |
 |---|---|
-| Endless ticker of titles | A radio dial you tune |
+| Endless ticker of titles | Nothing at the foot of the window: scroll, swipe, the arrow keys, or the two arrows at its edges |
 | Same look all day | Changes at 10 PM |
 | One long shelf | A shelf divided into six rooms, each with its own light |
 | Bracketed mono labels, `+ Button +` | Plain words in one typeface that covers English and Bengali |
@@ -99,7 +99,7 @@ Must have, in build order:
 
 1. His name, titles, covers and synopses in place of the Ila Devrai content
 2. Correct Bengali on covers, spines and pages (section 11)
-3. The radio dial
+3. The rooms
 4. The shelf with 17 books in six rooms
 5. Five complete book pages: *Kuashar Phool, Ghumghat, Bhasanbari, Hawar Raat, Sayaknama*
 6. The 10 PM change, with a switch so you can trigger it in the meeting
@@ -164,22 +164,20 @@ A forum, reader reviews, a mobile app, delivery outside India, print on demand, 
 
 Each feature says when it is needed: **P0** demo, **P1** shop, **P2** digital.
 
-### 7.1 The dial (P0): replaces the title ticker
+### 7.1 From book to book (P0)
 
-A radio tuning scale at the foot of the window: fine marks, one per book, with a gap between the six rooms and a taller mark for the book on show. It carries no names, so it stays quiet.
+There was a radio dial here. It was taken out: a rail across the foot of every poster made the middle feel tight.
 
-- Drag, swipe, use arrow keys, or click a mark to tune. Marks near the cursor rise, and a small card names the book under it.
-- Arrows at each end go to the book before and after.
-- As you scroll through the featured books, the dial tunes itself.
-- 72px tall, 52px in low windows. On phones it is as wide as the screen.
-- For screen readers it is a slider that announces the book title, not a number.
+- On the home page, scrolling moves from poster to poster, and always comes to rest on a whole one.
+- On the shelf: click a book, drag or swipe the row, use the arrow keys, or the arrow at either edge of the window.
+- On a book's own page: the arrow keys, or the same two arrows.
+- The lower corners carry tonight's line and the way to all the books, level with the button in the middle.
 
 ### 7.2 Ten o'clock (P0): the signature
 
 | | By day | 10 PM to 5 AM, India time |
 |---|---|---|
 | Light | Pale fog | Near black, one warm lamp |
-| Dial | Red needle | Lit from behind in amber |
 | Featured books | Ghumghat, Sayaknama, Taldighite Bhasiye Debo, Bhalobesechhilo Jara | Noyti Raktakto Rabibar, Hawar Raat, Midnight Horror, Kuashar Phool |
 | Opening line | "Tonight's story opens at ten." with a countdown | "It's past ten. Tonight's story is open until five." |
 | Tonight's story | Closed, or have it emailed | Open to everyone |
@@ -484,25 +482,25 @@ Scene: a desk by a window in plain daylight, phone face down. Content note: to b
 | Mixed | `#D8B45A` | `#231A08` | 8.7 |
 | Essays | `#E4E2D8` | `#23324A` | 9.9 |
 
-One accent, used only on the dial, play buttons and the 10 PM moment: red `#B3301F` by day, amber `#F2A93B` by night.
+One accent, used only on play buttons and the 10 PM moment: red `#B3301F` by day, amber `#F2A93B` by night.
 
 When a real cover arrives, take that book's background from the cover's main colour. Text contrast must stay at 7 or above.
 
 ### Type
 
-**One family to a script.** Geist sets every English word; Anek Bangla every Bengali one. Weight and
-size do all the work, so nothing on the site is set in a face that appears nowhere else. Both are
+**One family to a script.** Geist sets every English word; Anek Bangla every Bengali one. Size
+does the work: nothing is bolder than medium, and nothing on the site is set in a face that appears nowhere else. Both are
 free on Google Fonts. Noto Serif Bengali is loaded for one thing only: the pages printed into the
 3D books, which are a picture of a printed book.
 
 | Use | English | Bengali | Weight |
 |---|---|---|---|
-| Titles, names, large numbers | Geist | Anek Bangla, width 75% | 800; 700 for the smaller ones in English |
+| Titles, names, large numbers | Geist | Anek Bangla, width 75% | 500 |
 | Whatever is read: leads, hooks, synopses, facts | Geist | Anek Bangla | 400 |
 | Long light lines: the passage, a book's hook | Geist | Anek Bangla | 300 |
 | Buttons, menu, labels, small notes | Geist | Anek Bangla | 500 for buttons, 400 elsewhere; never under 12px |
 
-Tracking is −0.012em on English text and −0.035em on English titles and large numbers; Bengali is
+Tracking is −0.012em on English text and −0.032em on English titles and large numbers; Bengali is
 never tightened. Figures are tabular, so they do not shift as they roll.
 
 A sans runs wider than the condensed Bengali, so anything sized for the Bengali had to be measured
@@ -519,7 +517,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned. Only short lines are centred.
 - The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a wider margin of its own, 7.5% of the window, so it never reaches the edges.
-- Space is the main material. Sections stand 26svh apart, a poster's caption sits about 80px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
+- Space is the main material. Each spread below the shelf is one whole window with its words in the very middle, a poster's caption sits about 80px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
 - One filled button to a screen. Every other way on is a quiet underlined link beside it.
 - Each screen carries as few separate pieces as it can: one name to a row in the list of stories, one line at the foot of a poster, no label that the shape of the thing already gives.
 - Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
@@ -556,10 +554,12 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
   each book's colour inside one element, so the browser never runs a full-screen filter or blend
   while the page moves. Every style is written only when it changes, so a still frame costs nothing.
 - Scrolling has weight, and posters and rooms always come to rest whole. A single small nudge of the wheel doesn't move you on.
+- Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises out of the trees and crosses the sky. The years turn like the counter of an old radio.
+- A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
 - When the page changes, the book travels first and the words follow. Two captions are never on screen together.
 - Only digits roll. Bengali words move whole.
-- With reduced motion turned on, there is no tumble and no weight to the scrolling: books fade between positions, scenes are laid out open and the dial moves without sliding.
+- With reduced motion turned on, there is no tumble and no weight to the scrolling: books fade between positions, and scenes are laid out open.
 
 ---
 
@@ -646,7 +646,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 | `src/site.config.ts` | Replace all nine books and the author. Remove `TRILOGY`, `COUNTRIES`, `paperbackPrice` and `ebookPrice` |
 | `src/site.config.ts`, `thickness()` | Page range is fixed at 128 to 436. Change it to 176 to 526, or *Sera 45* comes out too thick |
 | `src/App.tsx` | `#` addresses become real ones. Separate day and night featured lists. Rename the `id-` storage keys |
-| `src/components/Chrome.tsx` | Ticker becomes the dial. Remove the country list and speech voice. New "Where to start" answers |
+| `src/components/Chrome.tsx` | Remove the country list and speech voice. New "Where to start" answers |
 | `src/textures.ts` | Bengali fonts, spacing and font check. Use cover images. Remove the nine drawn motifs and the invented barcode |
 | `src/views/Detail.tsx` | Buttons follow `selling`. Real details replace the fixed size, weight, typefaces and materials |
 | `src/views/Cart.tsx` | Remove code ORCHARD10 and trilogy logic. India-only delivery |
@@ -696,7 +696,7 @@ These are targets to agree with him, not forecasts.
 
 Why 1,000 is reasonable: if one episode mention brings 1% of 647,000 subscribers, that's about 6,500 visits, and 2% of those buying is about 130 orders. Eight such mentions reach the goal. Both percentages are assumptions to test in the first month.
 
-Track: dial used, room entered, finder search (including searches with no result), sample opened and finished, add to cart, partner click, checkout step reached, payment failed, story email requested, language switched.
+Track: room entered, finder search (including searches with no result), sample opened and finished, add to cart, partner click, checkout step reached, payment failed, story email requested, language switched.
 
 ---
 
@@ -705,9 +705,9 @@ Track: dial used, room entered, finder search (including searches with no result
 **Demo**
 
 - [ ] No trace of Ila Devrai, the Estuary books or ORCHARD10 anywhere
-- [ ] All 17 titles are correct on cover, spine, dial, list and page heading, checked by a fluent reader
+- [ ] All 17 titles are correct on cover, spine, list and page heading, checked by a fluent reader
 - [ ] Nothing on the site pretends to be written or said by him
-- [ ] The dial works by drag, swipe, click and arrow keys
+- [ ] The shelf works by drag, swipe, click and arrow keys
 - [ ] You can switch to 10 PM and back in front of him
 - [ ] Searching "kuasha", "Kuashar Ful" and "কুয়াশার" all find the book
 - [ ] Full run-through on a real Android phone, on mobile data, and inside Facebook's browser
@@ -756,7 +756,7 @@ Take these to the pitch. The first five decide whether there is a shop.
 | 3D is slow on common phones | Flat covers first, 3D as an extra |
 | It feels like a horror site to romance and essay readers | Rooms, plus a bright daytime look |
 | Unofficial PDFs | Cheap official e-books, and extras a PDF can't offer |
-| It still looks like Stripe Press | Dial, rooms, 10 PM, Bengali type and Bengal scenes are all in the demo, not saved for later |
+| It still looks like Stripe Press | Rooms, 10 PM, Bengali type and Bengal scenes are all in the demo, not saved for later |
 
 ---
 
@@ -764,7 +764,7 @@ Take these to the pitch. The first five decide whether there is a shop.
 
 1. Hand him your phone, open at *Kuashar Phool* in the fog. Say nothing for ten seconds.
 2. "2.2 million plays. How many of them know it's a book?" Show the finder.
-3. Tune the dial to *Sayaknama*. Night turns to day. "It isn't only horror."
+3. On the shelf, bring *Sayaknama* forward. Night turns to day. "It isn't only horror."
 4. Type his name into a dedication and let him see it on the page.
 5. Switch it to 10 PM.
 6. Then ask question 1.

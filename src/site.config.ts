@@ -292,7 +292,7 @@ export const bookBySlug = (slug: string): Book => BOOKS.find((b) => b.slug === s
 export const spellings = (b: Book) => [b.title.bn, b.title.en, ...b.alsoSpelled];
 
 // ─── One order for the whole site ───────────────────────────────────────────
-/** The books as they stand, room by room. The dial, the shelf, the opening and the menus all read this one list. */
+/** The books as they stand, room by room. The shelf, the opening and the menus all read this one list. */
 export const SHELF = [
   "noyti-raktakto-rabibar", "hawar-raat", "midnight-horror", "kuashar-phool",
   "tar-chokher-taray", "jonakir-rong", "ghumatechhe",
@@ -303,7 +303,7 @@ export const SHELF = [
 ];
 export const inRoom = (id: RoomId) => SHELF.map(bookBySlug).filter((b) => b.room === id);
 
-/** Four neighbours from that list turn past before the shelf, so the dial moves on by one each time. The last joins the shelf. */
+/** Four neighbours from that list turn past before the shelf. The last joins the shelf. */
 const opening = SHELF.indexOf(LIGHT_ON_ARRIVAL === "night" ? "noyti-raktakto-rabibar" : "ghumghat");
 export const FEATURED = SHELF.slice(opening, opening + 4);
 
@@ -313,7 +313,7 @@ export function arranged(kind: Arrange): string[] {
   if (kind === "room") return SHELF;
   return SHELF.map(bookBySlug).sort((a, b) => (kind === "newest" ? b.year - a.year : a.pages - b.pages)).map((b) => b.slug);
 }
-/** The station a book belongs to on the dial, and the group it stands in on the shelf. */
+/** The group a book stands in on the shelf. */
 export function groupOf(b: Book, kind: Arrange): { id: string; name: Bi } {
   if (kind === "room") return { id: b.room, name: roomById(b.room).name };
   if (kind === "newest") return { id: String(b.year), name: { en: String(b.year), bn: String(b.year) } };

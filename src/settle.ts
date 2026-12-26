@@ -5,7 +5,7 @@ import type Lenis from "lenis";
 import { LAST, M, heroRestY, shelfRestY, smoother, travel } from "./motion";
 import { S, clamp01 } from "./stageState";
 
-const QUIET = 130; // ms without a turn of the wheel: the hand has gone
+const QUIET = 160; // ms without a turn of the wheel: the hand has gone
 const SPENT = 180; // ms without the page moving: a swipe has run out
 
 /** Places to stop, and how much of the next one shows, `r` of the way from stop `i` to it. */
@@ -38,9 +38,10 @@ export function comeToRest(glide: Lenis) {
     if (shown < 0.03 || shown > 0.985) return; // as good as at rest
     const to = stops[way > 0 ? i + 1 : i], far = to - from;
     if (Math.abs(far) < 2) return;
-    const time = Math.min(1.5, 0.55 + (0.5 * Math.abs(far)) / window.innerHeight);
-    const speed = swiped ? 0 : glide.velocity / M.dt; // px in a second
-    glide.scrollTo(to, { duration: time, easing: carry(Math.min(3, Math.max(0, (speed * time) / far))) });
+    const speed = swiped ? 0 : Math.max(0, (glide.velocity / M.dt) * Math.sign(far)); // px in a second, towards it
+    // the curve can leave at up to three times its own average: faster than that, and it is given less time
+    const time = Math.min(1.7, 0.7 + (0.55 * Math.abs(far)) / window.innerHeight, speed ? Math.max(0.3, (3 * Math.abs(far)) / speed) : Infinity);
+    glide.scrollTo(to, { duration: time, easing: carry(Math.min(3, (speed * time) / Math.abs(far))) });
   };
   const wait = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(finish, ms); };
   const off = glide.on("virtual-scroll", ({ deltaX, deltaY, event }) => {

@@ -12,19 +12,31 @@ import { Buy } from "./Paper";
 
 /** One poster to a book: its painting, and its title behind the book. One element for the whole
     site, so that a book opened from the home page stays exactly where it is; `tick()` moves every panel. */
-export default function Deck({ mode, night, flat, past, pile, onView }: {
+export default function Deck({ mode, night, flat, past, pile, near, onView }: {
   mode: Mode;
   night: boolean;
   flat: boolean; // no WebGL: show printed covers instead of 3D books
   past: boolean; // the last poster is giving way to the shelf
   pile: string; // the books that lie in the cart, from the lowest up
+  near: string; // the books that may be opened next
   onView: (slug: string) => void;
 }) {
-  // decode every painting ahead of time, the featured ones first
+  // a painting is fetched and decoded before it is hung, and only when its book is near
+  const [hung, setHung] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
-    const order = [...DECK.panels.keys()].sort((a, b) => FEATURED.indexOf(b) - FEATURED.indexOf(a));
-    void (async () => { for (const slug of order) { const img = new Image(); img.src = SCENES[slug].src; await img.decode().catch(() => {}); } })();
-  }, []);
+    let gone = false;
+    const want = [...new Set([...near.split(","), ...(mode === "home" ? FEATURED : [])].map((slug) => SCENES[slug].src))];
+    void (async () => {
+      for (const src of want) {
+        const img = new Image();
+        img.src = src;
+        await img.decode().catch(() => {});
+        if (gone) return;
+        setHung((v) => (v.has(src) ? v : new Set(v).add(src)));
+      }
+    })();
+    return () => { gone = true; };
+  }, [near, mode]);
   return (
     <div ref={(el) => { DECK.win = el; }} className="deck fade" data-mode={mode}>
       {BOOKS.map((b) => {
@@ -38,7 +50,7 @@ export default function Deck({ mode, night, flat, past, pile, onView }: {
             data-follow={follow || undefined}
             style={{ ...(follow ? null : wear(lit(b, night))), visibility: "hidden" }}
           >
-            <div className="art" style={{ backgroundImage: `url(${scene.src})`, backgroundPosition: scene.focus }} />
+            <div className="art" data-hung={hung.has(scene.src) || undefined} style={{ backgroundImage: hung.has(scene.src) ? `url(${scene.src})` : undefined, backgroundPosition: scene.focus }} />
             <Poster book={b} caption={mode === "home" && FEATURED.includes(b.slug)} hidden={mode === "page"} onView={onView} />
             {flat && (mode === "home" || mode === "detail") && (
               <span className="spot ![visibility:inherit] flex items-center justify-center">

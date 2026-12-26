@@ -8,12 +8,12 @@ import { comeToRest } from "./settle";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
-import { LangContext,  type Lang } from "./i18n";
-import { playPageSound } from "./audio";
+import { LangContext, digits, type Lang } from "./i18n";
+import { sound } from "./audio";
 import Deck from "./components/Deck";
-import Dial from "./components/Dial";
 import { NO_DEDICATION, written, type Dedication } from "./components/DedicationForm";
 import { Header, OnAir, Search, type SectionId } from "./components/Chrome";
+import { Arrow } from "./components/Icons";
 import OpenControls, { FlatPages } from "./components/OpenControls";
 import { useLow } from "./components/Reveal";
 import Home from "./views/Home";
@@ -146,7 +146,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const [storedCart, setCart] = useStored<CartItem[]>("sa-cart", []);
   const cart = useMemo(() => storedCart.filter((i) => BOOKS.some((b) => b.slug === i.slug && canSell(b))), [storedCart]);
   const [strokes, setStrokes] = useStored<Record<string, Stroke[]>>("sa-strokes", {});
-  const [soundOn, setSoundOn] = useStored("sa-sound", false);
+  const [soundOn, keepSound] = useStored("sa-sound", false);
+  /** Switched on, it lets one page be heard at once. */
+  const setSoundOn = (v: boolean) => { keepSound(v); sound.on = v; if (v) sound.page(1); };
   const [bookmarks, setBookmarks] = useStored<Record<string, number>>("sa-bookmarks", {});
   const [dedications, setDedications] = useState<Record<string, Dedication>>({});
   const dedicate = useCallback((slug: string, d: Dedication) => setDedications((m) => ({ ...m, [slug]: d })), []);
@@ -164,7 +166,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const [passed, setPassed] = useState({ down: false, off: false }); // which way the page last moved, and whether it has left its top
   const [drawn, setDrawn] = useState(false); // the covers have been drawn, in the right typefaces
   const [stageReady, setStageReady] = useState(false);
-  /** The book being travelled to on the home page. The dial waits there until the page arrives. */
+  /** The book being travelled to on the home page. It is picked out as the page arrives. */
   const [aim, setAim] = useState<string | null>(null);
 
   const setDone = SET.slugs.every((slug) => cart.some((i) => i.slug === slug));
@@ -201,7 +203,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       S.reduced = mq.matches;
       settling();
       glide?.destroy();
-      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.105, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
+      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.078, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
       S.glide = glide && ((now) => glide?.raf(now));
       settling = glide ? comeToRest(glide) : () => {};
     };
@@ -213,7 +215,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       // the hand-over to the shelf always happens with the last featured book
       if (v.zone === "hero") {
         setSelected(FEATURED[LAST]);
-        setArrange("room"); // the opening follows the rooms, so the dial must too
+        setArrange("room"); // the opening follows the rooms
         if (aim && FEATURED[v.hero] === aim) setAim(null);
       } else if (v.zone === "shelf" && aim) { setSelected(aim); setAim(null); }
     };
@@ -255,7 +257,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   useEffect(() => {
     // the 3D stage runs the clock; until it is up, or where it cannot run, the page does
     let raf = 0;
-    const loop = () => { if (!S.staged) tick(); raf = requestAnimationFrame(loop); };
+    const loop = (t?: number) => { if (!S.staged) tick(t); raf = requestAnimationFrame(loop); };
     loop();
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -339,6 +341,12 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   }, [visit]);
 
   useEffect(() => { if (mode !== "open") setHl(null); }, [mode]);
+  sound.on = soundOn;
+  const before = useRef(mode);
+  useEffect(() => {
+    if (mode === "open") sound.open(); else if (before.current === "open") sound.close();
+    before.current = mode;
+  }, [mode]);
   useEffect(() => { if (mode === "open" && stageReady) return printAhead(book); }, [mode, book, stageReady]);
 
   /** Pick a book out on the shelf, from anywhere on the site. */
@@ -348,12 +356,17 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     else setAim(slug);
     goSection("shelf");
   };
-  /** The dial has settled on a book. */
-  const tuneTo = (slug: string) => {
-    if (mode === "detail") viewBook(slug);
-    else if (inHero && FEATURED.includes(slug)) { setAim(slug); scrollTo(heroRestY(FEATURED.indexOf(slug)), true); }
-    else showOnShelf(slug);
+  /** To the book before or the one after, on the shelf or on a book's own page. */
+  const step = (dir: 1 | -1) => {
+    if (mode === "home") return select(dir);
+    viewBook(order[(order.indexOf(current) + dir + order.length) % order.length]);
   };
+
+  /** The paintings about to be needed: this book's, and those of the books one step away. */
+  const near = useMemo(() => {
+    const i = order.indexOf(current), n = order.length;
+    return [current, order[(i + 1) % n], order[(i - 1 + n) % n]].join();
+  }, [order, current]);
 
   // ── what the stage reads ──
   S.night = night;
@@ -385,10 +398,11 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const root = document.documentElement;
     root.toggleAttribute("data-slow", slow);
     root.dataset.light = light;
+    root.toggleAttribute("data-posters", inHero); // they have inks of their own: nothing in sight wears the page's
     root.style.setProperty("--bg", bg);
     root.style.setProperty("--ink", ink);
     root.style.setProperty("--accent", pop);
-  }, [light, slow, bg, ink, pop]);
+  }, [light, slow, bg, ink, pop, inHero]);
   useEffect(() => { if (hl) document.documentElement.dataset.hl = hl; else delete document.documentElement.dataset.hl; }, [hl]);
   useEffect(() => {
     const author = SITE.author[lang], bn = lang === "bn";
@@ -403,6 +417,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const select = useCallback((by: number) => {
     const { order } = live.current, n = order.length;
     setSelected((s) => order[(((order.indexOf(s) + by) % n) + n) % n]);
+    sound.shelf(by);
   }, []);
   const onArrange = (k: Arrange) => {
     if (k === arrange) return;
@@ -417,7 +432,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const spread = (r.page - 1) >> 1;
     const next = onePage() ? r.page + dir : (spread + dir) * 2 + 1;
     if (next < 1 || next > SPREADS * 2) return;
-    if ((next - 1) >> 1 !== spread) playPageSound(live.current.soundOn);
+    if ((next - 1) >> 1 !== spread) sound.page(dir);
     setBookmarks((m) => ({ ...m, [r.slug]: next }));
     replace({ ...r, page: next });
   }, [setBookmarks]);
@@ -456,7 +471,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         if (Math.hypot(dx, dy) < 6 || (touch && dy > dx)) return;
         const shelf = mode === "home" && home.zone === "shelf";
         if (shelf && !S.flatShelf && (touch || s.hit !== selected)) { s.doing = "row"; row.held = true; }
-        else if (s.hit && (mode === "home" || mode === "detail" || mode === "cart")) { s.doing = "spin"; pickUp(mode === "cart" ? STACK : s.hit); }
+        else if (s.hit && (mode === "home" || mode === "detail" || mode === "cart")) { s.doing = "spin"; pickUp(mode === "cart" ? STACK : s.hit); sound.lift(); }
         else return;
       }
       const dx = e.clientX - s.lx, dy = e.clientY - s.ly, dt = Math.max(1, e.timeStamp - s.t);
@@ -509,7 +524,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         if (mode === "open") { if (!hl) turn((onePage() ? S.pointer.nx > 0 : hit.side > 0) ? 1 : -1); }
         else if (mode === "detail") openBook(hit.slug);
         else if (mode === "home") {
-          if (onShelf && hit.slug !== selected) setSelected(hit.slug);
+          if (onShelf && hit.slug !== selected) { setSelected(hit.slug); sound.shelf(S.pointer.nx > 0 ? 1 : -1); }
           else viewBook(hit.slug);
         }
       }
@@ -559,6 +574,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   // ── cart ──
   const add = useCallback((slug: string, format: Format, inscription?: string) => {
+    sound.laid();
     setCart((c) => {
       // "one more" goes to the line already there, whatever its dedication
       const key = inscription ? `${slug}|${format}|${inscription}` : c.find((i) => i.slug === slug && i.format === format)?.key ?? `${slug}|${format}|`;
@@ -583,10 +599,10 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   return (
     <>
-      <Deck mode={mode} night={night} flat={!glOK} past={mode === "home" && home.zone !== "hero"} pile={S.cart.join()} onView={viewBook} />
+      <Deck mode={mode} night={night} flat={!glOK} past={mode === "home" && home.zone !== "hero"} pile={S.cart.join()} near={near} onView={viewBook} />
 
       <Header
-        ink={mode === "home" ? "var(--head-ink, var(--ink))" : "var(--ink)"}
+        ink="var(--on, var(--ink))"
         above={under || mode === "cart" || mode === "page"}
         veil={under}
         away={under && passed.down}
@@ -603,23 +619,22 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         soundOn={soundOn}
         setSoundOn={setSoundOn}
       />
-      <Dial
-        current={aim ?? current}
-        order={order}
-        arrange={arrange}
-        onTune={tuneTo}
-        hidden={mode === "cart" || mode === "page" || mode === "open" || (mode === "home" && home.released) || (mode === "detail" && bookPage.gone)}
-        soundOn={soundOn}
-      />
       {mode === "home" && (
         <div ref={(el) => { DECK.foot = el; }} className="foot bar" style={{ visibility: "hidden" }} data-block>
           <OnAir />
+          <button className="link min-h-11" onClick={() => goSection("shelf")}>{bn ? `সব ${digits(BOOKS.length, lang)}টা বই` : `All ${BOOKS.length} books`}</button>
+        </div>
+      )}
+      {(mode === "home" || mode === "detail") && (
+        <div ref={(el) => { DECK.steps = el; }} className="steps" data-on={mode} style={{ visibility: "hidden", opacity: 0 }}>
+          <button className="step" onClick={() => step(-1)} aria-label={bn ? "আগের বই" : "The book before"}><Arrow dir="left" /></button>
+          <button className="step" onClick={() => step(1)} aria-label={bn ? "পরের বই" : "The next book"}><Arrow dir="right" /></button>
         </div>
       )}
 
       {/* the books: in front of the paintings, behind the text and controls */}
       {glOK && drawn && (
-        <div className="pointer-events-none fixed left-0 top-0 z-20 h-[100lvh] w-full" aria-hidden>
+        <div ref={(el) => { DECK.stage = el; }} className="pointer-events-none fixed left-0 top-0 z-20 h-[100lvh] w-full" aria-hidden>
           <Suspense><Stage onReady={() => setStageReady(true)} /></Suspense>
         </div>
       )}

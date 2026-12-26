@@ -217,18 +217,52 @@ function Pointing() {
 
 /** Runs the shared clock before anything on the stage is placed. */
 function Clock() {
-  const size = useThree((s) => s.size);
+  const size = useThree((s) => s.size), setDpr = useThree((s) => s.setDpr);
   useEffect(() => {
     S.size.w = size.width;
     S.size.h = size.height;
   }, [size]);
   useEffect(() => {
     S.staged = true;
-    const off = addEffect(tick);
+    const off = addEffect((t) => tick(t));
     return () => { S.staged = false; off(); };
   }, []);
   useFrame(() => shelfTick(), -10);
-  // a negative priority keeps automatic rendering on while running first
+
+  // Drawing is the dearest thing on the page, so a frame that would look like the last is not
+  // drawn again: a book at rest costs nothing, and neither does one that is out of sight.
+  const was = useRef({ sum: NaN, same: 0, late: 0, seen: 0, dpr: 0 }).current;
+  useFrame(({ gl, scene, camera }) => {
+    if (S.idle) { was.sum = NaN; return; }
+    const { width, height } = gl.domElement;
+    let sum = width * 3 + height;
+    const mix = (v: number) => { sum = sum * 1.000003 + v; };
+    for (const o of scene.children) {
+      if (!o.visible) { mix(0.37); continue; }
+      const { position: p, quaternion: q, scale: s } = o;
+      mix(p.x); mix(p.y * 1.3); mix(p.z * 1.7); mix(q.x); mix(q.y * 1.3); mix(q.z * 1.7); mix(q.w * 2.1); mix(s.x); mix(s.y);
+      const l = o as THREE.DirectionalLight;
+      if (l.isLight) { mix(l.intensity); mix(l.color.r + l.color.g * 1.3 + l.color.b * 1.7); }
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) mix(m.opacity);
+    }
+    mix(scene.environmentIntensity);
+    mix(words.value.x + words.value.y * 1.3);
+    was.same = Math.abs(sum - was.sum) < 1e-6 ? was.same + 1 : 0;
+    was.sum = sum;
+    // an open book has pages that move by themselves; and now and then one is drawn for good measure
+    if (was.same > 3 && !M.open && S.mode !== "open" && was.same % 120) return;
+    gl.render(scene, camera);
+
+    // a machine that cannot keep up is given fewer pixels to fill, not fewer frames
+    was.dpr ||= gl.getPixelRatio();
+    if (was.same || document.hidden) return;
+    was.seen++;
+    if (M.dt > 0.024) was.late++;
+    if (was.seen < 90) return;
+    if (was.late > 40 && was.dpr > 1) setDpr((was.dpr = Math.max(1, was.dpr - 0.35)));
+    was.seen = was.late = 0;
+  }, 1);
   return null;
 }
 

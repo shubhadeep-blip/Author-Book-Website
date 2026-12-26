@@ -1,12 +1,13 @@
 // ─── Things that move as the page is read ───────────────────────────────────
 // Bengali letters are joined, so words and lines move here, never single letters.
 import { useEffect, useLayoutEffect, useReducer, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
-import { useInView, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { useInView, useReducedMotion } from "motion/react";
 import { digits, useLang } from "../i18n";
 import { LOW } from "../stageState";
+import { leaning, put, smoother } from "../motion";
+import { scrub, type Offset, type Scrub } from "../scrub";
 import { onFonts, widthOf } from "./Lettering";
 
-type Offset = NonNullable<Parameters<typeof useScroll>[0]>["offset"];
 /** While a scene is pinned: 0 as it locks in place, 1 as it lets go. */
 export const PINNED_SCENE: Offset = ["start start", "end end"];
 
@@ -23,13 +24,46 @@ export function useStill() {
   return Boolean(useReducedMotion()) || low;
 }
 
-/** How far `ref` has been scrolled, 0 to 1, handed to `set` on every change. */
+/** How far `ref` has been scrolled, 0 to 1, handed to `set` on every change, in the same frame as the page moves. */
 export function useScrub(ref: RefObject<HTMLElement | null>, offset: Offset, set: (p: number) => void) {
-  const { scrollYProgress: p } = useScroll({ target: ref, offset });
-  const run = useRef(set);
+  const run = useRef(set), at = useRef<Scrub | null>(null), ends = offset.join();
   run.current = set;
-  useMotionValueEvent(p, "change", (v) => run.current(v));
-  useLayoutEffect(() => { run.current(p.get()); }); // and again whenever what it moves has changed
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const s = (at.current = scrub(ref.current, ends.split(",") as Offset, (p) => run.current(p)));
+    return () => { s.stop(); at.current = null; };
+  }, [ref, ends]);
+  useLayoutEffect(() => { if (at.current) run.current(at.current.p); }); // and again whenever what it moves has changed
+}
+
+/** Whatever wears `--lean` in here tips a little with the speed of the page, and comes upright as it stops. */
+export function useLean(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    leaning.add(el);
+    return () => { leaning.delete(el); };
+  });
+}
+
+/**
+ * A spread, words to either side of a book: they come together as it is scrolled up to, stand
+ * still while it is read, and part again as it leaves. The book drifts at a pace of its own.
+ */
+export function usePart(wrap: RefObject<HTMLElement | null>, spread: RefObject<HTMLElement | null>) {
+  const still = useStill();
+  useScrub(wrap, ["start end", "end start"], (p) => {
+    const [a, book, b] = [...(spread.current?.children ?? [])] as HTMLElement[];
+    if (!book || !b) return;
+    const q = still ? 0 : (p - 0.5) * 2, beside = window.innerWidth >= 1024;
+    const far = beside ? smoother(0.2, 1, Math.abs(q)) : 0, x = far * window.innerWidth * 0.16;
+    for (const [el, way] of [[a, -1], [b, 1]] as const) {
+      put(el, "translate", x ? `${(way * x).toFixed(1)}px` : "none");
+      put(el, "opacity", (1 - smoother(0.1, 0.8, far)).toFixed(3));
+    }
+    put(book, "translate", q ? `0 ${(q * Math.min(56, window.innerHeight * 0.06)).toFixed(1)}px` : "none");
+    put(book, "scale", (1 - far * 0.07).toFixed(4));
+  });
 }
 
 /** A headline whose lines rise into place one after another, each from behind its own edge. */

@@ -46,6 +46,7 @@ export const S = {
   reduced: false,
 
   live: false, // artwork is on the graphics card; books may appear
+  idle: false, // nothing of the posters or the books is in sight: neither is drawn
   staged: false, // the 3D stage is up and runs the clock
   size: { w: 1, h: 1 }, // stage canvas, css px
   // nx/ny -1..1, y up; `on`: a mouse is over the page; `free`: and not over a control

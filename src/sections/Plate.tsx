@@ -3,7 +3,7 @@ import { useReducedMotion } from "motion/react";
 import staircase from "../assets/scenes/staircase.webp"; // here it hangs in its own colours
 import { smoother } from "../motion";
 import { useLang } from "../i18n";
-import { Lines, useScrub } from "../components/Reveal";
+import { Lines, usePart, useScrub } from "../components/Reveal";
 
 const BEHIND = "noyti-raktakto-rabibar"; // the book it hangs behind
 
@@ -12,11 +12,12 @@ const BEHIND = "noyti-raktakto-rabibar"; // the book it hangs behind
 export default function Plate({ onBook }: { onBook: (slug: string) => void }) {
   const { lang, L } = useLang();
   const still = useReducedMotion();
-  const wrap = useRef<HTMLElement>(null), art = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLElement>(null), art = useRef<HTMLDivElement>(null), spread = useRef<HTMLDivElement>(null);
+  usePart(wrap, spread);
   useScrub(wrap, ["start 0.9", "start 0.05"], (p) => art.current?.style.setProperty("--shut", (still ? 0 : 1 - smoother(0, 1, p)).toFixed(4)));
   return (
-    <section ref={wrap} id="plate" data-ground="plate" className="sec" data-block>
-      <div className="around plate">
+    <section ref={wrap} id="plate" data-ground="plate" className="sec one" data-block>
+      <div ref={spread} className="around plate">
         <Lines className="side-title" lines={lang === "bn" ? ["সিঁড়িতে", "দেখা"] : ["Meeting", "at the", "Staircase"]} />
         <div ref={art} className="plate-art">
           <img src={staircase} width={1400} height={1892} alt={L("Two veiled figures meet at the top of a dark stair, in front of a lit archway.", "আলো-আসা খিলানের সামনে, অন্ধকার সিঁড়ির মাথায় ঘোমটা দেওয়া দু’জন মুখোমুখি।")} loading="lazy" draggable={false} />
