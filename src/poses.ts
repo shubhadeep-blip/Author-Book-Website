@@ -2,10 +2,10 @@
 // Every book asks the same function for its place on every frame.
 import * as THREE from "three";
 import { BOOKS, FEATURED, SET, bookBySlug, thickness, type Book } from "./site.config";
-import { S, BOOK_H, BOOK_W, CAM_Z, VIEW_H, clamp01, isNarrow, lerp, type BookView } from "./stageState";
+import { S, BOOK_H, BOOK_W, CAM_Z, VIEW_H, clamp01, isNarrow, isTall, lerp } from "./stageState";
 import {
   DECK, LAST, M, Q_COVER, Q_REST, Q_SPINE, Q_VIEW_BACK, Q_VIEW_SPINE,
-  damp, deckOffset, heroPose, smoother, type Damped,
+  damp, deckOffset, heroPose, sideOf, smoother, type Damped,
 } from "./motion";
 import { STACK, playTick, playTurn, row } from "./play";
 
@@ -27,39 +27,66 @@ const worldX = (px: number) => (px - S.size.w / 2) * unit();
 const worldY = (py: number) => (S.size.h / 2 - py) * unit();
 
 // ── in front of a painting ──
-const viewQ = (v: BookView) => (v === "back" ? Q_VIEW_BACK : v === "spine" ? Q_VIEW_SPINE : Q_REST);
-const viewS = (v: BookView) => (v === "spine" ? 0.92 : 1); // seen edge-on it comes nearer, and must still fit
-const turned = { view: "front" as BookView, start: -1e9, from: Q_REST.clone(), now: Q_REST.clone(), fromS: 1, s: 1 };
-/** Rest pose on the detail view, turning evenly between front, spine and back. */
-function restFor() {
-  if (turned.view !== S.view) {
-    turned.view = S.view;
-    turned.start = M.now;
-    turned.from.copy(turned.now);
-    turned.fromS = turned.s;
-  }
-  const k = S.reduced ? 1 : smoother(0, 1, (M.now - turned.start) / 1000);
-  turned.s = lerp(turned.fromS, viewS(S.view), k);
-  return turned.now.slerpQuaternions(turned.from, viewQ(S.view), k);
+/** On its own page a book turns as the page is scrolled: its front, its back, its spine. */
+const SIDES = [Q_REST, Q_VIEW_BACK, Q_VIEW_SPINE];
+const _side = new THREE.Quaternion();
+const sideQ = (side: number) => {
+  const i = side < 1 ? 0 : 1;
+  return _side.slerpQuaternions(SIDES[i], SIDES[i + 1], clamp01(side - i));
+};
+/** While it turns, the words stand to either side of it instead of below: it comes to the middle of the window, a little nearer. */
+function toMiddle(side: number, out: Pose) {
+  const { top, height } = DECK.rect, room = DECK.room, k = clamp01(side);
+  if (!k) return;
+  const tall = Math.min(height * TURNED.h, room.width * TURNED.w) * lerp(1, 0.95, clamp01(side - 1)); // edge-on it comes nearer, and must still fit
+  out.s = lerp(out.s, (tall * unit()) / BOOK_H, k);
+  out.p.y += (worldY(top + height * 0.5) - worldY(middle(room.top, room.height))) * k;
 }
+/** How tall it is then, as shares of the window: as `--book` in the stylesheet. */
+const TURNED = { h: 0.68, w: 0.42 };
 
+/** How tall a book stands in its part of a poster, in px. */
+export const bookPx = (width: number, height: number) => Math.min(height * 0.94, width * 1.12);
+/** How far down that part its middle is: lower where the title stands above it. */
+const middle = (top: number, height: number) => top + height * (isTall() ? 0.54 : 0.485);
+/**
+ * The outline of a book at rest on its poster, so that a title can be set against it. In px, across
+ * from the middle of the window and down from its top: `top` is its upper edge at some place across,
+ * `left` and `right` how far it reaches to either side at some height; Infinity where it is not.
+ */
+export function outlineAt(book: Book, window: { width: number; height: number }, room: { top: number; height: number }) {
+  const u = VIEW_H / window.height, s = (bookPx(window.width, room.height) * u) / BOOK_H, y = (window.height / 2 - middle(room.top, room.height)) * u;
+  const corners = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => {
+    const at = new THREE.Vector3((i * BOOK_W) / 2, (j * BOOK_H) / 2, (k * thickness(book)) / 2).applyQuaternion(Q_REST).multiplyScalar(s), near = depthFix(at.z);
+    return { x: at.x / near / u, y: window.height / 2 - (y + at.y) / near / u };
+  })));
+  /** Of every line from corner to corner that passes `at`, the one that lies furthest that way. */
+  const edge = (along: "x" | "y", at: number, way: 1 | -1) => {
+    const over = along === "x" ? "y" : "x";
+    let far = Infinity * -way;
+    corners.forEach((a) => corners.forEach((b) => {
+      if (a[along] < b[along] && a[along] <= at && at <= b[along]) far = way * Math.max(way * far, way * lerp(a[over], b[over], (at - a[along]) / (b[along] - a[along])));
+    }));
+    return far;
+  };
+  return { top: (x: number) => edge("x", x, -1), left: (y: number) => -edge("y", y, -1), right: (y: number) => edge("y", y, 1) };
+}
 function heroScale() {
   const { width, height } = DECK.room;
-  return (Math.min(height * 0.905, width * 1.1) * unit()) / BOOK_H;
+  return (bookPx(width, height) * unit()) / BOOK_H;
 }
-/** A book travels a little less than its poster: it is nearer to the reader, and in view for longer. */
-const TRAVEL = 0.82;
 
-/** `d` panels away from rest. Identical for every book. */
+/**
+ * `d` panels away from rest. Identical for every book. It travels a little less than its poster,
+ * so it seems nearer and is in view for longer, but never so little that it shows at the foot of
+ * the poster before its own.
+ */
 function onPanel(d: number, rest: THREE.Quaternion, out: Pose) {
-  const { left, top, width, height } = DECK.room;
-  const lift = heroPose(d, rest, out.q);
+  const { left, top, width, height } = DECK.room, { top: from, height: tall } = DECK.rect;
+  const e = d - heroPose(d, rest, out.q);
+  const at = middle(top, height), clear = bookPx(width, height) * 0.62;
   out.s = heroScale();
-  out.p.set(
-    worldX(left + width / 2),
-    worldY(top + height * 0.485 + (d - lift) * DECK.rect.height * TRAVEL),
-    0
-  );
+  out.p.set(worldX(left + width / 2), worldY(at + e * (e > 0 ? from + tall + clear - at : at - from + clear)), 0);
   out.lean = 1;
   out.on = true;
 }
@@ -67,8 +94,8 @@ function onPanel(d: number, rest: THREE.Quaternion, out: Pose) {
 // ── on the shelf ──
 interface Slot { rel: number; x: Damped; turn: Damped; pull: Damped; push: Damped; sink: number; moving: boolean; wait: number; seen: number }
 const slots = new Map<string, Slot>();
-const ROOM_GAP = 1.15; // extra space between two groups on the shelf
-const SPINE_Z = -2.6; // spines stand a little behind the book that faces out
+const ROOM_GAP = 2.3; // extra space between two groups on the shelf
+const SPINE_Z = -3.4; // spines stand a little behind the book that faces out
 const shelf = {
   s: 1, y: 0,
   edge: 1, // where the row begins beside the book that faces out
@@ -86,14 +113,14 @@ export function shelfTick() {
   const half = Math.floor(n / 2);
   const sel = Math.max(0, order.indexOf(S.selected));
   const { top, height, under } = DECK.shelf;
-  const room = height - under - (isNarrow() ? 20 : 44); // clear of the shelf's buttons
-  const hPx = Math.min(room, S.size.w * 0.68 * (BOOK_H / BOOK_W));
+  const room = height - under - (isNarrow() ? 28 : 40); // clear of the shelf's caption
+  const hPx = Math.min(room, S.size.h * 0.56, S.size.w * 0.62 * (BOOK_H / BOOK_W)); // and with air around it
   shelf.s = (hPx * unit()) / BOOK_H;
-  shelf.y = worldY(top + 5 + room / 2);
+  shelf.y = worldY(top + room * 0.52);
 
   const face = CAM_Z / (CAM_Z - SPINE_Z);
 
-  shelf.edge = (BOOK_W / 2 + 0.78) * shelf.s;
+  shelf.edge = (BOOK_W / 2 + 2.5) * shelf.s;
 
   const place = new Map<string, { x: number; rel: number }>([[order[sel], { x: 0, rel: 0 }]]);
   for (const dir of [1, -1] as const) {
@@ -103,7 +130,7 @@ export function shelfTick() {
       if (S.groups[at] !== S.groups[(at - dir + n) % n]) edge += ROOM_GAP * shelf.s;
       const t = thickness(bookBySlug(slug)) * shelf.s * face;
       place.set(slug, { x: dir * (edge + t / 2), rel: dir * k });
-      edge += t + 0.55 * shelf.s;
+      edge += t + 0.85 * shelf.s;
     }
   }
 
@@ -200,14 +227,25 @@ const LEAN = Q_STACK.clone(); // the stack as it is held now: it turns as one
 const UP = new THREE.Vector3(0, 1, 0);
 const AIR = 0.03;
 
-function stack() {
-  const { left, top, width, height } = DECK.room;
-  const u = unit();
+/** How large the pile is and how high its middle lies, in a part of a window that is `tall` px high. */
+function pile(width: number, top: number, height: number, tall: number) {
+  const u = VIEW_H / tall;
   const extra = S.slipcase ? 0.36 : 0;
   const total = S.cart.reduce((a, slug) => a + thickness(bookBySlug(slug)) + AIR, 0) + extra;
   const s = Math.min((width * u * 0.7) / BOOK_H, (height * u * 0.66) / (total + 2.4), 1.05);
   const near = depthFix((BOOK_W / 2) * s); // centred by the spines, which are nearest
-  return { s, total, x: worldX(left + width / 2) * near, y: worldY(top + height * 0.52) * near };
+  return { s, total, near, y: (tall / 2 - top - height * (isNarrow() ? 0.6 : 0.68)) * u * near }; // low, so the word behind it can be read
+}
+function stack() {
+  const { left, top, width, height } = DECK.room;
+  const { s, total, near, y } = pile(width, top, height, S.size.h);
+  return { s, total, x: worldX(left + width / 2) * near, y };
+}
+/** Where the top of the pile lies once it has settled, in px from the top of the window: the word behind it is set against this. */
+export function pileTop(window: { width: number; height: number }, room: { top: number; height: number }) {
+  const { s, total, y } = pile(window.width, room.top, room.height, window.height);
+  const at = _p.set(0, total / 2, -BOOK_W / 2).applyQuaternion(Q_STACK).multiplyScalar(s);
+  return window.height / 2 - ((y + at.y) / depthFix(at.z)) * (window.height / VIEW_H);
 }
 
 function inStack(book: Book, out: Pose) {
@@ -251,9 +289,9 @@ export function placeBook(book: Book, out: Pose) {
   if (S.mode === "detail") {
     const d = deckOffset(book.slug);
     if (d === null) return;
-    const mine = book.slug === S.slug;
-    onPanel(d, mine ? restFor() : Q_REST, out);
-    if (mine) out.s *= turned.s;
+    const side = sideOf(book.slug);
+    onPanel(d, sideQ(side), out);
+    toMiddle(side, out);
     return;
   }
   // home

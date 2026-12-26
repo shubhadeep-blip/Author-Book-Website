@@ -22,13 +22,13 @@ function drawMark(ctx: Ctx, x: number, y: number, size: number, color: string, l
 }
 
 // ─── What the books are drawn from: typefaces and cover images ──────────────
-const TITLE = `"Tiro Bangla", Georgia, serif`;
+/** Titles wear the same face here as on the rest of the site. */
+const TITLE = `"Anek Bangla", system-ui, sans-serif`;
+const title = (px: number) => `800 condensed ${px}px ${TITLE}`;
 const TEXT = `"Noto Serif Bengali", Georgia, serif`;
-const PLAIN = `"Anek Bangla", system-ui, sans-serif`;
-// English lines have their own faces, as on the rest of the site
-const TITLE_EN = `"Libre Caslon Condensed", Georgia, serif`;
 const TEXT_EN = `"Literata", Georgia, serif`;
-const FACES = [`40px "Tiro Bangla"`, `400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `600 20px "Anek Bangla"`, `34px "Libre Caslon Condensed"`, `400 22px "Literata"`];
+const PLAIN = `"Anek Bangla", system-ui, sans-serif`;
+const FACES = [title(40), `400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `400 22px "Literata"`];
 /** Resolves once the faces drawn onto the books are available (or after a short wait). */
 export function loadFonts(): Promise<unknown> {
   if (!document.fonts?.load) return Promise.resolve();
@@ -127,11 +127,11 @@ function wrapText(ctx: Ctx, text: string, x: number, y: number, maxW: number, lh
   return y + lines.length * lh;
 }
 /** The largest size, up to `size`, at which one line of text fits. */
-function fit(ctx: Ctx, text: string, font: string, size: number, maxW: number) {
-  ctx.font = `${size}px ${font}`;
+function fit(ctx: Ctx, text: string, font: (px: number) => string, size: number, maxW: number) {
+  ctx.font = font(size);
   const w = ctx.measureText(text).width;
   const s = w > maxW ? (size * maxW) / w : size;
-  ctx.font = `${s}px ${font}`;
+  ctx.font = font(s);
   return s;
 }
 /** Fills the rectangle with the picture, cropping what does not fit. */
@@ -156,9 +156,9 @@ function coverCanvas(book: Book, k = isNarrow() ? 1 : 1.4): HTMLCanvasElement {
   // a plain designed cover, until the real one arrives
   ground(ctx, CW, CH, book);
   ctx.fillStyle = book.foil;
-  ctx.font = `68px ${TITLE}`;
-  wrapText(ctx, book.title.bn, PAD, 150, CW - PAD * 2, 96, 5);
-  ctx.font = `34px ${TITLE}`;
+  ctx.font = title(92);
+  wrapText(ctx, book.title.bn, PAD, 150, CW - PAD * 2, 104, 5);
+  ctx.font = `400 30px ${PLAIN}`;
   ctx.fillText(SITE.author.bn, PAD, CH - 60);
   return c;
 }
@@ -183,14 +183,14 @@ function spineCanvas(book: Book, coat: Coat): HTMLCanvasElement {
   ctx.translate(W / 2, 0);
   ctx.rotate(Math.PI / 2);
   ctx.textBaseline = "middle";
-  ctx.font = `26px ${TITLE}`;
+  ctx.font = `400 22px ${PLAIN}`;
   ctx.textAlign = "left";
   ctx.fillText(SITE.author.bn, 52, 2);
   ctx.textAlign = "right";
   ctx.font = `400 19px ${PLAIN}`;
   ctx.fillText(book.publisher.bn, H - 52, 2);
   ctx.textAlign = "center";
-  fit(ctx, book.title.bn, TITLE, Math.min(58, W * 0.52), 500);
+  fit(ctx, book.title.bn, title, Math.min(74, W * 0.62), 500);
   ctx.fillText(book.title.bn, 472, 2);
   return c;
 }
@@ -201,8 +201,8 @@ function backCanvas(book: Book, coat: Coat): HTMLCanvasElement {
   if (coat === "colour") ground(ctx, CW, CH, book);
   else { ctx.fillStyle = FOIL.cloth; ctx.fillRect(0, 0, CW, CH); }
   ctx.fillStyle = coat === "colour" ? book.foil : FOIL.foil;
-  ctx.font = `38px ${TITLE}`;
-  const y = wrapText(ctx, book.hook.bn, PAD, 116, CW - PAD * 2, 58, 5);
+  ctx.font = `400 34px ${TEXT}`;
+  const y = wrapText(ctx, book.hook.bn, PAD, 116, CW - PAD * 2, 56, 5);
   ctx.font = `400 23px ${TEXT}`;
   if (coat === "colour") wrapText(ctx, book.synopsis.bn, PAD, y + 34, CW - PAD * 2, 41, 14); // ink, not foil: it is small
   ctx.font = `400 20px ${PLAIN}`;
@@ -352,12 +352,12 @@ function print(ctx: Ctx, book: Book, side: Side, inscription: string) {
   ctx.fillStyle = TYPE;
   if (side.kind === "title") {
     ctx.textAlign = "center";
-    ctx.font = `64px ${TITLE}`;
-    let y = wrapText(ctx, book.title.bn, PW / 2, 230, PW - 150, 92, 3);
-    ctx.font = `36px ${TITLE_EN}`;
-    y = wrapText(ctx, book.title.en, PW / 2, y - 22, PW - 150, 40, 2);
-    ctx.font = `36px ${TITLE}`;
-    ctx.fillText(SITE.author.bn, PW / 2, y + 40);
+    ctx.font = title(88);
+    let y = wrapText(ctx, book.title.bn, PW / 2, 230, PW - 150, 100, 3);
+    ctx.font = title(38);
+    y = wrapText(ctx, book.title.en, PW / 2, y - 22, PW - 150, 42, 2);
+    ctx.font = `400 30px ${PLAIN}`;
+    ctx.fillText(SITE.author.bn, PW / 2, y + 36);
     if (inscription) {
       ctx.textAlign = "left";
       ctx.font = `400 34px ${TEXT}`;
@@ -392,17 +392,17 @@ function print(ctx: Ctx, book: Book, side: Side, inscription: string) {
     rows.forEach(([a, b], i) => {
       const y = PH - 90 - (rows.length - 1 - i) * 96;
       ctx.fillStyle = TYPE;
-      fit(ctx, a, TEXT, 27, PW - MX * 2);
+      fit(ctx, a, (px) => `400 ${px}px ${TEXT}`, 27, PW - MX * 2);
       ctx.fillText(a, MX, y - 34);
       ctx.fillStyle = FAINT;
-      fit(ctx, b, TEXT_EN, 22, PW - MX * 2);
+      fit(ctx, b, (px) => `400 ${px}px ${TEXT_EN}`, 22, PW - MX * 2);
       ctx.fillText(b, MX, y);
     });
   } else if (side.kind === "sample") {
     const n = side.folio!, page = setStory(ctx)[n - 1];
     if (n === 1) {
-      ctx.font = `44px ${TITLE}`;
-      const y = wrapText(ctx, "আপনার প্রথম পাতা এখানে বসবে", MX, 190, PW - MX * 2, 64, 3);
+      ctx.font = title(60);
+      const y = wrapText(ctx, "আপনার প্রথম পাতা এখানে বসবে", MX, 190, PW - MX * 2, 70, 3);
       ctx.font = `400 26px ${TEXT_EN}`;
       ctx.fillStyle = FAINT;
       wrapText(ctx, "Your first page goes here.", MX, y, PW - MX * 2, 40, 2);
@@ -425,8 +425,8 @@ function print(ctx: Ctx, book: Book, side: Side, inscription: string) {
     ctx.textAlign = "right";
     ctx.fillText(digits(n, "bn"), PW - MX, PH - 62);
   } else {
-    ctx.font = `44px ${TITLE}`;
-    const y = wrapText(ctx, "নমুনা এখানেই শেষ, দৃশ্যের ঠিক মাঝখানে।", MX, 330, PW - MX * 2, 66, 4);
+    ctx.font = title(60);
+    const y = wrapText(ctx, "নমুনা এখানেই শেষ, দৃশ্যের ঠিক মাঝখানে।", MX, 330, PW - MX * 2, 72, 4);
     ctx.font = `400 28px ${TEXT_EN}`;
     ctx.fillStyle = FAINT;
     wrapText(ctx, "The sample stops here, in the middle of a scene. 8 to 12 pages works best.", MX, y + 14, PW - MX * 2, 44, 4);

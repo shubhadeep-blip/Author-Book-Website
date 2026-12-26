@@ -1,94 +1,226 @@
-import { useEffect, useRef, useState } from "react";
-import { BOOKS, FORMS, STORIES, bookBySlug, canSell, inRoom, priceFor, roomById, type Book, type Format } from "../site.config";
-import { isStacked, type BookView } from "../stageState";
-import { DECK } from "../motion";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BOOKS, STORIES, canSell, inRoom, priceFor, roomById, type Book, type Format } from "../site.config";
+import { DECK, SIDES_AT } from "../motion";
+import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
 import { Arrow } from "../components/Icons";
-import { Cover, Price } from "../components/Paper";
-import Lettering from "../components/Lettering";
-import DedicationForm, { NO_DEDICATION, written, type Dedication } from "../components/DedicationForm";
+import { Cover, Kind, Price } from "../components/Paper";
+import { Lines, useScrub } from "../components/Reveal";
+import Modal from "../components/Modal";
+import DedicationForm, { written, type Dedication } from "../components/DedicationForm";
 
 const SHOP = { name: "Boighar", url: "https://boighar.in/product-tag/sayak-aman/" };
-const BINDING: Record<Book["binding"], Bi> = { hardcover: { en: "Hardcover", bn: "হার্ডকভার" }, paperback: { en: "Paperback", bn: "পেপারব্যাক" } };
+const BINDING: Record<Book["binding"], Bi> = { hardcover: { en: "hardcover", bn: "হার্ডকভার" }, paperback: { en: "paperback", bn: "পেপারব্যাক" } };
+const SIDES: Bi[] = [{ en: "Front", bn: "সামনে" }, { en: "Back cover", bn: "পিছনে" }, { en: "Spine", bn: "পাশে" }];
+const FIRST_PAGES = [2, 3]; // of the sample: what the book is, and the first page of the text
 
 interface Actions {
-  onBook: (slug: string) => void; // go to another book
+  onBook: (slug: string) => void;
   onAdd: (slug: string, f: Format, inscription?: string) => void;
   onRemoveOne: (slug: string, f: Format) => void;
   inCart: (slug: string, f: Format) => number;
   onOpenBook: (slug: string) => void;
-  dedications: Record<string, Dedication>;
-  onDedication: (slug: string, d: Dedication) => void;
 }
 
-/** The words beside the picture. On wide screens every book follows in one column. */
+/**
+ * A book's own page. It opens on the book's poster, with the ways to buy it underneath. Where the
+ * window is wide enough the book then stays in the middle and turns as the page is scrolled: its
+ * back cover comes round with the story, its spine with the facts. Elsewhere they follow in turn.
+ */
 export default function Detail({
-  current, order, onCurrent, onBack, ...actions
+  book, turning, side, gone, onGo, onBack, dedication, onDedication, ...actions
 }: Actions & {
-  current: string;
-  order: string[];
-  onCurrent: (slug: string) => void; // scrolled to another book
+  book: Book;
+  turning: boolean;
+  side: number; // which side of the book is in view
+  gone: boolean; // the book has scrolled away
+  onGo: (y: number) => void; // glide to a place on the page
   onBack: () => void;
+  dedication: Dedication;
+  onDedication: (d: Dedication) => void;
 }) {
-  const { L } = useLang();
-  const [first] = useState(current);
-  const [stacked, setStacked] = useState(isStacked);
-  useEffect(() => {
-    const on = () => setStacked(isStacked());
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
+  const { lang, L, pick, num } = useLang();
+  const { onBook, onAdd, onRemoveOne, inCart, onOpenBook } = actions;
+  const [signing, setSigning] = useState(false);
+  const turns = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { DECK.turns = turns.current; return () => { DECK.turns = null; }; }, []);
 
-  const start = order.indexOf(first);
-  const column = stacked ? [current] : [...order.slice(start), ...order.slice(0, start)];
+  /** Glide to where a side of the book is in view. */
+  const show = (i: number) => { const el = turns.current!; onGo((el.offsetHeight - window.innerHeight) * SIDES_AT[i]); };
+  // the keyboard can reach words that are still out of view: the book turns to them
+  const reach = (i: number) => (turning ? { onFocus: () => { if (side !== i) show(i); } } : {});
 
-  // the picture follows whichever book is being read
-  const root = useRef<HTMLElement>(null);
-  const now = useRef(current);
-  now.current = current;
-  const report = useRef(onCurrent);
-  report.current = onCurrent;
-  useEffect(() => {
-    if (stacked) return;
-    let raf = 0;
-    const look = () => {
-      raf = 0;
-      let slug = now.current;
-      root.current?.querySelectorAll<HTMLElement>("[data-book]").forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 0.45) slug = el.dataset.book!;
-      });
-      if (slug !== now.current) report.current(slug);
-    };
-    const on = () => { raf ||= requestAnimationFrame(look); };
-    window.addEventListener("scroll", on, { passive: true });
-    return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
-  }, [stacked]);
+  const heard = STORIES.filter((s) => s.book === book.slug);
+  const sold = canSell(book);
+  const link = (p: { name: string; url: string }, label: string) => <a className="link-u bar inline-flex min-h-11 items-center" href={p.url} target="_blank" rel="noreferrer">{label}</a>;
+  const print = {
+    qty: inCart(book.slug, "print"), price: priceFor(book, "print"), solid: true,
+    label: L("Add to cart", "কার্টে রাখুন"), held: (n: number) => L(`${n} in the cart`, `কার্টে ${num(n)}টি`),
+    onAdd: () => onAdd(book.slug, "print"), onLess: () => onRemoveOne(book.slug, "print"),
+  };
+  const signed = {
+    qty: inCart(book.slug, "signed"), price: priceFor(book, "signed"),
+    label: L("Get it signed", "সই করা কপি নিন"), held: (n: number) => L(`${n} signed`, `সই করা ${num(n)}টি`),
+    onAdd: () => (inCart(book.slug, "signed") ? onAdd(book.slug, "signed") : setSigning(true)), onLess: () => onRemoveOne(book.slug, "signed"),
+  };
+  const inside = <button className={sold ? "link-u bar min-h-11" : "pill pill-ink"} onClick={() => onOpenBook(book.slug)}>{L("Look inside", "খুলে দেখুন")}</button>;
 
   return (
-    <main ref={root} className="beside view pb-28 lg:pb-[30svh]" data-mode="detail" data-block>
-      <div className="veil" />
-      <div className="relative z-10 lg:sticky lg:top-0 lg:h-[116px] lg:pt-[60px]">
-        <button className="link bar flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L("Back", "ফিরুন")}</button>
+    <main className="book-page view" data-turning={turning || undefined}>
+      <section ref={turns} className="turns" data-side={side}>
+        <div className="turns-stage">
+          <div className="poster-words turns-front" {...reach(0)}>
+            <h1 className={lang === "en" ? "title-3" : "sr-only"}>{pick(book.title)}</h1>
+            <p className="hook"><Kind of={book} /></p>
+            <div className="ways">
+              {sold ? <><Way {...print} /><Way {...signed} />{inside}</> : (
+                <>
+                  {inside}
+                  <p className="ways-note bar">{L("Not on sale here yet. ", "এখানে এখনও বিক্রি শুরু হয়নি। ")}<a className="link-u" href={SHOP.url} target="_blank" rel="noreferrer">{L(`His other books at ${SHOP.name}`, `${SHOP.name}-এ ওঁর অন্য বই`)}</a></p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="turns-story" data-block {...reach(1)}>
+            <p className="turns-hook">{pick(book.hook)}</p>
+            <div className="turns-text">
+              <p className="reading">{pick(book.synopsis)}</p>
+              {book.contentNote && (
+                <details className="mt-5">
+                  <summary className="link-u bar min-h-11 w-fit cursor-pointer content-center">{L("Content note", "পড়ার আগে")}</summary>
+                  <p className="bar mt-1">{pick(book.contentNote)}</p>
+                </details>
+              )}
+            </div>
+          </div>
+
+          <div className="turns-facts" data-block>
+            <div>
+              <p className="figure">{num(book.pages)}</p>
+              <p className="hook">{L(`pages, ${BINDING[book.binding].en}`, `পাতা, ${BINDING[book.binding].bn}`)}</p>
+            </div>
+            <div>
+              <p className="figure">{num(book.year)}</p>
+              <p className="hook">{pick(book.publisher)}</p>
+              <p className="label mt-1">{L("In Bengali. ", "বাংলায়। ")}{book.isbn ? `ISBN ${book.isbn}` : L("ISBN to confirm", "ISBN জানা যায়নি")}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div ref={(el) => { DECK.foot = el; }} className="foot bar" data-block>
+        <button className="link flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L(`All ${BOOKS.length} books`, `সব ${num(BOOKS.length)}টা বই`)}</button>
+        {turning && (
+          <div className="sides" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
+            {SIDES.map((s, i) => (
+              <button key={s.en} className="nav-link" aria-current={side === i || undefined} onClick={() => show(i)}>{pick(s)}</button>
+            ))}
+          </div>
+        )}
       </div>
-      {column.map((slug) => <BookText key={slug} book={bookBySlug(slug)} {...actions} />)}
+
+      <Inside book={book} inscription={written(dedication)} onOpen={() => onOpenBook(book.slug)} />
+
+      {heard.length > 0 && (
+        <section className="sec !pt-0" data-block>
+          <Lines className="side-title" lines={[L("Hear it", "শুনুন")]} />
+          <ul className="heard">
+            {heard.map((s) => (
+              <li key={s.id}>
+                <a className="heard-story" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.title.en} ${s.show.en}`)}`} target="_blank" rel="noreferrer">
+                  <span lang="bn" className="title-1">{s.title.bn}</span>
+                  <span className="hook">{pick(s.show)}, {num(pick(s.plays))}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Next book={book} onBook={onBook} />
+
+      <div className="book-end label" data-block>
+        <button className="pill" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
+        {sold && book.partner && link(book.partner, L(`Also at ${book.partner.name}`, `${book.partner.name}-এও পাবেন`))}
+        <p>
+          {sold
+            ? L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")
+            : L("Concept: the price and the right to sell are still to be confirmed.", "খসড়া: দাম আর বিক্রির অনুমতি এখনও নিশ্চিত হয়নি।")}
+        </p>
+      </div>
+
+      {/* once the poster has gone, the way to buy stays within reach */}
+      {sold && (
+        <div className="buy-bar" data-on={gone || undefined} inert={!gone} data-block><Way {...print} /></div>
+      )}
+
+      {signing && (
+        <Modal label={L("Get it signed", "সই করা কপি নিন")} onClose={() => setSigning(false)} className="max-w-[560px] p-7 sm:p-11">
+          <h2 className="title-1">{L("Signed by him", "ওঁর হাতের সই")}</h2>
+          <p className="mt-3">{L("He copies this in by hand, signs it, and the book leaves within seven days.", "উনি নিজের হাতে এটা লিখে সই করে দেবেন, সাত দিনের মধ্যে বই রওনা দেবে।")}</p>
+          <DedicationForm id={book.slug} value={dedication} onChange={onDedication} />
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <button className="pill pill-ink" onClick={() => { onAdd(book.slug, "signed", written(dedication) || undefined); setSigning(false); }}>{L("Add to cart", "কার্টে রাখুন")}<Price of={signed.price} /></button>
+            <button className="link-u bar min-h-11" onClick={() => onOpenBook(book.slug)} disabled={!written(dedication)}>{L("See it on the title page", "প্রথম পাতায় দেখুন")}</button>
+          </div>
+        </Modal>
+      )}
     </main>
   );
 }
 
-const VIEWS: { id: BookView; name: Bi }[] = [
-  { id: "front", name: { en: "Front", bn: "সামনে" } },
-  { id: "spine", name: { en: "Spine", bn: "পাশে" } },
-  { id: "back", name: { en: "Back", bn: "পিছনে" } },
-];
-/** Turns the book on the picture. */
-export function ViewTab({ view, onView }: { view: BookView; onView: (v: BookView) => void }) {
-  const { L, pick } = useLang();
-  return (
-    <div ref={(el) => { DECK.tab = el; }} className="pointer-events-none fixed right-0 top-0 z-20 flex h-[calc(var(--pic)-var(--dial)-2px)] w-full items-end justify-center lg:w-1/2">
-      <div className="bar pointer-events-auto flex items-center gap-1" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
-        {VIEWS.map((v) => <button key={v.id} className="chip" aria-pressed={v.id === view} onClick={() => onView(v.id)}>{pick(v.name)}</button>)}
-      </div>
+/** One way to buy it. Once it is in the cart, the same button counts the copies. */
+function Way({ solid = false, label, held, price, qty, onAdd, onLess }: {
+  solid?: boolean;
+  label: string;
+  held: (n: number) => string;
+  price: number;
+  qty: number;
+  onAdd: () => void;
+  onLess: () => void;
+}) {
+  const { L } = useLang();
+  const next = useRef<HTMLButtonElement>(null), pressed = useRef(false);
+  // whoever pressed it keeps their place when one button gives way to another
+  useEffect(() => { if (pressed.current) next.current?.focus({ preventScroll: true }); pressed.current = false; }, [qty > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const press = (fn: () => void) => () => { pressed.current = true; fn(); };
+  return qty ? (
+    <div className={`pill stepper ${solid ? "pill-ink" : ""}`}>
+      <button onClick={press(onLess)} aria-label={L(`Remove one: ${label}`, `একটা কমান: ${label}`)}>−</button>
+      <span aria-live="polite">{held(qty)}</span>
+      <button ref={next} onClick={onAdd} aria-label={L(`Add one more: ${label}`, `আরও একটা: ${label}`)}>+</button>
     </div>
+  ) : (
+    <button ref={next} className={`pill ${solid ? "pill-ink" : "pill-quiet"}`} onClick={press(onAdd)}>{label} <Price of={price} /></button>
+  );
+}
+
+/** The first pages, lying open. They come together from the two sides as they are scrolled up to. */
+function Inside({ book, inscription, onOpen }: { book: Book; inscription: string; onOpen: () => void }) {
+  const { L } = useLang();
+  const wrap = useRef<HTMLElement>(null), spread = useRef<HTMLButtonElement>(null);
+  const [pages, setPages] = useState<string[]>([]);
+  useEffect(() => {
+    // drawn only when they are about to be seen
+    let gone = false;
+    const see = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      see.disconnect();
+      void loadFonts().then(() => { if (!gone) setPages(FIRST_PAGES.map((i) => pageDataURL(book, i, inscription))); });
+    }, { rootMargin: "120% 0px" });
+    see.observe(wrap.current!);
+    return () => { gone = true; see.disconnect(); };
+  }, [book, inscription]);
+  useScrub(wrap, ["start end", "center 0.62"], (p) => spread.current?.style.setProperty("--p", p.toFixed(4)));
+  return (
+    <section ref={wrap} className="sec" data-block>
+      <Lines className="side-title" lines={[L("The first pages", "প্রথম কয়েক পাতা")]} />
+      <button ref={spread} className="spread" onClick={onOpen} aria-label={L("Open the book", "বইটা খুলুন")}>
+        {FIRST_PAGES.map((i, k) => <span key={i} className="spread-page">{pages[k] && <img src={pages[k]} alt="" className="fade" draggable={false} />}</span>)}
+      </button>
+      <button className="pill" onClick={onOpen}>{L("Open the book", "বইটা খুলুন")}</button>
+    </section>
   );
 }
 
@@ -103,127 +235,22 @@ function nextBooks(b: Book): { book: Book; why: Bi }[] {
     : [other(near[0]), other(near.find((x) => x.room !== near[0].room)!)];
 }
 
-function BookText({ book, onBook, onAdd, onRemoveOne, inCart, onOpenBook, dedications, onDedication }: Actions & { book: Book }) {
-  const { lang, L, pick, num } = useLang();
-  const [signing, setSigning] = useState(() => !!dedications[book.slug]);
-  const dedication = dedications[book.slug] ?? NO_DEDICATION;
-  const heard = STORIES.filter((s) => s.book === book.slug);
-  const link = (p: { name: string; url: string }, label: string) => (
-    <a className="link-u inline-flex min-h-11 items-center" href={p.url} target="_blank" rel="noreferrer">{label}</a>
-  );
-
-  const bar = (f: Format, name: string, words?: string) => {
-    const qty = inCart(book.slug, f), solid = f === "print" ? "buy-ink" : "";
-    return qty ? (
-      <div className={`buy ${solid}`}>
-        <span><span className="buy-do" aria-live="polite">{L(`${qty} in the cart`, `কার্টে ${num(qty)}টি`)}</span>{name}</span>
-        <span className="flex gap-2">
-          <button className="round" onClick={() => onRemoveOne(book.slug, f)} aria-label={L(`Remove one: ${name}`, `একটা কমান: ${name}`)}>−</button>
-          <button className="round" onClick={() => onAdd(book.slug, f)} aria-label={L(`Add one more: ${name}`, `আরও একটা: ${name}`)}>+</button>
-        </span>
-      </div>
-    ) : f === "signed" && !signing ? (
-      <button className="buy" onClick={() => setSigning(true)}>
-        <span><span className="buy-do">{L("Get it signed", "সই করা কপি নিন")}</span>{L("With a name and a few words, in his hand", "নাম আর দু-একটা কথা, ওঁর হাতে লেখা")}</span>
-        <Price of={priceFor(book, f)} size="l" />
-      </button>
-    ) : (
-      <button className={`buy ${solid}`} onClick={() => onAdd(book.slug, f, words)}>
-        <span><span className="buy-do">{L("Add to cart", "কার্টে রাখুন")}</span>{name}</span>
-        <Price of={priceFor(book, f)} size="l" />
-      </button>
-    );
-  };
-
+function Next({ book, onBook }: { book: Book; onBook: (slug: string) => void }) {
+  const { lang, pick } = useLang();
+  const wrap = useRef<HTMLElement>(null), row = useRef<HTMLDivElement>(null);
+  useScrub(wrap, ["start end", "end start"], (p) => row.current?.style.setProperty("--p", p.toFixed(4)));
   return (
-    <article data-book={book.slug} className="pb-24 lg:pb-44" aria-label={pick(book.title)}>
-      <Lettering as="h2" lang="bn" tall={0.2} text={book.title.bn} />
-      {lang === "en" && <p className="title-2 mt-2">{book.title.en}</p>}
-      <p className="mt-2">
-        {pick(roomById(book.room).name)}, {pick(FORMS[book.form]).toLowerCase()}, {num(book.year)}
-      </p>
-
-      <p className="lead mt-8 max-w-[24em] short:mt-5">{pick(book.hook)}</p>
-      <p className="reading mt-4 max-w-[36em] short:mt-3">{pick(book.synopsis)}</p>
-
-      <div className="mt-8 grid gap-3 short:mt-5">
-        {canSell(book) ? (
-          <>
-            {bar("print", pick(BINDING[book.binding]))}
-            {bar("signed", L("Signed by him", "ওঁর সই করা"), written(dedication) || undefined)}
-            {signing && (
-              <div className="rise pb-6 pt-3">
-                <DedicationForm id={book.slug} value={dedication} onChange={(d) => onDedication(book.slug, d)} onSee={() => onOpenBook(book.slug)} />
-              </div>
-            )}
-          </>
-        ) : (
-          <p className="lead mb-2">{L("We haven’t confirmed the price of this one, so it isn’t on sale here.", "এই বইটার দাম এখনও নিশ্চিত নয়, তাই এখানে বিক্রি হচ্ছে না।")}</p>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <button className="pill" onClick={() => onOpenBook(book.slug)}>{L("Read the first pages", "প্রথম কয়েক পাতা পড়ুন")}</button>
-          {canSell(book)
-            ? book.partner && link(book.partner, L(`Also at ${book.partner.name}`, `${book.partner.name}-এও পাবেন`))
-            : link(SHOP, L(`His other books at ${SHOP.name}`, `${SHOP.name}-এ ওঁর অন্য বই`))}
-        </div>
-        {canSell(book) && <p className="label mt-2">{L("Concept: selling here needs the publisher’s permission first.", "খসড়া: এখানে বিক্রির জন্য আগে প্রকাশকের অনুমতি লাগবে।")}</p>}
+    <section ref={wrap} className="sec !pt-0" data-block>
+      <div ref={row} className="next">
+        <Lines className="side-title" lines={lang === "bn" ? ["এরপর", "পড়ুন"] : ["Read", "next"]} />
+        {nextBooks(book).map(({ book: b, why }) => (
+          <button key={b.slug} className="next-book" onClick={() => onBook(b.slug)}>
+            <Cover book={b} />
+            <span className="title-2">{pick(b.title)}</span>
+            <span className="label">{pick(why)}</span>
+          </button>
+        ))}
       </div>
-
-      {heard.length > 0 && (
-        <section className="mt-16">
-          <h3 className="title-2">{L("Hear it", "শুনুন")}</h3>
-          {heard.map((s) => (
-            <p key={s.id} className="mt-3">
-              <a className="link-u" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.title.en} ${s.show.en}`)}`} target="_blank" rel="noreferrer">
-                <span lang="bn">{s.title.bn}</span>
-              </a>, {pick(s.show)}, {num(pick(s.plays))}
-            </p>
-          ))}
-        </section>
-      )}
-
-      <dl className="mt-16 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
-        {([
-          [L("Publisher", "প্রকাশক"), pick(book.publisher)],
-          [L("Pages", "পাতা"), num(book.pages)],
-          [L("Binding", "বাঁধাই"), pick(BINDING[book.binding])],
-          [L("Language", "ভাষা"), L("Bengali", "বাংলা")],
-          ["ISBN", book.isbn ?? L("To confirm", "জানা যায়নি")],
-        ]).map(([k, v]) => <div key={k}><dt className="label">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
-      </dl>
-      {book.contentNote && (
-        <details className="mt-8">
-          <summary className="link-u min-h-8 w-fit cursor-pointer">{L("Content note", "পড়ার আগে")}</summary>
-          <p className="mt-2">{pick(book.contentNote)}</p>
-        </details>
-      )}
-
-      <section className="mt-16">
-        <h3 className="title-2">{L("Read next", "এরপর পড়ুন")}</h3>
-        <div className="mt-6 grid gap-8 sm:grid-cols-2">
-          {nextBooks(book).map(({ book: b, why }) => (
-            <button key={b.slug} className="link flex flex-col items-start text-left" onClick={() => onBook(b.slug)}>
-              <Cover book={b} className="aspect-[0.68] w-[180px]" />
-              <span lang="bn" className="title-2 mt-4 !text-[28px]">{b.title.bn}</span><span className="label mt-1">{pick(why)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-    </article>
-  );
-}
-
-/** Keeps the price within thumb’s reach on phones. */
-export function BuyBar({ book, inCart, onAdd }: { book: Book; inCart: Actions["inCart"]; onAdd: Actions["onAdd"] }) {
-  const { L, pick, num } = useLang();
-  if (!canSell(book)) return null;
-  const qty = inCart(book.slug, "print");
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
-      <button className="buy buy-ink !rounded-none" onClick={() => onAdd(book.slug, "print")}>
-        <span><span className="buy-do">{qty ? L(`${qty} in the cart`, `কার্টে ${num(qty)}টি`) : L("Add to cart", "কার্টে রাখুন")}</span>{pick(BINDING[book.binding])}</span>
-        <Price of={priceFor(book, "print")} size="l" />
-      </button>
-    </div>
+    </section>
   );
 }

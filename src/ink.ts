@@ -27,8 +27,10 @@ export const wear = (p: Ink) => ({ "--bg": p.bg, "--ink": p.ink, "--accent": p.p
 
 /** Below the shelf. */
 export const SECTIONS = {
-  tonight: { bg: "#141C54", ink: "#F6EBD2", pop: "#FFB52E" }, // ten o'clock, always night
-  signed: { bg: "#A80D27", ink: "#FFF4EC", pop: "#FFFFFF" }, // alta, the red dye
-  about: { bg: "#F7BC12", ink: "#1D1503", pop: "#1D1503" }, // a Kolkata taxi
-  footer: { bg: "#1D1503", ink: "#FFE7A8", pop: "#F7BC12" },
+  start: { bg: "#DDE5E2", ink: "#10241F", pop: "#2C6A5B" }, // morning mist over water
+  tonight: { bg: "#10173F", ink: "#F3EBDA", pop: "#F5C878" }, // ten o'clock, always night
+  signed: { bg: "#7A0D20", ink: "#FFF1EA", pop: "#FFFFFF" }, // alta, the red dye
+  plate: { bg: "#39231F", ink: "#F7E2CC", pop: "#F7E2CC" }, // the dark of the painting that hangs there
+  about: { bg: "#E4E6E1", ink: "#191D1B", pop: "#3A4B45" }, // newsprint
+  footer: { bg: "#16211D", ink: "#ECEFE8", pop: "#ECEFE8" },
 } satisfies Record<string, Ink>;

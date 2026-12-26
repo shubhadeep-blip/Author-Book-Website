@@ -26,8 +26,8 @@ export const ROOMS: Room[] = [
   { id: "thriller", name: { en: "Thriller", bn: "রহস্য" }, light: { en: "Cold light from a window.", bn: "জানলা দিয়ে ঠান্ডা আলো।" }, bg: "#0E4A63", ink: "#DDF3FA", pop: "#8FE0F5" },
   { id: "dark-fantasy", name: { en: "Dark fantasy", bn: "অন্ধকার রূপকথা" }, light: { en: "Moonlight through mist.", bn: "কুয়াশার ভিতর চাঁদের আলো।" }, bg: "#3D2B85", ink: "#E9E3FF", pop: "#C9B8FF" },
   { id: "essays", name: { en: "Essays", bn: "নিজের কথা" }, light: { en: "Plain daylight.", bn: "সাদামাটা দিনের আলো।" }, bg: "#CFE0DA", ink: "#14322C", pop: "#9C2F1B" },
-  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, light: { en: "Late sun.", bn: "পড়ন্ত রোদ।" }, bg: "#F2A79C", ink: "#3F0A18", pop: "#8E0F2A" },
-  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, light: { en: "A yellow street light.", bn: "রাস্তার হলুদ আলো।" }, bg: "#F2B21B", ink: "#221700", pop: "#8A1408" },
+  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, light: { en: "Late sun.", bn: "পড়ন্ত রোদ।" }, bg: "#EFC6BC", ink: "#3F0A18", pop: "#8E0F2A" },
+  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, light: { en: "A yellow street light.", bn: "রাস্তার হলুদ আলো।" }, bg: "#DDB65A", ink: "#221700", pop: "#6E1408" },
 ];
 export const roomById = (id: RoomId) => ROOMS.find((r) => r.id === id)!;
 
@@ -43,6 +43,7 @@ type Right = "yes" | "no" | "unknown";
 export interface Book {
   slug: string;
   title: Bi; // en is the Latin spelling
+  halves?: [string, string]; // a title in one word made of two: on its poster it opens there, and the book stands between them
   alsoSpelled: string[]; // for search
   room: RoomId;
   form: Form;
@@ -179,7 +180,7 @@ export const BOOKS: Book[] = [
     cloth: "#3A130A", foil: "#F7B45E", bg: "#8D2905", ink: "#FFE7CB", pop: "#FFB04A",
   }),
   book({
-    slug: "kaktarua", title: { en: "Kaktarua", bn: "কাকতাড়ুয়া" },
+    slug: "kaktarua", title: { en: "Kaktarua", bn: "কাকতাড়ুয়া" }, halves: ["কাক", "তাড়ুয়া"],
     alsoSpelled: ["Kakatarua", "Kaktaruya", "Kaktadua", "Scarecrow"],
     room: "dark-fantasy", form: "novel", year: 2024, pages: 232, publisher: PATRA, isbn: "9789395635974", binding: "hardcover", listPrice: 325,
     partner: boighar("kaktarua-sayak-aman"),
@@ -192,7 +193,7 @@ export const BOOKS: Book[] = [
     cloth: "#3F1517", foil: "#F6EADF", bg: "#6B1A2A", ink: "#FCEFE4", pop: "#FFFFFF",
   }),
   book({
-    slug: "ghumghat", title: { en: "Ghumghat", bn: "ঘুমঘাট" },
+    slug: "ghumghat", title: { en: "Ghumghat", bn: "ঘুমঘাট" }, halves: ["ঘুম", "ঘাট"],
     alsoSpelled: ["Ghum Ghat", "Ghoomghat"],
     room: "dark-fantasy", form: "novel", year: 2026, pages: 304, publisher: PATRA, isbn: "9789347601651", binding: "hardcover", listPrice: 415,
     partner: boighar("ghumghat-sayak-aman"),
@@ -204,7 +205,7 @@ export const BOOKS: Book[] = [
     cloth: "#26443E", foil: "#F1E0BC", bg: "#24593E", ink: "#FBEFD0", pop: "#FBEFD0",
   }),
   book({
-    slug: "bhasanbari", title: { en: "Bhasanbari", bn: "ভাসানবাড়ি" },
+    slug: "bhasanbari", title: { en: "Bhasanbari", bn: "ভাসানবাড়ি" }, halves: ["ভাসান", "বাড়ি"],
     alsoSpelled: ["Vasanbari", "Bhashanbari", "Bhasan Bari"],
     room: "romance", form: "novel", year: 2020, pages: 224, publisher: BIVA, binding: "paperback",
     hook: { en: "Two hundred years ago an astronomer built a house where a pond used to be.", bn: "দুশো বছর আগে এক জ্যোতির্বিজ্ঞানী বাড়ি বানিয়েছিলেন, যেখানে আগে ছিল একটা পুকুর।" },
@@ -274,7 +275,7 @@ export const BOOKS: Book[] = [
     cloth: "#171717", foil: "#E9C543", bg: "#17150F", ink: "#F6E7B8", pop: "#F2C53D",
   }),
   book({
-    slug: "sayaknama", title: { en: "Sayaknama", bn: "সায়কনামা" },
+    slug: "sayaknama", title: { en: "Sayaknama", bn: "সায়কনামা" }, halves: ["সায়ক", "নামা"],
     alsoSpelled: ["Sayak Nama", "Sayoknama"],
     room: "essays", form: "essays", year: 2026, pages: 176, publisher: PATRA, isbn: "9789347601057", binding: "hardcover", listPrice: 275,
     partner: boighar("sayaknama-sayak-aman"),
