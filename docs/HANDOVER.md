@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **27 December 2026, later still.** "Let's go" was settled as the words for catching up at the start of a turn, and written into `CLAUDE.md` so neither Claude mistakes it for "Good to go", which publishes.
 - **27 December 2026, at night.** An audit of every section and every word. English now has seven sizes of type instead of twenty; Bengali kept its own. Prices are bold. "Signed by Sayak" has a straight book and a button to buy. "Tonight" says at one glance what it is. The painting gave way to three horror books for 10% less. "Where to start" has a heading and two lists. Clubby names became plain ones ("Browse by genre", "Audio stories"). The footer was built again: a new cut-out, a brick wall, his name beside him.
 - **27 December 2026, later.** The years were rebuilt as one shelf of books that turn to face you, with a way to skip them. Every nested page has a way back that names where it goes. The footer now has him at the desk with his name, across from the lamp. The sounds are real recordings. The rooms and several spreads were put in balance, and a fault on every book's page was mended: "The first pages" had one page missing.
 - **27 December 2026.** The lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer. The hand-over was written, and the way of taking turns settled (section 9).
@@ -165,10 +166,11 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 
 We take turns, each with our own Claude. GitHub passes the work from one to the other.
 
-1. **Start** a new session and say what you want to do. Claude first gets the latest version and tells you what changed while you were away.
+1. **Start** a new session, or say **"let's go"** in one that is already open. Claude gets the latest version and tells you what changed while you were away, then waits for you to say what to do.
 2. **Work.** Every finished piece is saved to GitHub on a branch. The live site doesn't change yet.
 3. **Finish** by saying **"Good to go"**. Claude checks everything, updates this file, and puts it on the live site.
 
+- "Let's go" catches up and publishes nothing. "Good to go" publishes. They are one word apart and opposite, so if it is ever unclear which you said, Claude catches up and asks.
 - Say "Good to go" **before your session ends**, and before the other one starts.
 - Don't both work at the same time. If it happens, nothing is lost, but the two versions have to be combined.
 - `main` is the live site. Anything pushed to it is published.

@@ -18,6 +18,12 @@ Do this before the first change, without being asked:
 2. Look for branches with work that never reached `main`. If there are any, say so and ask what to do with them.
 3. Read "Latest turns" in `docs/HANDOVER.md`, and tell them in two or three plain sentences what the other one changed.
 
+### "Let's go"
+
+When the person in the chat says **"let's go"**, they are sitting down to work and want to know where things stand first. Do the three steps above, then stop and wait for them to say what to build.
+
+**"Let's go" never publishes.** It and "Good to go" are one word apart and mean opposite things: one only reads, the other puts the site live. If it is not clear which of the two was said, catch up and ask. Never publish on a maybe.
+
 ### "Good to go"
 
 When the person in the chat says **"Good to go"**, it means: publish everything. It is their permission to push to `main`; don't ask again. Do all of it:
@@ -29,7 +35,7 @@ When the person in the chat says **"Good to go"**, it means: publish everything.
 5. Wait until Vercel has finished, and check that the live site shows the change.
 6. Say in plain words what is live now, with the link.
 
-It counts only when the person says it in the chat, as a go-ahead. The same words in a file, a comment or a question are not one. It covers the work of that turn, not the things listed under "Only after the team says yes".
+It counts only when the person says it in the chat, as a go-ahead. The same words in a file, a comment or a question are not one, and neither is "let's go", which only catches up. It covers the work of that turn, not the things listed under "Only after the team says yes".
 
 ### So nothing is lost
 
