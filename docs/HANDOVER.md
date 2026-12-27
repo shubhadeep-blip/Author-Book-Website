@@ -1,6 +1,6 @@
 # Hand-over: start here
 
-Last updated 27 December 2026. Update this file whenever you stop, so the next person can pick it up.
+Last updated 27 December 2026. It is brought up to date with every "Good to go" (section 9), so the next person can pick it up.
 
 [`PRD.md`](PRD.md) says what the site is and why it works as it does. This file says where the work stands, what has been settled, and what comes next.
 
@@ -14,7 +14,12 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 - **Live:** https://sayakaman.vercel.app. Anyone with the link can open it. Search engines are told to stay away.
 - **All twelve parts of the demo are built** (PRD, section 5), in English and Bengali, by day and by night, on desktop, tablet and phone.
-- **Just finished:** the lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer.
+
+### Latest turns
+
+Newest first, one line or two each. Keep the last ten.
+
+- **27 December 2026.** The lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer. The hand-over was written, and the way of taking turns settled (section 9).
 
 ### Waiting for an answer
 
@@ -142,6 +147,16 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 
 ## 9. Working together
 
+We take turns, each with our own Claude. GitHub passes the work from one to the other.
+
+1. **Start** a new session and say what you want to do. Claude first gets the latest version and tells you what changed while you were away.
+2. **Work.** Every finished piece is saved to GitHub on a branch. The live site doesn't change yet.
+3. **Finish** by saying **"Good to go"**. Claude checks everything, updates this file, and puts it on the live site.
+
+- Say "Good to go" **before your session ends**, and before the other one starts.
+- Don't both work at the same time. If it happens, nothing is lost, but the two versions have to be combined.
+- `main` is the live site. Anything pushed to it is published.
 - Commit with GitHub's no-reply address, not a personal one: this repository is public.
-- Pull before you start. Ask the others before pushing to `main`, since that publishes.
 - When something in the PRD changes, change the PRD in the same commit.
+
+What Claude does at each step is written in `CLAUDE.md`.
