@@ -592,7 +592,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .pay > input:focus-visible { outline-offset: 3px; border-radius: 50%; }
 .pay > span { display: grid; gap: 1px; }
 .pay-name { font-weight: 500; }
-@media (hover: hover) { .pay:not([data-off]):hover > input:not(:checked)::before { scale: 0.45; } }
+@media (hover: hover) { .pay:not([data-off]):hover > input:not(:checked) { background: color-mix(in srgb, currentColor 14%, transparent); } } /* a tint, not a dot: only the one that is chosen has a dot */
 .pay[data-off] { cursor: not-allowed; }
 .pay[data-off] > input, .pay[data-off] .pay-name { opacity: 0.55; }
 .checkout-end { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 40px; }
