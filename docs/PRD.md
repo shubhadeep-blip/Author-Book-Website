@@ -191,7 +191,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 ### 7.3 Six rooms (P0)
 
-The shelf is one row with a gap between groups. Under it, the names of the six rooms turn like a wheel as you scroll: one at full strength, its neighbours dimmed but still readable, that room's covers staggered around it, and the whole page in its colours. In a tall window the covers come in from the sides, so none ever crosses a room's name.
+The shelf is one row with a gap between groups. Under it, the names of the six rooms pass one after another as you scroll: one at full size, its neighbours smaller and dimmed but never bent, and the whole page in its colours. Each room's covers stand around the name in an arrangement made for how many there are, one, three or four, so that both sides weigh the same and no cover touches a name.
 
 | Room | Bengali | Light | Sound (P1, off until tapped) |
 |---|---|---|---|
@@ -304,21 +304,24 @@ First set: "Three for the dark": হাওয়ার রাত, নয়ট�
 6. **Tonight's story.** A window that opens as you arrive. Countdown by day, first paragraph by night.
 7. **Signed by him.** The book opens to its title page and the words draw apart to make room. Later, one real photo or short clip of him signing.
 8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
-9. **About him.** 60 words that light up as they are read, then his years. A number clicks from year
-   to year over one row of covers, which starts with a single book and ends with all of them: the
-   year's own books are laid open, and the older ones close up behind. A book in the row opens when it
-   is pointed at, and the two ends of the row stay where they are. A year he published nothing in is
-   left out. Every book can be reached by keyboard.
-10. **Footer.** Email sign-up, YouTube, picture credits and the concept line. His name is not repeated large: that is how a company ends a page. The first is shown; five are kept, in `src/sections/footers/`:
-    1. **Lamp.** A pleated lamp on a desk. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
+9. **About him.** 60 words that light up as they are read, then his years. All his books stand on one
+   shelf with their spines out. As you scroll the year turns like a counter, that year's books turn to
+   face you, and the ones before turn back. Scrolling only picks the year: each turn takes its own time
+   and can be interrupted, so nothing is ever caught half way. A spine that is pointed at lifts and says
+   its name; clicked, it goes to its year. A cover that faces you opens the book. "Skip the years", at the
+   bottom right, goes on to the footer. In a narrow window the books come one at a time.
+10. **Footer.** Him, a letter when there is news, YouTube, picture credits and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
+    1. **His desk.** He leans at it on the left, in colour, with his first name behind him and his last name in front; the three slide together as the page arrives. On the right stands a pleated lamp. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
     2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
     3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
     4. **Line of the day.** Twenty-four hours in Kolkata as a row of ticks. Dragged past ten, the whole site turns to night.
     5. **Big name.** As it was before: the letter, his name as wide as the window, the small print.
 
-**Chosen on 27 December 2026:** the lamp footer and the growing row of years. The others are kept in case of second thoughts, the big-name footer the site had before among them. `SHOWN` in `src/site.config.ts` says which one visitors see (`footer: 5` brings the big name back). `?try` in the address shows buttons to compare them, and `?footer=5` shows one by itself; neither changes what other people see. A footer that is not shown is not downloaded.
+**Chosen on 27 December 2026:** the footer with the lamp, to which he and his name were added the same day. The others are kept in case of second thoughts, the big-name footer the site had before among them. `SHOWN` in `src/site.config.ts` says which one visitors see (`footer: 5` brings the big name back). `?try` in the address shows buttons to compare them, and `?footer=5` shows one by itself; neither changes what other people see. A footer that is not shown is not downloaded.
 
 ### 8.2 A book
+
+**The way back.** Every page but the first has a way back at the top left that says where it leads: "Back to the books", "Back to Sayaknama", "Back to the cart". It goes to where the visitor came from, at the exact place they left, and the browser's own Back, Esc and ✕ do the same (`src/trail.ts`). Going from book to book with the arrows adds no steps. On phones it is an arrow.
 
 The book stands in the middle with its title above it, as on the home page. Scroll, and on a desktop it turns to show its back and spine while the text passes beside it. Price and button follow in a bar once the first ones have gone. A book we can't sell yet says "Not on sale here yet" and gives one link to a shop.
 
@@ -515,7 +518,7 @@ never tightened. Figures are tabular, so they do not shift as they roll.
 
 A sans runs wider than the condensed Bengali, so anything sized for the Bengali had to be measured
 again: a headline beside a book follows the width of its column, not the height of the window, and
-the years in the timeline are set to clear each other where the numbers trail the covers.
+the figures of the years are each given the room they need.
 
 Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
@@ -523,7 +526,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); a book stands slightly lower where its title has signs under it. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book: a sign may lose a twenty-fifth of the letter's size at most, or ফুল (flower) would read as ফল (fruit).
+- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); every book stands at the same height, a little over the foot of its title, and only a small screen may lower one slightly. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book: a sign may lose a twenty-fifth of the letter's size at most, or ফুল (flower) would read as ফল (fruit).
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned, in a column that stands in the middle. Only short lines are centred.
 - Figures that turn are each given the width of the figure shown, so a number is always evenly spaced.
@@ -567,6 +570,7 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 - Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`).
 - Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises beside the words and crosses the sky above them. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
+- Buttons give a little when pressed. Light slides over a cover that is pointed at. An arrow leans the way it leads. That is all: nothing else moves for its own sake.
 - Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
 - When the page changes, the book travels first and the words follow. Two captions are never on screen together.
 - Only digits roll. Bengali words move whole.
@@ -673,7 +677,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 ### Speed
 
 - Useful content in under 2.5 seconds on a mid-range Android phone on 4G. The words and the way in never wait for the 3D. The book in front is fetched, drawn and shown first; the others follow a little in every frame, between the visitor's own moves. If the 3D cannot load, or the graphics card is taken away for good, flat covers take its place. On a simulated phone (8 Mb/s, no graphics card) the words and the first book both come in at about 3 seconds; before, both took over 9. **Not yet measured on a real phone.**
-- A reload, or the way back from another site, returns to the same place (`src/place.ts`).
+- A reload, or the way back from another site, returns to the same place (`src/trail.ts`).
 - Each drawn book now takes about 17MB of memory, so 17 books would take about 290MB before the graphics card's copy. Load full-size covers only for the current book and its two neighbours, and small ones for the rest.
 - No 3D on Listen, Tonight, Checkout or Help.
 - Turn 3D off automatically on weak phones and when data saver is on.
@@ -683,6 +687,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 - Everything works by keyboard and screen reader. Bengali text is marked `lang="bn"` so it is read correctly.
 - Text contrast at least 4.5, and 3 for large titles, including dimmed ones. Buttons at least 44px. Reached with the keyboard, a button is never under a bar.
 - Sound never starts by itself.
+- **The sounds are recordings of the real things** (`src/assets/sound/book.mp3`, 210 KB, fetched only when sound is turned on): five page turns, a book opened and shut, slid along a shelf, picked up and put down, and a lamp's pull chain. The lamp's click falls at the moment the light changes. Turning on and off are different takes.
 - Many of his listeners may be under 18. Accounts and orders are for adults; younger readers order through a parent.
 - India's new data protection rules bring most duties into force in mid-May 2027, a month after launch. Build for them from the start: ask only for what an order needs, keep marketing consent separate, and allow deletion.
 - A lawyer checks the privacy page, terms, returns, seller details and complaint contact before launch.
@@ -793,6 +798,8 @@ Checked 25 December 2026.
 - Books: [Goodreads author list](https://www.goodreads.com/author/list/18703412.Sayak_Aman), [Boighar](https://boighar.in/product-tag/sayak-aman/) for list prices, [Rokomari](https://www.rokomari.com/book/author/75597/sayak-aman) for biography and other editions
 - Audio: [Midnight Horror Station](https://www.youtube.com/@mhstation), [MoodKolkata's list of his stories](https://moodkolkata.com/series/person/author/sayak-aman) for play counts and lengths
 - Book Fair: [ikbf2027.org](https://ikbf2027.org/), [kolkatabookfair.net](https://www.kolkatabookfair.net/)
+- Sounds, all CC0 (public domain) on Freesound, cut and levelled for the site: lamp [573222](https://freesound.org/s/573222/) by ericnorcross81; pages [271459](https://freesound.org/s/271459/) by bdunis4; opening [164806](https://freesound.org/s/164806/) by exterminat; closing [361164](https://freesound.org/s/361164/) by FunWithSound; put down [387929](https://freesound.org/s/387929/) by rylandbrooks; shelf [365527](https://freesound.org/s/365527/) by Caitlin_100 and [554838](https://freesound.org/s/554838/) by The_Runner_01; picked up [151221](https://freesound.org/s/151221/) by OwlStorm
+- His photograph in the footer: cut from a public poster for an event where he was a guest judge. **We don't have the rights to it.** Ask him for one of his own before anything is public
 - Payment fees: [Razorpay pricing](https://razorpay.com/pricing)
 - Postage: [India Post domestic tariff](https://www.indiapost.gov.in/mailproducts/domesticservices/domestictariff)
 - Book tax: [Taxgamma](https://www.taxgamma.com/gst-rates/gst-on-books.html), [Taxclue](https://taxclue.in/guide/gst-on-books). Secondary sources that conflict on e-books

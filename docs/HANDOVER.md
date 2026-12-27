@@ -19,15 +19,18 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **27 December 2026, later.** The years were rebuilt as one shelf of books that turn to face you, with a way to skip them. Every nested page has a way back that names where it goes. The footer now has him at the desk with his name, across from the lamp. The sounds are real recordings. The rooms and several spreads were put in balance, and a fault on every book's page was mended: "The first pages" had one page missing.
 - **27 December 2026.** The lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer. The hand-over was written, and the way of taking turns settled (section 9).
 
 ### Waiting for an answer
 
-- **Which footer stays.** The lamp is live. The one before it, with his name large, is kept in case the team prefers it.
+- **Two sizes of type.** Nothing was changed; both need a yes first. "Read next" on a book's page is about twice the size of every other heading, and could match them. The small notes (14px) look very small on a large screen, and could grow a little with it.
+- **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`.
+- **Which footer stays.** The one with him and the lamp is shown. The one before, with only his name, is kept in case the team prefers it.
   - Look at it: https://sayakaman.vercel.app/?footer=5
   - Compare all of them: https://sayakaman.vercel.app/?try
   - Bring it back for everyone: in `src/site.config.ts`, change `SHOWN = { footer: 1, … }` to `footer: 5`.
-  - Once it is final, delete `src/try.tsx`, `SHOWN`, and the versions not chosen in `src/sections/footers/` and `src/sections/Years.tsx`, with their styles and pictures.
+  - Once it is final, delete `src/try.tsx`, `SHOWN`, and the versions not chosen in `src/sections/footers/`, with their styles and pictures.
 
 ## 2. Run it
 
@@ -52,7 +55,7 @@ npx tsc --noEmit -p . && npm run build
 ## 3. Next, in this order
 
 1. **Try it on a real Android phone**, on mobile data and inside Facebook's browser. Nobody has yet. Every measurement so far comes from a simulated phone.
-2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They have been measured, never listened to.
+2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They are real recordings now, but were chosen and cut by measurement: nobody has listened to them on the site yet.
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
 4. **Settle the footer** (above), then clean up.
 5. **Rehearse the pitch** (PRD, section 18). Menu → "For the meeting" sets the clock to ten seconds before ten, so the light goes down in front of him.
@@ -72,6 +75,7 @@ Each of these was thought of and put aside. Ask before starting one.
 He has not agreed to anything, so these matter more than any design point.
 
 - **Never write prose, quotes, dedications or notes and present them as his.** The sample pages use Rabindranath Tagore's "Kshudhita Pashan", which is out of copyright, and must keep naming him (`src/standIn.ts`).
+- **His photograph is not ours.** Don't alter his face or body, and use it nowhere but in this demo.
 - **No payments and no personal details.** The checkout is a pretend one, and the email forms send nothing.
 - **Hidden from search engines** (`index.html` and `vercel.json`).
 - **The footer always says "Concept, not an official site."** Every version of it.
@@ -86,6 +90,7 @@ He has not agreed to anything, so these matter more than any design point.
 | Poster titles | All four in one size, whole and centred above the book, by day and by night |
 | Scrolling | **On the four posters and the shelf, one scroll is one step**, however hard the flick. Everything below scrolls freely |
 | Order of the books | One order everywhere: `SHELF` in `src/site.config.ts` |
+| Way back | Every nested page has one, top left, and it returns to the exact place |
 | Timeline rail and radio dial | Taken out: they made the middle feel tight |
 | Password | Taken off on purpose |
 
@@ -117,9 +122,11 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Printed pages and covers in the 3D books | `src/textures.ts`, `src/binding.ts`, `src/matter.ts` |
 | One scroll, one book | `src/turner.ts` |
 | Everything that moves with the scroll | `src/motion.ts`, `src/scrub.ts` |
+| Way back, and where each page was left | `src/trail.ts` |
 | Ten o'clock, Kolkata time | `src/clock.ts` |
 | Light at the pointer by night | `src/lamplight.ts` |
-| Sounds, all made in code | `src/audio.ts` |
+| Sounds: which, when and how loud | `src/audio.ts`, one file of recordings in `src/assets/sound/` |
+| His photograph | `src/assets/him/`, placed by `src/sections/footers/Desk.tsx` |
 | English and Bengali | `src/i18n.tsx`; words sit beside each other as `L("English", "বাংলা")` |
 
 Left over from earlier, and no longer describing the site: `arena-prompt.md` (the brief for the first demo, about an invented author), `docs/font-options.html` and `docs/font-try-on.html` (the fonts that were considered).
@@ -133,6 +140,7 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **The front book loads first**, the others afterwards, a little in each frame. Words and buttons never wait for the 3D. If the 3D can't load, flat covers take its place.
 - **After changing a picture in `src/assets/scenes/`,** run `python3 scripts/ink.py` (needs Pillow). The posters use the baked copies in `scenes/ink/`.
 - **A new drawing on a book's page** must wait for the fonts, or it is kept in the wrong typeface.
+- **Look for a class name before using it.** All styles share one file. A kept footer and the book page both used `.spread`, and for a while every book lost its right-hand page.
 - **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
 - **A sign under a Bengali letter must never hide behind the book:** ফুল (flower) then reads as ফল (fruit). `Deck.tsx` measures for it.
 - Some installed packages are not used by the site (react-query, react-form, react-router, zod, drei). They were left on purpose and are not sent to visitors.
