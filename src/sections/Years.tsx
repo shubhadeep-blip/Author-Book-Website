@@ -1,216 +1,218 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { useReducedMotion } from "motion/react";
-import { BOOKS, type Book } from "../site.config";
+import { BOOKS, thickness, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
-import { clamp01, lerp } from "../stageState";
+import { BOOK_H, BOOK_W, lerp } from "../stageState";
 import { onFonts, widthOf } from "../components/Lettering";
 import { Cover, lightAt } from "../components/Paper";
-import { put, smoother, turned } from "../motion";
-import { PINNED_SCENE, useLean, useScrub, useStill } from "../components/Reveal";
-import { useVersion } from "../try";
+import { Skip } from "../components/Icons";
+import { damp, moving, put, smoother, type Damped } from "../motion";
+import { PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
 
-const FIRST = Math.min(...BOOKS.map((b) => b.year)), LATEST = Math.max(...BOOKS.map((b) => b.year));
-const YEARS: { year: number; books: Book[] }[] = Array.from({ length: LATEST - FIRST + 1 }, (_, i) => ({ year: FIRST + i, books: BOOKS.filter((b) => b.year === FIRST + i) })).filter(({ books }) => books.length);
-const LAST_YEAR = YEARS.length - 1;
-/** Each place of the number is a wheel with only the figures it needs. `turnsAt`: the years at which it moves on to the next. */
+/** The books in the order they came out, and the years he published in. */
+const ROW = [...BOOKS].sort((a, b) => a.year - b.year);
+const YEARS = [...new Set(ROW.map((b) => b.year))];
+const placesOf = (year: number) => ROW.flatMap((b, i) => (b.year === year ? [i] : []));
+const thick = (b: Book) => thickness(b) / BOOK_H, WIDE = BOOK_W / BOOK_H; // as shares of a book's height
+/** Room on either side of a book that faces the reader, as a share of its height. */
+const AIR = 0.03;
+/** How wide the shelf gets, in heights of a book, in the fullest year. */
+const FULLEST = Math.max(...YEARS.map((y) => ROW.reduce((w, b) => w + (b.year === y ? WIDE + 2 * AIR : thick(b)), 0)));
+
+/** The figures each place of the number needs, and which of them each year shows. */
 const WHEELS = [0, 1, 2, 3].map((place) => {
-  const all = YEARS.map(({ year }) => String(year)[place]), figures = [all[0]], turnsAt: number[] = [];
-  all.forEach((f, i) => { if (i && f !== all[i - 1]) { figures.push(f); turnsAt.push(i - 1); } });
-  return { figures, turnsAt };
+  const all = YEARS.map((y) => String(y)[place]), figures = all.filter((f, i) => f !== all[i - 1]);
+  let n = 0;
+  return { figures, at: all.map((f, i) => (i && f !== all[i - 1] ? ++n : n)) };
 });
 
-/** The books in the order they came out, each with the place of its year and its own place in that year. */
-const ROW = YEARS.flatMap(({ year, books }, k) => books.map((book, j) => ({ book, year, k, j })));
-
-type Dial = { els: (HTMLSpanElement | null)[]; x: number };
 type Ways = { onBook: (slug: string) => void; onGo: (y: number) => void };
+const TITLE = { en: "His books by year", bn: "সাল ধরে ওঁর বই" };
+const TURN = 0.3, WHEEL = 0.26; // how long a book, and a figure, takes to come round: about twice this, in seconds
 
-/** The number clicks over by itself, halfway: wherever the page stops, it shows a whole year. */
-const turn = (dial: Dial, x: number) => {
-  dial.x = x;
-  WHEELS.forEach(({ turnsAt }, i) => {
-    const el = dial.els[i], n = turnsAt.filter((at) => x - at >= 0.5).length;
-    if (!el) return;
-    put(el, "transform", `translate3d(0, ${(-1.1 * n).toFixed(1)}em, 0)`);
-    put(el.parentElement, "width", (el.children[n] as HTMLElement).dataset.wide!); // each place as wide as the figure in it, so all stand evenly
-  });
-};
-function Wheels({ at }: { at: RefObject<Dial> }) {
+export default function Years(ways: Ways) {
+  return useStill() ? <Still {...ways} /> : <Shelf {...ways} />;
+}
+
+/** Four small drums, as on an old counter. A figure turns away as the next one comes round. */
+function Number({ drums }: { drums: RefObject<(HTMLSpanElement | null)[]> }) {
   const { lang } = useLang();
-  const [, again] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => onFonts(again), []);
-  useLayoutEffect(() => turn(at.current, at.current.x)); // in another language, or typeface, they have other widths
   return (
-    <p className="years-number years-wheels" aria-hidden>
-      {WHEELS.map(({ figures }, i) => <span key={i}><span ref={(el) => { at.current.els[i] = el; }}>{figures.map((f, j) => <span key={j} data-wide={`${widthOf(digits(f, lang), lang).toFixed(3)}em`}>{digits(f, lang)}</span>)}</span></span>)}
+    <p className="years-number years-drums" aria-hidden>
+      {WHEELS.map(({ figures }, i) => <span key={i} ref={(el) => { drums.current[i] = el; }}>{figures.map((f, j) => <span key={j}>{digits(f, lang)}</span>)}</span>)}
     </p>
   );
 }
-/** Which year the page has come to: it lingers on each, and moves on in between. */
-const yearAt = (p: number) => {
-  const t = clamp01(p) * LAST_YEAR, i = Math.min(LAST_YEAR - 1, Math.floor(t)), r = t - i;
-  return i + 0.18 * r + 0.82 * turned(r);
-};
-/** The titles of a year, under its covers; or of the one cover that is pointed at. */
-function Said({ books }: { books: Book[] }) {
-  const { pick } = useLang();
-  return <p key={books[0].slug} className="years-said swap">{books.map((b) => pick(b.title)).join(", ")}</p>;
+
+/** The printed spine, drawn as on the 3D book and at the size it is seen. */
+function useSpines(row: RefObject<HTMLElement | null>, wrap: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let gone = false;
+    const near = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      const { drawSpine, loadCover, loadFonts } = await import("../textures");
+      await loadFonts();
+      for (const [i, b] of ROW.entries()) {
+        if (b.cover.spine) await loadCover(b);
+        const at = row.current?.children[i]?.querySelector(".years-spine");
+        if (gone || !at) return;
+        const c = drawSpine(b, at.clientHeight * Math.min(2, window.devicePixelRatio || 1));
+        c.className = "years-print";
+        at.prepend(c);
+        await new Promise((r) => setTimeout(r, 0)); // one at a time, between frames
+      }
+    }, { rootMargin: "150% 0px" });
+    near.observe(wrap.current!);
+    return () => { gone = true; near.disconnect(); row.current?.querySelectorAll(".years-print").forEach((c) => c.remove()); };
+  }, [row, wrap]);
 }
 
-export default function Years(ways: Ways) {
-  const version = useVersion("years"), still = useStill();
-  if (version === 3) return <Index {...ways} />;
-  if (version === 4) return <AsItWas {...ways} />;
-  if (still) return <Still {...ways} />;
-  return version === 2 ? <Strip {...ways} /> : <Growing {...ways} />;
-}
+/**
+ * Every book he has written stands on one shelf, spine out. As the page is scrolled the year moves on,
+ * and the books of that year turn round to show their covers while the last ones turn back. The page
+ * only says which year it is: the turning runs by itself, so nothing is ever left half way. A narrow
+ * window has room for one cover, so there the books turn out one after another.
+ */
+function Shelf({ onBook, onGo }: Ways) {
+  const { L, lang, pick, num } = useLang();
+  const wrap = useRef<HTMLElement>(null), row = useRef<HTMLOListElement>(null), drums = useRef<(HTMLSpanElement | null)[]>([]);
+  const size = useRef({ h: 0, all: 0 }), figures = useRef<number[][]>([]);
+  const turns = useRef<Damped[]>(ROW.map((b) => ({ v: b.year === YEARS[0] ? 1 : 0, vel: 0 })));
+  const wheels = useRef<Damped[]>(WHEELS.map(() => ({ v: 0, vel: 0 })));
+  const since = useRef(0), first = useRef(true);
+  const [single, setSingle] = useState(false), [step, setStep] = useState(0), [over, setOver] = useState<number | null>(null);
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useSpines(row, wrap);
 
-const TITLE = { en: "His books by year", bn: "সাল ধরে ওঁর বই" };
+  const last = (single ? ROW : YEARS).length - 1, now = Math.min(step, last);
+  const facing = single ? [now] : placesOf(YEARS[now]), year = ROW[facing[0]].year;
+  useScrub(wrap, PINNED_SCENE, (p) => setStep(Math.round(p * last)));
 
-/** One row, which starts with a single book and ends with all of them. Those of the year are laid open; the older ones close up behind. */
-function Growing({ onBook, onGo }: Ways) {
-  const { pick, num } = useLang();
-  const wrap = useRef<HTMLElement>(null), row = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 });
-  const size = useRef({ w: 0, all: 0, tight: 0, open: [] as number[] });
-  const [year, setYear] = useState(0), [over, setOver] = useState<number | null>(null);
-  useScrub(wrap, PINNED_SCENE, (p) => {
-    const el = row.current, { w, all, tight, open } = size.current;
-    if (!el || !w) return;
-    const x = yearAt(p * 1.06); // it stands still for a moment once they are all there
-    turn(wheels.current, x);
-    setYear(Math.round(x));
-    let at = 0, end = 0;
-    const spots = ROW.map(({ k, j }) => {
-      const d = x - k, here = k ? smoother(-0.85 + 0.1 * j, -0.3 + 0.08 * j, d) : 1, now = 1 - smoother(0.15, 0.85, d);
-      const spot = { left: at, here, now };
-      end = Math.max(end, at + w * here);
-      at += here * lerp(tight, open[k], now);
-      return spot;
+  /** Everything where it belongs, from how far each book and each figure has come round. */
+  const draw = useRef(() => {});
+  draw.current = () => {
+    const el = row.current, { h, all } = size.current;
+    if (!el || !h) return;
+    let x = 0, mid = 0, sum = 0;
+    const spots = ROW.map((b, i) => {
+      const t = turns.current[i].v, a = (t * Math.PI) / 2, air = AIR * h * t;
+      const spine = thick(b) * h * Math.cos(a), cover = WIDE * h * Math.sin(a), left = x + air;
+      x = left + spine + cover + air;
+      mid += t * (left + spine + cover / 2);
+      sum += t;
+      return { t, left, spine };
     });
+    const start = single ? all / 2 - mid / (sum || 1) : (all - x) / 2;
     ([...el.children] as HTMLElement[]).forEach((li, i) => {
-      const { left, here, now } = spots[i];
-      put(li, "transform", `translate3d(${((all - end) / 2 + left + (1 - here) * w * 0.5).toFixed(1)}px, ${((1 - here) * 34).toFixed(1)}%, 0)`);
-      put(li, "opacity", here.toFixed(3));
-      put(li.firstElementChild as HTMLElement, "pointerEvents", here > 0.6 ? "auto" : "none");
-      lightAt(li, 0.2 + 0.5 * here + 0.3 * (1 - now));
+      const { t, left, spine } = spots[i], [face, name] = li.firstElementChild!.children as unknown as HTMLElement[], [side, front] = face.children as unknown as HTMLElement[];
+      put(li, "transform", `translate3d(${(start + left).toFixed(2)}px, 0, 0)`);
+      put(face, "transform", `translate3d(${spine.toFixed(2)}px, 0, 0) rotateY(${(-90 * t).toFixed(2)}deg)`);
+      put(side, "visibility", t > 0.996 ? "hidden" : "visible");
+      put(front, "visibility", t < 0.004 ? "hidden" : "visible");
+      put(side, "--dark", (0.75 * t).toFixed(3));
+      put(front, "--dark", (0.7 * (1 - t) ** 1.5).toFixed(3));
+      put(name, "opacity", smoother(0.72, 1, t).toFixed(3));
+      lightAt(front, 0.1 + 0.8 * t);
     });
+    drums.current.forEach((drum, i) => {
+      const w = figures.current[i], { v } = wheels.current[i];
+      if (!drum || !w) return;
+      const k = Math.min(w.length - 1, Math.floor(v));
+      put(drum, "width", `${lerp(w[k], w[k + 1] ?? w[k], v - k).toFixed(4)}em`);
+      ([...drum.children] as HTMLElement[]).forEach((f, j) => {
+        const d = j - v, far = Math.abs(d);
+        put(f, "visibility", far > 0.98 ? "hidden" : "visible");
+        put(f, "opacity", (1 - smoother(0.1, 0.8, far)).toFixed(3));
+        put(f, "transform", `translate(-50%, ${(d * 52).toFixed(2)}%) rotateX(${(-d * 62).toFixed(2)}deg)`);
+      });
+    });
+  };
+
+  // the turning itself: one frame of it, for as long as anything is still on its way
+  const want = useRef({ facing, digits: WHEELS.map(() => 0) });
+  want.current = { facing, digits: WHEELS.map(({ at }) => at[YEARS.indexOf(year)]) };
+  const run = useRef((dt: number) => {
+    since.current += dt;
+    let still = true;
+    const go = (o: Damped, to: number, time: number) => {
+      if (Math.abs(o.v - to) < 0.0015 && Math.abs(o.vel) < 0.01) { o.v = to; o.vel = 0; return; }
+      damp(o, to, time, dt);
+      still = false;
+    };
+    const { facing: out, digits: figs } = want.current;
+    // the old ones start back at once; the new ones follow, each a moment after the one before
+    turns.current.forEach((o, i) => {
+      const n = out.indexOf(i);
+      if (n >= 0 && o.v < 0.5 && since.current < 0.06 + 0.07 * n) { still = false; return; }
+      go(o, n < 0 ? 0 : 1, TURN);
+    });
+    wheels.current.forEach((o, i) => go(o, figs[i], WHEEL));
+    draw.current();
+    if (still) moving.delete(run.current);
+  });
+  useEffect(() => {
+    since.current = 0;
+    if (first.current) { // wherever the page is opened, the right year is simply there
+      first.current = false;
+      const { facing: out, digits: figs } = want.current;
+      turns.current.forEach((o, i) => { o.v = out.includes(i) ? 1 : 0; o.vel = 0; });
+      wheels.current.forEach((o, i) => { o.v = figs[i]; o.vel = 0; });
+    }
+    moving.add(run.current);
+  }, [now, single]);
+  useEffect(() => { const f = run.current; return () => { moving.delete(f); }; }, []);
+
+  useEffect(() => onFonts(again), []);
+  useLayoutEffect(() => { // in another language, or typeface, the figures have other widths
+    figures.current = WHEELS.map(({ figures: f }) => f.map((c) => widthOf(digits(c, lang), lang)));
+    draw.current();
   });
   useLayoutEffect(() => {
     const el = row.current!;
     const measure = () => {
-      const w = (el.firstElementChild as HTMLElement).offsetWidth, all = el.offsetWidth, gap = w * 0.09, before = YEARS.map((_, k) => ROW.filter((r) => r.k < k).length);
-      const room = Math.min(...YEARS.map(({ books }, k) => (before[k] ? (all - books.length * (w + gap) + gap) / before[k] : Infinity)));
-      const tight = Math.max(w * 0.07, Math.min(w * 0.5, room));
-      size.current = { w, all, tight, open: YEARS.map(({ books }, k) => Math.min(w + gap, books.length > 1 ? (all - w - tight * before[k]) / (books.length - 1) : Infinity)) };
+      const h = el.offsetHeight, all = el.offsetWidth;
+      if (!h) return;
+      size.current = { h, all };
+      setSingle(FULLEST * h > all + 1);
+      draw.current();
     };
     measure();
     const see = new ResizeObserver(measure);
     see.observe(el);
     return () => see.disconnect();
   }, []);
-  // pointed at, a book in the row is laid open: the nearest make room for it, and the two ends stay where they are
-  const part = (i: number) => {
-    const last = ROW.filter(({ k }) => k <= year).length - 1;
-    if (over === null || over >= last || i > last) return "0px";
-    const { w, tight, open } = size.current, need = Math.max(0, w * 1.09 - (ROW[over].k === year ? open[year] : tight));
-    const right = last - over - 1, toLeft = !over ? 0 : right ? need / 2 : need;
-    return `${(i <= over ? (over ? (-toLeft * i) / over : 0) : right ? ((need - toLeft) * (last - i)) / right : 0).toFixed(1)}px`;
-  };
-  const go = (k: number) => {
-    const el = wrap.current!;
-    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * k) / LAST_YEAR / 1.06);
-  };
-  return (
-    <section ref={wrap} id="years" data-ground="about" className="years-grow relative z-30" data-block aria-label={pick(TITLE)}>
-      <div className="stage years">
-        <Wheels at={wheels} />
-        <ol ref={row} className="years-row" onPointerLeave={() => setOver(null)}>
-          {ROW.map(({ book, year, k }, i) => (
-            <li key={book.slug}>
-              <button
-                style={{ "--x": part(i) } as CSSProperties} data-over={over === i || undefined} aria-label={`${pick(book.title)}, ${num(year)}`}
-                onPointerEnter={(e) => { if (e.pointerType === "mouse") setOver(i); }}
-                onClick={() => onBook(book.slug)} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) { go(k); setOver(i); } }} onBlur={() => setOver(null)}
-              >
-                <Cover book={book} />
-              </button>
-            </li>
-          ))}
-        </ol>
-        <Said books={over === null ? YEARS[year].books : [ROW[over].book]} />
-      </div>
-    </section>
-  );
-}
 
-/** All his covers in one long strip, the year in the middle lit and the others waiting beside it. */
-function Strip({ onBook, onGo }: Ways) {
-  const { pick, num } = useLang();
-  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 }), middles = useRef<number[]>([]);
-  const [year, setYear] = useState(0);
-  useScrub(wrap, PINNED_SCENE, (p) => {
-    const el = track.current, m = middles.current;
-    if (!el || !m.length) return;
-    const x = yearAt(p), i = Math.min(LAST_YEAR - 1, Math.floor(x));
-    put(el, "transform", `translate3d(${(-lerp(m[i], m[i + 1], x - i)).toFixed(1)}px, 0, 0)`);
-    turn(wheels.current, x);
-    setYear(Math.round(x));
-    ([...el.children] as HTMLElement[]).forEach((li, i) => {
-      put(li, "opacity", (1 - 0.7 * smoother(0.15, 0.85, Math.abs(i - x))).toFixed(3));
-      lightAt(li, 0.5 - (i - x) * 0.5);
-    });
-  });
-  useLean(track);
-  useLayoutEffect(() => {
-    const el = track.current!;
-    const measure = () => { middles.current = ([...el.children] as HTMLElement[]).map((li) => li.offsetLeft + li.offsetWidth / 2); };
-    measure();
-    const see = new ResizeObserver(measure);
-    see.observe(el);
-    return () => see.disconnect();
-  }, []);
-  const go = (k: number) => {
-    const el = wrap.current!;
-    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * k) / LAST_YEAR);
+  const goTo = (i: number) => {
+    const el = wrap.current!, k = single ? i : YEARS.indexOf(ROW[i].year);
+    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * k) / last);
   };
+  const skip = () => { const el = wrap.current!; onGo(el.getBoundingClientRect().bottom + window.scrollY); };
   return (
-    <section ref={wrap} id="years" data-ground="about" className="years-grow relative z-30" data-block aria-label={pick(TITLE)}>
-      <div className="stage years">
-        <Wheels at={wheels} />
-        <ol ref={track} className="years-strip">
-          {YEARS.map(({ year, books }, k) => (
-            <li key={year} className="years-books">
-              {books.map((b, j) => (
-                <button key={b.slug} style={{ "--way": j % 2 ? -1 : 1 } as CSSProperties} onClick={() => onBook(b.slug)} aria-label={`${pick(b.title)}, ${num(year)}`} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) go(k); }}>
-                  <Cover book={b} />
+    <section ref={wrap} id="years" data-ground="about" className="years-scene relative z-30" data-single={single || undefined} data-block aria-label={pick(TITLE)}>
+      <div className="stage years" style={{ "--fullest": FULLEST } as CSSProperties}>
+        <p className="sr-only" aria-live="polite">{num(year)}</p>
+        <Number drums={drums} />
+        <ol ref={row} className="years-row" data-over={over !== null || undefined} onPointerLeave={() => setOver(null)}>
+          {ROW.map((book, i) => {
+            const out = facing.includes(i);
+            return (
+              <li key={book.slug} style={{ "--thick": thick(book), "--cloth": book.cloth } as CSSProperties}>
+                <button
+                  data-out={out || undefined} data-over={over === i || undefined} aria-label={`${pick(book.title)}, ${num(book.year)}`}
+                  onPointerEnter={(e) => { if (e.pointerType === "mouse") setOver(out ? null : i); }}
+                  onClick={() => { setOver(null); if (out) onBook(book.slug); else goTo(i); }}
+                  onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) goTo(i); }}
+                >
+                  <span className="years-turn"><span className="years-spine" /><span className="years-front"><Cover book={book} /></span></span>
+                  <span className="years-name">{pick(book.title)}</span>
+                  <span className="years-tip">{pick(book.title)}, {num(book.year)}</span>
                 </button>
-              ))}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
-        <Said books={YEARS[year].books} />
+        <button className="years-skip link-u bar" onClick={skip}>{L("Skip the years", "সালগুলো পেরিয়ে যান")}<Skip /></button>
       </div>
-    </section>
-  );
-}
-
-/** One still page, as at the front of a book: his years down the side, and the titles of each. A title that is pointed at shows its cover. */
-function Index({ onBook }: Ways) {
-  const { pick, num } = useLang();
-  const [over, setOver] = useState(ROW[ROW.length - 1].book.slug);
-  return (
-    <section id="years" data-ground="about" className="sec one years-index" data-block aria-label={pick(TITLE)}>
-      <ol>
-        {YEARS.map(({ year, books }) => (
-          <li key={year}>
-            <span className="title-2">{num(year)}</span>
-            <span className="years-titles">
-              {books.map((b) => <button key={b.slug} lang="bn" className="title-2" data-over={over === b.slug || undefined} onPointerEnter={() => setOver(b.slug)} onFocus={() => setOver(b.slug)} onClick={() => onBook(b.slug)}>{b.title.bn}</button>)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="years-shown" aria-hidden>{BOOKS.map((b) => <span key={b.slug} data-over={over === b.slug || undefined}><Cover book={b} /></span>)}</div>
     </section>
   );
 }
@@ -221,87 +223,13 @@ function Still({ onBook }: Ways) {
   return (
     <section id="years" data-ground="about" className="sec" data-block aria-label={pick(TITLE)}>
       <ol className="years-still">
-        {YEARS.map(({ year, books }) => (
+        {YEARS.map((year) => (
           <li key={year}>
             <p className="years-number">{num(year)}</p>
-            <div className="years-books">{books.map((b) => <button key={b.slug} onClick={() => onBook(b.slug)} aria-label={`${pick(b.title)}, ${num(year)}`}><Cover book={b} /></button>)}</div>
+            <div className="years-books">{placesOf(year).map((i) => <button key={i} onClick={() => onBook(ROW[i].slug)} aria-label={`${pick(ROW[i].title)}, ${num(year)}`}><Cover book={ROW[i]} /></button>)}</div>
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-/** Scrolling down moves along the years: the number turns like the counter of an old radio, and each year's covers pass under it. */
-function AsItWas({ onBook, onGo }: Ways) {
-  const { L, pick, num } = useLang();
-  const still = useReducedMotion();
-  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 });
-  const col = useRef(0);
-  const place = useRef((_: number) => {});
-  place.current = (p) => {
-    const el = track.current;
-    if (!el || still) return;
-    const t = p * LAST_YEAR, i0 = Math.min(LAST_YEAR - 1, Math.floor(t)), r = t - i0, w = col.current;
-    const x = i0 + 0.18 * r + 0.82 * turned(r); // it lingers on a year, and moves on in between
-    put(el, "transform", `translate3d(${(-x * w).toFixed(1)}px, 0, 0)`);
-    // the number clicks over by itself, halfway: wherever the page stops, it shows a whole year
-    turn(wheels.current, x);
-    ([...el.children] as HTMLElement[]).forEach((li, i) => {
-      const d = i - x, far = Math.abs(d), out = far > 1.15;
-      // one year at a time: the one you are on stands alone. A faded one stays in the tab order, and
-      // tabbing to it brings the page to it; meanwhile it takes no presses.
-      const near = 1 - smoother(0.3, 0.86, far);
-      put(li, "visibility", out ? "hidden" : "visible");
-      put(li, "opacity", near.toFixed(3));
-      put(li, "pointerEvents", near < 0.4 ? "none" : "auto");
-      if (out) return;
-      li.querySelectorAll<HTMLElement>("[data-part]").forEach((part) => {
-        const k = Number(part.dataset.part); // each cover a little ahead of the one before
-        put(part, "transform", `translate3d(${(d * w * (0.06 + 0.12 * k)).toFixed(1)}px, 0, 0)`);
-      });
-      lightAt(li, 0.5 - d * 0.5);
-    });
-  };
-  useLean(track);
-  useScrub(wrap, PINNED_SCENE, (p) => place.current(p));
-  useLayoutEffect(() => {
-    if (still) return;
-    const measure = () => {
-      col.current = (track.current!.firstElementChild as HTMLElement).offsetWidth;
-      wrap.current!.style.height = `calc(100svh + ${Math.round(col.current * LAST_YEAR)}px)`;
-    };
-    measure();
-    const see = new ResizeObserver(measure);
-    see.observe(track.current!.firstElementChild!);
-    return () => see.disconnect();
-  }, [still]);
-  const go = (i: number) => {
-    const el = wrap.current!;
-    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * i) / LAST_YEAR);
-  };
-  return (
-    <section ref={wrap} id="years" data-ground="about" className="relative z-30" data-block aria-label={L("His books by year", "সাল ধরে ওঁর বই")}>
-      <div className={still ? "sec" : "stage years"}>
-        {!still && <Wheels at={wheels} />}
-        <ol ref={track} className={still ? "years-still" : "years-track"}>
-          {YEARS.map(({ year, books }, i) => (
-            <li key={year}>
-              <p className={still ? "years-number" : "sr-only"}>{num(year)}</p>
-              <div className="years-books">
-                {books.map((b, j) => (
-                  <button
-                    key={b.slug} data-part={j} style={{ "--way": j % 2 ? -1 : 1 } as CSSProperties} onClick={() => onBook(b.slug)} aria-label={`${pick(b.title)}, ${num(year)}`}
-                    onFocus={(e) => { if (!still && e.currentTarget.matches(":focus-visible")) go(i); }}
-                  >
-                    <Cover book={b} />
-                  </button>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
     </section>
   );
 }

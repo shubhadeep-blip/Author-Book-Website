@@ -168,9 +168,9 @@ const FOIL = { cloth: "rgb(0,244,0)", foil: "rgb(0,84,150)" };
 type Coat = "colour" | "foil";
 
 const SH = 960; // a spine's height in drawing units
-function spineCanvas(book: Book, coat: Coat): HTMLCanvasElement {
+function spineCanvas(book: Book, coat: Coat, k = isNarrow() ? 1.2 : 1.6): HTMLCanvasElement {
   const H = SH, W = (H * thickness(book)) / BOOK_H; // true proportions, so type is never stretched
-  const [c, ctx] = cnv(W, H, isNarrow() ? 1.2 : 1.6);
+  const [c, ctx] = cnv(W, H, k);
   const img = book.cover.spine ? images.get(book.cover.spine) : undefined;
   if (img) {
     fill(ctx, img, W, H);
@@ -194,6 +194,9 @@ function spineCanvas(book: Book, coat: Coat): HTMLCanvasElement {
   ctx.fillText(book.title.bn, 472, 2);
   return c;
 }
+
+/** The same spine for the page itself, `px` high. */
+export const drawSpine = (b: Book, px: number) => spineCanvas(b, "colour", px / SH);
 
 /** The real backs are not to hand, so this is a plain one of our own that says what the book is. */
 function backCanvas(book: Book, coat: Coat): HTMLCanvasElement {

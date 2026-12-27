@@ -312,6 +312,9 @@ let here = 1;
 const panelSnap = new Map<string, number | null>(); // offsets when the view changed
 const panelNow = new Map<string, number | null>();
 
+/** Whatever moves by itself for a while, called once a frame with the seconds since the last. It takes itself out when it has come to rest. */
+export const moving = new Set<(dt: number) => void>();
+
 /** Parts of the page whose covers tip with its speed. */
 export const leaning = new Set<HTMLElement>();
 const speed: Damped = { v: 0, vel: 0 };
@@ -360,6 +363,7 @@ export function tick(at?: number) {
   M.speed = damp(speed, jump || S.reduced ? 0 : Math.max(-4, Math.min(4, moved / dt / (window.innerHeight || 1))), 0.22, dt);
   if (Math.abs(M.speed) < 0.004) M.speed = 0;
   scrubAll(target);
+  for (const run of moving) run(dt);
   for (const el of leaning) put(el, "--lean", (M.speed / 4).toFixed(3));
   if (jump || (S.mode === "home" && target - sectionPx() * PINNED > pinHeight() * 0.98)) M.y = target;
   M.y += (target - M.y) * (S.reduced ? 1 : follow(RATE.scroll, dt));

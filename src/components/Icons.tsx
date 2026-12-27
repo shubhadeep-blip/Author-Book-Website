@@ -40,6 +40,15 @@ export function Arrow({ dir }: { dir: "left" | "right" }) {
   );
 }
 
+/** On to what comes after this. */
+export function Skip() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M8 2.5 V11 M4.2 7.4 L8 11.2 L11.8 7.4 M4 14 H12" />
+    </svg>
+  );
+}
+
 /** A loudspeaker: its sound comes out of it when it is on, and a line crosses it when it is off. */
 export function SoundIcon({ on }: { on: boolean }) {
   return (
