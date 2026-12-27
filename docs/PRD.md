@@ -105,7 +105,7 @@ The Kolkata Book Fair runs from 22 January to 3 February 2027. Show him **before
 6. The 10 PM change, with a switch so you can trigger it in the meeting
 7. "Heard it? Now read it", with five stories
 8. Typing a dedication and seeing it on the title page (already built, needs the changes in 7.6)
-9. Cart, with a pretend checkout
+9. Cart and a checkout page. Both are pretend: nothing is sent, saved or charged
 10. The Bengali switch, on the home page and those five book pages
 11. "Where to start", with the new answers
 12. Tonight's story page, with a countdown and placeholder text
@@ -193,7 +193,12 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 **On the site they are called genres:** "Browse by genre" stands over them. "Room" is only our own word for them, here and in the code.
 
-The shelf is one row with a gap between groups. Under it, the names of the six rooms pass one after another as you scroll: one at full size, its neighbours smaller and dimmed but never bent, and the whole page in its colours. Each room's covers stand around the name in an arrangement made for how many there are, one, three or four, so that both sides weigh the same and no cover touches a name.
+The shelf is one row with a gap between groups. Under it the genres have a section of their own. There are three versions to choose from, and the one before (`SHOWN.rooms`, or `?rooms=1` to `4` in the address):
+
+1. **Contents page** (shown). All six names in one list, like the contents of a magazine, and beside it the books of the one that is chosen: the first large, exactly as high as the list, the others small on the same line. Pointing at a name, pressing it, or the arrow keys change the books and the colour of the page. One window high. On a phone the books stand on top and the list lies under the thumb.
+2. **Magazine.** A whole page to each genre, in its own colours; the next one slides over it.
+3. **Catalogue.** Every book on one page, in rows by genre.
+4. **As it was.** The names pass one after another as you scroll, with the covers around them.
 
 | Room | Bengali | Light | Sound (P1, off until tapped) |
 |---|---|---|---|
@@ -305,7 +310,7 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 
 1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
-3. **Browse by genre.** Six of them, one at a time.
+3. **Browse by genre.** All six in one list, with the books of the chosen one beside it (7.3).
 4. **Not sure where to start?** One sentence that parts around a cover, with two words to choose from a list.
 5. **Heard it? Now read it.** The question on one side of the cover, the answer on the other.
 6. **Tonight's free story.** A window that opens as you arrive, a star, and a line that shows when the story opens and closes.
@@ -317,14 +322,15 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
    and can be interrupted, so nothing is ever caught half way. A spine that is pointed at lifts and says
    its name; clicked, it goes to its year. A cover that faces you opens the book. "Skip the years", at the
    bottom right, goes on to the footer. In a narrow window the books come one at a time.
-10. **Footer.** Him, a letter when there is news, YouTube, picture credits and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
-    1. **His desk.** A brick wall. He leans in from the left edge, in colour, with his name in two lines beside him; no letter crosses his face, and the three slide together as the page arrives. At the other end of the same desk stands a pleated lamp, and along the desk lies the letter. On a phone or an upright tablet his name stands over him on one line. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
+10. **Footer.** Him, a letter when there is news, YouTube, picture credits where else to go, and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
+    1. **His desk.** One window high. He leans in from the left edge, in colour, his name stands beside him, and at the other end of the same desk stands a pleated lamp. No letter crosses his face or touches the lamp, and they slide together as the page arrives. On the desk: the letter with its field under it, six links, the small print, and the way back to the top. On a phone or an upright tablet his name stands over him.
+       **By day** it is a flat red poster. **By night** it is a dark room, and the lamp is its only light: it shows that the wall is brick, throws the two arcs a table lamp throws, and falls on his name and on him from the right. The string can be held and drawn, and gives at a certain pull; it swings back, the room goes dark in a fifth of a second, the bulb flickers on, and the whole site has turned to night. The lit wall is worked out by `scripts/wall.py`, not photographed. The shade over him by night is a layer cut to his outline: his photograph itself is not changed.
     2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
     3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
     4. **Line of the day.** Twenty-four hours in Kolkata as a row of ticks. Dragged past ten, the whole site turns to night.
     5. **Big name.** As it was before: the letter, his name as wide as the window, the small print.
 
-**Chosen on 27 December 2026:** the footer with the lamp, to which he and his name were added the same day. The others are kept in case of second thoughts, the big-name footer the site had before among them. `SHOWN` in `src/site.config.ts` says which one visitors see (`footer: 5` brings the big name back). `?try` in the address shows buttons to compare them, and `?footer=5` shows one by itself; neither changes what other people see. A footer that is not shown is not downloaded.
+**Chosen on 27 December 2026:** the footer with the lamp, to which he and his name were added the same day. The others are kept in case of second thoughts, the big-name footer the site had before among them. `SHOWN` in `src/site.config.ts` says which one visitors see (`footer: 5` brings the big name back). `?try` in the address shows buttons to compare them, and the versions of the genres, and `?footer=5` shows one by itself; neither changes what other people see. A footer that is not shown is not downloaded.
 
 ### 8.2 A book
 
@@ -377,7 +383,15 @@ Every book carries a selling status. **All start as "partner" until permission i
 
 ### 9.2 Checkout
 
-One page, in this order: phone or email, a 6-digit code, address (PIN code fills in city and state), delivery, payment. The code creates the account, so there is no separate sign-up page and no password.
+**As built for the demo** (`src/views/Checkout.tsx`): one page, no account, no code. Contact (email, mobile), address, payment, and the order with its total beside it the whole time; on a phone the order folds into one line on top.
+
+- A PIN code fills in the state, and the city where a district is one city (`src/pin.ts`). Both can be changed, and what was typed by hand is never replaced.
+- UPI, card, net banking, or cash. Cash follows 9.3: ₹49 more, only up to ₹1,500, never for signed copies; when it can't be had, it says why. **No field ever asks for a card or an account number.**
+- A field is checked when it is left, and all of them when "Pay" is pressed. What is wrong is said under the field, and the first wrong one is ready to be typed in.
+- Nothing is sent, saved or charged, and the page says so at the top and after paying. "Fill in an example" types in a made-up reader, for the pitch.
+- Then a thank-you, which says what would happen next in the real shop, and the cart is empty.
+
+**In the real shop**, in this order: phone or email, address, delivery, payment. A 6-digit code confirms the phone only where cash is chosen, and creates the account for whoever wants one. No sign-up page and no password.
 
 - Payment page works for UPI, cards and net banking.
 - Show the full total, including delivery, in the cart before checkout starts.

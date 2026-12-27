@@ -665,7 +665,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 
 /* 1: a contents page. The list on the left, the books of the chosen genre on the right: the first one large,
    the others beside it on the same foot, all six genres in sight the whole time */
-.toc { --type: var(--s-head); --row: calc(var(--type) * 1.18 + 1.5svh + 1px); --cap: 74px; --cover: calc((var(--row) * 6 - var(--cap)) * 0.672); overflow-x: clip; text-align: left; } /* the first cover and its caption are as high as the list */
+.toc { --type: var(--s-head); --row: calc(var(--type) * 1.18 + 1.2svh + 1px); --cap: 74px; --cover: calc((var(--row) * 6 - var(--cap)) * 0.672); overflow-x: clip; text-align: left; } /* the first cover and its caption are as high as the list */
 .toc:lang(bn) { --type: clamp(40px, min(4.4vw, 8.4svh), 76px); }
 .toc-page { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 40fr) minmax(0, 54fr); gap: clamp(16px, 2.6svh, 28px) 6%; width: 100%; max-width: 1680px; margin-inline: auto; }
 .toc-list { grid-area: 2 / 1; display: grid; border-top: 1px solid var(--line); }
@@ -708,7 +708,9 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
   .toc-side { display: contents; }
   .toc-side > .turns-hook { grid-area: 2 / 1 / auto / -1; justify-self: center; max-width: none; margin: 0 -30vw; text-align: center; font-size: var(--s-text); letter-spacing: var(--tight); line-height: 1.5; }
   .toc-side > .turns-hook:lang(bn) { font-size: 18px; font-weight: 400; letter-spacing: 0; }
-  .toc-set .entry-words, .toc-alone { display: none; }
+  .toc-alone { display: none; }
+  .toc-set .entry { position: relative; }
+  .toc-set .entry-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the cover says it; a screen reader still reads it out */
   .toc-set .entry-first { width: calc(var(--high) * 0.672); }
   .toc-rest { display: grid; align-content: space-between; grid-template-columns: auto; gap: var(--gap); max-width: none; }
   .toc-rest > .entry { width: calc((var(--high) - var(--gap) * (var(--n) - 2)) / (var(--n) - 1) * 0.672); }
@@ -716,7 +718,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
   .toc:lang(bn) { --type: clamp(30px, min(8.6vw, 4.4svh), 54px); }
   .toc-row { align-items: center; padding: 0; }
 }
-@media (max-height: 500px) { .sec.toc { min-height: 0; padding-block: calc(var(--head) + 12px) 28px; } .toc, .toc:lang(bn) { --type: 27px; --row: 44px; --cap: 62px; } .toc-row { align-items: center; padding: 0; } .toc-side > .turns-hook { font-size: var(--s-text); } .toc-rest .entry-words { display: none; } .toc-rest { padding-bottom: var(--cap); } }
+@media (max-height: 500px) { .sec.toc { min-height: 0; padding-block: calc(var(--head) + 12px) 28px; } .toc, .toc:lang(bn) { --type: 27px; --row: 44px; --cap: 62px; } .toc-row { align-items: center; padding: 0; } .toc-side > .turns-hook { font-size: var(--s-text); } .toc-rest .entry { position: relative; } .toc-rest .entry-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .toc-rest { padding-bottom: var(--cap); } }
 
 /* 2: a magazine, a page to each genre */
 .genre-pages { position: relative; z-index: 30; height: 600svh; }
@@ -741,17 +743,20 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .catalogue-words > .lead { max-width: 20em; margin-top: 10px; }
 .catalogue-books { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(18px, 2vw, 36px); }
 @media (min-width: 1024px) { .catalogue-band { grid-template-columns: minmax(0, 30fr) minmax(0, 64fr); } }
-@media (max-width: 767px) {
+@media (max-width: 1023px) and (orientation: portrait) {
   .genre-in { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 24px; }
   .genre-name { font-size: min(16.4vw, 11svh); }
   .genre-name:lang(bn) { font-size: min(16.8vw, 11svh); }
   .genre-folio { display: none; }
   .genre-words { align-self: start; padding-top: 14px; }
-  .genre-books { grid-area: 3 / 1; --w: min(28.4vw, 14.4svh); grid-template-columns: repeat(2, min(43vw, 19.8svh)); justify-content: space-between; gap: 14px; }
+  .genre-books { grid-area: 3 / 1; --w: min(28.4vw, 16.4svh); grid-template-columns: repeat(2, min(43vw, 19.8svh)); justify-content: start; gap: 14px; }
   .genre-page[data-books="1"] .genre-books { grid-template-columns: min(60vw, 32svh); }
   .genre-page[data-books="3"] .genre-books { grid-template-columns: calc(var(--w) * 2 + 9.4px) var(--w); } /* the first is as high as the other two and the gap between them */
   .genre-page[data-books="3"] .genre-books > :first-child { grid-row: 1 / 3; }
-  .genre-books .entry-words { display: none; }
+  .genre-books .entry { position: relative; }
+  .genre-books .entry-words { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 767px) {
   /* a row that is pushed along with a finger, with the next cover showing at the edge */
   .catalogue-books { display: flex; gap: 16px; margin-inline: calc(var(--side) * -1); padding: 0 var(--side) 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--side); scrollbar-width: none; overscroll-behavior-x: contain; }
   .catalogue-books > .entry { flex: none; width: 40vw; scroll-snap-align: start; }
@@ -1059,6 +1064,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .desk-pleats { opacity: 0.3; }
 .desk[data-lit] .desk-pleats { stroke: #a8793f; opacity: 0.55; }
 .desk-says { position: absolute; left: 66.5%; bottom: 7%; width: max-content; max-width: 8em; text-align: left; text-wrap: balance; }
+.desk-says:lang(bn) { max-width: 6.4em; }
 @media (max-width: 1279px) { .desk-says { left: auto; right: 12px; bottom: calc(100% + 4px); text-align: right; } }
 /* the desk: a letter on the left, where else to go on the right, and the small print along its edge */
 .desk-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3.4svh, 34px) 40px; width: 100%; padding-top: clamp(22px, 3.8svh, 40px); text-align: left; }
