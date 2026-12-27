@@ -4,7 +4,7 @@ import { SCENES } from "../scenes";
 import { smoother } from "../motion";
 import { useLang } from "../i18n";
 import type { Dedication } from "../components/DedicationForm";
-import { Way } from "../components/Paper";
+import { Way, lightAt } from "../components/Paper";
 import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
 
 /**
@@ -30,6 +30,7 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
     el.style.setProperty("--open", open.toFixed(4));
     el.style.setProperty("--ruled", (still ? 1 : smoother(0.62, 0.9, p)).toFixed(4));
     el.toggleAttribute("data-open", open > 0.6);
+    lightAt(el, 0.34 + open * 0.7);
   });
   /** Reached with the keyboard before the book is open: open it. */
   const reveal = () => {
@@ -82,7 +83,7 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
               <p className="folio-press">{b.publisher.bn}</p>
             </div>
             <div className="folio-cover" aria-hidden>
-              <span className="folio-front"><img src={b.cover.front} alt="" draggable={false} /></span>
+              <span className="folio-front"><img src={b.cover.front} alt="" draggable={false} /><span className="shine" /></span>
               <span className="folio-inside"><img src={SCENES[b.slug].src} alt="" loading="lazy" draggable={false} /></span>
             </div>
           </div>

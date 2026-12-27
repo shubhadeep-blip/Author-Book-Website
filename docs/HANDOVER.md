@@ -19,13 +19,15 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **27 December 2026, at night.** An audit of every section and every word. English now has seven sizes of type instead of twenty; Bengali kept its own. Prices are bold. "Signed by Sayak" has a straight book and a button to buy. "Tonight" says at one glance what it is. The painting gave way to three horror books for 10% less. "Where to start" has a heading and two lists. Clubby names became plain ones ("Browse by genre", "Audio stories"). The footer was built again: a new cut-out, a brick wall, his name beside him.
 - **27 December 2026, later.** The years were rebuilt as one shelf of books that turn to face you, with a way to skip them. Every nested page has a way back that names where it goes. The footer now has him at the desk with his name, across from the lamp. The sounds are real recordings. The rooms and several spreads were put in balance, and a fault on every book's page was mended: "The first pages" had one page missing.
 - **27 December 2026.** The lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer. The hand-over was written, and the way of taking turns settled (section 9).
 
 ### Waiting for an answer
 
-- **Two sizes of type.** Nothing was changed; both need a yes first. "Read next" on a book's page is about twice the size of every other heading, and could match them. The small notes (14px) look very small on a large screen, and could grow a little with it.
-- **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`.
+- **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer. A fluent reader should look at them.
+- **The offer of three books.** 10% off is our own suggestion (PRD 9.4), and he has not seen it. It is one number: `SET.off` in `src/site.config.ts`.
+- **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`: cut out by hand along his outline, on nothing, and otherwise as it was taken. A new one needs the same crop, with his arm reaching the left edge.
 - **Which footer stays.** The one with him and the lamp is shown. The one before, with only his name, is kept in case the team prefers it.
   - Look at it: https://sayakaman.vercel.app/?footer=5
   - Compare all of them: https://sayakaman.vercel.app/?try
@@ -85,8 +87,11 @@ He has not agreed to anything, so these matter more than any design point.
 
 | | |
 |---|---|
-| English font | **Geist**, nothing bolder than medium (500) |
+| English font | **Geist**, nothing bolder than medium (500), except prices |
 | Bengali font | **Anek Bangla**, titles at weight 800 and 75% width. Weight, width and size are not to be changed |
+| Sizes of English | Seven, `--s-small` to `--s-show`, at the top of `src/index.css`. Use one of them; don't add an eighth (PRD, section 11) |
+| Prices | Bold (700, Bengali 800) where something is bought; plain in a list that is added up. Money off: old price struck through, new one bold |
+| Buttons | Four kinds: filled, outlined, underlined, round. One filled one to a screen |
 | Poster titles | All four in one size, whole and centred above the book, by day and by night |
 | Scrolling | **On the four posters and the shelf, one scroll is one step**, however hard the flick. Everything below scrolls freely |
 | Order of the books | One order everywhere: `SHELF` in `src/site.config.ts` |
@@ -102,7 +107,7 @@ He has not agreed to anything, so these matter more than any design point.
 - **Controls that are a pleasure to use:** the lamp's string can be pulled, the years turn like a counter.
 - **The footer must not look like a company's.**
 - **Bengali** never gets tightened letters, slanted letters, capitals or letter-by-letter movement, and needs more height between its lines than English does.
-- Words on the site are short, dry and warm (PRD, section 12).
+- **Words are plain before they are clever.** A teenager should get every heading at once (PRD, section 12).
 
 ## 7. Where things are
 
@@ -114,6 +119,9 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Colours of each book, room and section | `src/ink.ts` |
 | Paintings and their credits | `src/scenes.ts`, `src/assets/scenes/` |
 | Sections of the home page | `src/sections/` (order in `src/views/Home.tsx`) |
+| The three books for less, and how much is off | `SET` in `src/site.config.ts`, `src/sections/Set.tsx` |
+| When the free story opens and closes, drawn as a line | `src/sections/Hours.tsx` |
+| Sizes of type, prices, buttons | the top of `src/index.css`; `Price`, `Buy` and `Way` in `src/components/Paper.tsx` |
 | Footers | `src/sections/footers/` |
 | A book's page, the cart, tonight's story | `src/views/` |
 | Header, menu, lamp button | `src/components/Chrome.tsx` |

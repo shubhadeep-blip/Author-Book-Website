@@ -194,7 +194,7 @@ summary::-webkit-details-marker { display: none; }
 .price[data-size="s"], .price[data-size="s"]:lang(bn) { font-weight: inherit; font-stretch: 100%; font-size: inherit; }
 .price[data-size="l"] { font-size: var(--s-name); letter-spacing: -0.02em; }
 .price[data-size="l"]:lang(bn) { font-size: 27px; letter-spacing: 0; }
-.price-was { margin-right: 0.5em; font-weight: 400; line-height: 1; opacity: 0.74; text-decoration-thickness: 1px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.price-was { margin-right: 0.5em; font-weight: 400; line-height: 1; opacity: 0.82; text-decoration-thickness: 1px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; padding: 0 5px; border-radius: 999px; background: currentColor; font-size: 12px; font-weight: 500; line-height: 1; animation: count 420ms var(--ease-out); }
 .count > span { color: var(--bg); }
@@ -219,7 +219,7 @@ main:focus, dialog:focus { outline: none; }
 /* ── small printed covers ── */
 .cover { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 0.672; overflow: hidden; border-radius: 1px 2px 2px 1px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 18px 34px -14px rgba(0, 0, 0, 0.5); }
 .cover > img { width: 100%; height: 100%; object-fit: cover; }
-.cover::after {
+.cover::after, .folio-front::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -653,6 +653,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .story[aria-pressed="true"] > .title-2 { color: var(--accent); background-size: 100% 2px; }
 .listen-cover { position: relative; width: clamp(200px, 42svh, 460px); aspect-ratio: 0.672; }
 .listen-cover > div { width: 100%; }
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) { .listen-cover { width: min(27svh, 40vw); } #start { --book: 23svh; } #start .around { row-gap: 22px; } }
 .listen-facts, .listen-known, .listen-heard { display: grid; justify-items: center; }
 .listen-facts { gap: 30px; }
 .listen-known > .title-2 { margin-bottom: 6px; }
@@ -855,8 +856,8 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* 1: he leans at his desk with his name beside him, in front of a brick wall; at the other end stands a lamp whose
    string can be taken hold of. Everything is measured by how tall he is. No letter of his name crosses his face. */
 .foot-page[data-version="1"] { gap: clamp(28px, 4svh, 48px); padding-top: clamp(24px, 4.4svh, 56px); overflow-x: clip; }
-.foot-page[data-version="1"] .label { color: inherit; } /* on brick the quieter shade is too weak to read */
-.desk { --him: min(62svh, 35.5vw, 760px); display: grid; width: 100%; }
+.foot-page[data-version="1"] { --soft: color-mix(in srgb, currentColor 92%, transparent); } /* on brick the usual quieter shade is too weak to read */
+.desk { --him: min(62svh, 33vw, 760px); display: grid; width: 100%; }
 .desk-scene { position: relative; height: calc(var(--him) * 1.02); margin-inline: calc(var(--side) * -1); }
 .desk-him { position: absolute; inset: 0; clip-path: inset(-20% 0 0); color: var(--accent); font-size: calc(var(--him) * 0.53); text-align: left; }
 .desk-him:lang(bn) { font-size: calc(var(--him) * 0.47); }
@@ -895,11 +896,12 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 @media (max-width: 1023px) and (orientation: portrait) {
   .desk { --him: min(84vw, 46svh); }
   .desk-scene { height: calc(var(--him) + 17vw); }
-  .desk-him, .desk-him:lang(bn) { font-size: 17.4vw; }
+  .desk-him { font-size: 16.4vw; }
+  .desk-him:lang(bn) { font-size: 17.4vw; }
   .desk-him > img { left: -7vw; }
   .desk-him > .lettering { top: 0; left: var(--side); }
   .desk-him > .desk-last { left: auto; right: var(--side); }
-  .desk-lamp { right: -2vw; width: calc(var(--him) * 0.52); }
+  .desk-lamp { right: 0; width: calc(var(--him) * 0.5); }
 }
 
 /* 2: a postcard, painted on one side */

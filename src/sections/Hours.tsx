@@ -14,11 +14,11 @@ export default function Hours() {
   const night = ((CLOSES - OPENS + 24) % 24) * 3600; // how long it is open
   return (
     <div className="hours" data-air={air || undefined} style={{ "--at": air ? (1 - s / night).toFixed(4) : 0 } as CSSProperties}>
-      <p className="title-2 hours-left"><Roll text={air ? L(`Open now. ${en} left`, `এখন খোলা। আর ${bn}`) : L(`Opens in ${en}`, `আর ${bn} পরে খুলবে`)} /></p>
+      <p className="title-2 hours-left"><Roll text={air ? L(`${en} left`, `আর ${bn} খোলা`) : L(`Opens in ${en}`, `আর ${bn} পরে খুলবে`)} /></p>
       <div className="hours-line" aria-hidden><i /></div>
       <ul className="hours-stops label">
         {!air && <li>{L("Now", "এখন")}</li>}
-        <li>{L("Opens 10 PM", `খোলে রাত ${num(10)}টায়`)}</li>
+        <li>{air ? L("Opened 10 PM", `খুলেছে রাত ${num(10)}টায়`) : L("Opens 10 PM", `খোলে রাত ${num(10)}টায়`)}</li>
         <li>{L("Closes 5 AM", `বন্ধ ভোর ${num(5)}টায়`)}</li>
       </ul>
     </div>

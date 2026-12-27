@@ -4,6 +4,7 @@ import { DECK, SIDES_AT } from "../motion";
 import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
 import { Kind, LitCover, Price, Way } from "../components/Paper";
+import { Cross } from "../components/Icons";
 import { Lines, useScrub } from "../components/Reveal";
 import Modal from "../components/Modal";
 import DedicationForm, { written, type Dedication } from "../components/DedicationForm";
@@ -157,7 +158,10 @@ export default function Detail({
 
       {signing && (
         <Modal label={L("Get it signed", "সই করা কপি নিন")} onClose={() => setSigning(false)} className="max-w-[560px] p-7 sm:p-11">
-          <h2 className="title-1">{L("Signed by Sayak", "সায়কের হাতের সই")}</h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="title-1">{L("Signed by Sayak", "সায়কের হাতের সই")}</h2>
+            <button className="hit link -mr-3 shrink-0" onClick={() => setSigning(false)} aria-label={L("Close", "বন্ধ করুন")}><Cross /></button>
+          </div>
           <p className="mt-3">{L("Type a name. Sayak writes it in the book by hand, signs it, and it is sent within seven days.", "একটা নাম লিখুন। সায়ক নিজের হাতে সেটা বইয়ে লিখে সই করবেন, সাত দিনের মধ্যে বই পাঠানো হবে।")}</p>
           <DedicationForm id={book.slug} value={dedication} onChange={onDedication} />
           <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2">

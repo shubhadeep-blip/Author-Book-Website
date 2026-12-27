@@ -95,7 +95,7 @@ Most will be on phones, and many inside Facebook's or Instagram's own browser. *
 
 The Kolkata Book Fair runs from 22 January to 3 February 2027. Show him **before 18 January**. During the fair he will be too busy.
 
-**All twelve are built and live.** They were, in build order:
+**All twelve are built.** They were, in build order:
 
 1. His name, titles, covers and synopses in place of the Ila Devrai content
 2. Correct Bengali on covers, spines and pages (section 11)
@@ -178,7 +178,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 |---|---|---|
 | Light | Pale fog | Near black, one warm lamp |
 | Featured books | Ghumghat, Sayaknama, Taldighite Bhasiye Debo, Bhalobesechhilo Jara | Noyti Raktakto Rabibar, Hawar Raat, Midnight Horror, Kuashar Phool |
-| Opening line | "Tonight's story opens at ten." with a countdown | "It's past ten. Tonight's story is open until five." |
+| Opening line | "A free story, tonight at 10." with a countdown | "Tonight's free story is open until 5." |
 | Tonight's story | Closed, or have it emailed | Open to everyone |
 
 - If someone has the page open at exactly 10 PM, the light goes down over 8 seconds. The featured books change only on the next visit, so nothing jumps while they read.
@@ -190,6 +190,8 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 **[Ask him]** We chose 10 PM because a Midnight Horror Station post announced a story for "exactly ten at night". Confirm that's a habit.
 
 ### 7.3 Six rooms (P0)
+
+**On the site they are called genres:** "Browse by genre" stands over them. "Room" is only our own word for them, here and in the code.
 
 The shelf is one row with a gap between groups. Under it, the names of the six rooms pass one after another as you scroll: one at full size, its neighbours smaller and dimmed but never bent, and the whole page in its colours. Each room's covers stand around the name in an arrangement made for how many there are, one, three or four, so that both sides weigh the same and no cover touches a name.
 
@@ -210,10 +212,12 @@ The shelf is one row with a gap between groups. Under it, the names of the six r
 
 > গল্পটা শুনেছেন? এবার পড়ুন।
 
-A search box over a list of his audio stories. Type or pick a story, and its book slides out from the shelf with one line: "Kuashar Phool, the novel. The audio runs 7 h 18 min across two parts."
+**As built:** a short list of the stories we know the book of. Pick one, and its book comes forward with one line: "It's a whole novel. The audio runs for 7 h 18 min, in two parts." With four names to choose from, a search box of its own was one thing too many and was taken out on 27 December 2026. The site's search finds audio stories too: type "Kuyo" and it says which book has it.
+
+For the shop, with the full list:
 
 - Search accepts Bengali, English, and common spellings: Kaktarua, Kakatarua, কাকতাড়ুয়া.
-- If a story isn't in any book yet, say so and offer to email them if that changes. That list shows him which story to publish next.
+- If a story isn't in any book yet, say so and offer to email them if that changes. That list shows him which story to publish next. (Not in the demo: a story that leads nowhere only disappoints.)
 - Every `/listen/[slug]` page has the same link, so he can paste it under a YouTube video.
 
 Confirmed from public pages:
@@ -224,7 +228,7 @@ Confirmed from public pages:
 | Jege Theko Ma | ঘুমাতেছে কয়েকটি পরিচিত লোক |
 | Eight stories and one novella from Sunday Suspense | নয়টি রক্তাক্ত রবিবার. **[Ask him]** which nine |
 
-For the demo, use the first two rows, plus Sheesh, Sur and Kuyo shown as "Book to be confirmed".
+The demo uses the first two rows, plus Sur and Kuyo from the third.
 
 ### 7.5 Reading in the 3D book (P0)
 
@@ -251,22 +255,23 @@ The current site reads the opening line with the browser's speech voice. Remove 
 
 ### 7.8 Where to start (P0)
 
-Two taps, one book.
+"Not sure where to start?" Two words to choose, one book.
 
 | I'd like to be… | One story tonight | A whole novel |
 |---|---|---|
-| Frightened | নয়টি রক্তাক্ত রবিবার | হাওয়ার রাত |
+| Scared | নয়টি রক্তাক্ত রবিবার | হাওয়ার রাত |
 | Puzzled | ঘুমাতেছে কয়েকটি পরিচিত লোক | তার চোখের তারায় |
 | Somewhere else | মৃত পেঁচাদের গান | ঘুমঘাট |
 | A little heartbroken | ভালোবেসেছিল যারা | ভাসানবাড়ি |
 
-A last option, "Just a page or two", always gives সায়কনামা. It is written as one sentence with two words to tap, set around the cover of the book it leads to. **[Ask him]** to check these picks.
+A last option, "Just a page or two", always gives সায়কনামা. It is written as one sentence with two underlined words, set around the cover of the book it leads to. Each word opens a short list, so every choice can be seen before one is made. **[Ask him]** to check these picks.
 
 ### 7.9 Tonight's story (P0 page, P1 working)
 
 One free story at a time, changed monthly.
 
 - Open to read on the site from 10 PM to 5 AM, with no email needed.
+- **It has to be understood at one glance.** The headline says all of it: "A free story, tonight at 10." One sentence says what it costs (nothing). A line drawn from now to ten to five shows when it is open, with the time left above it. Below: "Remind me" by day, "Read it now" by night. The star and the way it rises are not to be changed.
 - By day: "Send it to me at ten." They give an email, and the story arrives that night as a readable email and an EPUB file.
 - Joining the newsletter is a separate, unticked box.
 - After the story: the book it leads to, and one button to share it.
@@ -288,7 +293,9 @@ Select a sentence in a sample and make a picture of it for Instagram or Facebook
 
 Keep it. Books drop into a pile as they are added, in front of the word "Cart". The pile never hides so much of the word that it can't be read, and both scroll away with the page. Replace the "Estuary Trilogy" slipcase with sets that you define in the admin.
 
-First set: "Three for the dark": হাওয়ার রাত, নয়টি রক্তাক্ত রবিবার, কুয়াশার ফুল. (মিডনাইট হরর was meant to be the third, but we have no price for it.)
+The set has a section of its own on the home page (8.1) and is kept in `SET` in `src/site.config.ts`: its books, its name, and how much is taken off.
+
+First set, "The horror set": হাওয়ার রাত, নয়টি রক্তাক্ত রবিবার, কুয়াশার ফুল. (মিডনাইট হরর was meant to be the third, but we have no price for it.)
 
 ---
 
@@ -298,20 +305,20 @@ First set: "Three for the dark": হাওয়ার রাত, নয়ট�
 
 1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
-3. **Six rooms**, one at a time.
-4. **Where to start.** One sentence that parts around a cover.
+3. **Browse by genre.** Six of them, one at a time.
+4. **Not sure where to start?** One sentence that parts around a cover, with two words to choose from a list.
 5. **Heard it? Now read it.** The question on one side of the cover, the answer on the other.
-6. **Tonight's story.** A window that opens as you arrive. Countdown by day, first paragraph by night.
-7. **Signed by him.** The book opens to its title page and the words draw apart to make room. Later, one real photo or short clip of him signing.
-8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
-9. **About him.** 60 words that light up as they are read, then his years. All his books stand on one
+6. **Tonight's free story.** A window that opens as you arrive, a star, and a line that shows when the story opens and closes.
+7. **Signed by Sayak.** The book stands straight and opens to its title page, and the words draw apart to make room. The price and "Add to cart" are right there. Later, one real photo or short clip of him signing.
+8. **Three horror books**, for 10% less than one by one: the covers fan out as you arrive, with each price, the old total struck through and the new one. A painting stood here before. It was a pause that nobody could make sense of, so it gave way on 27 December 2026 to an offer that was hidden in the cart.
+9. **About Sayak.** 60 words that light up as they are read, then his books by year. All his books stand on one
    shelf with their spines out. As you scroll the year turns like a counter, that year's books turn to
    face you, and the ones before turn back. Scrolling only picks the year: each turn takes its own time
    and can be interrupted, so nothing is ever caught half way. A spine that is pointed at lifts and says
    its name; clicked, it goes to its year. A cover that faces you opens the book. "Skip the years", at the
    bottom right, goes on to the footer. In a narrow window the books come one at a time.
 10. **Footer.** Him, a letter when there is news, YouTube, picture credits and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
-    1. **His desk.** He leans at it on the left, in colour, with his first name behind him and his last name in front; the three slide together as the page arrives. On the right stands a pleated lamp. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
+    1. **His desk.** A brick wall. He leans in from the left edge, in colour, with his name in two lines beside him; no letter crosses his face, and the three slide together as the page arrives. At the other end of the same desk stands a pleated lamp, and along the desk lies the letter. On a phone or an upright tablet his name stands over him on one line. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
     2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
     3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
     4. **Line of the day.** Twenty-four hours in Kolkata as a row of ticks. Dragged past ten, the whole site turns to night.
@@ -512,8 +519,30 @@ free on Google Fonts. Noto Serif Bengali is loaded for one thing only: the pages
 | Whatever is read: leads, hooks, synopses, facts | Geist | Anek Bangla | 400 |
 | Long light lines: the passage, a book's hook | Geist | Anek Bangla | 300 |
 | Buttons, menu, labels, small notes | Geist | Anek Bangla | 500 for buttons, 400 elsewhere; never under 12px |
+| Prices | Geist | Anek Bangla, width 75% | 700 English, 800 Bengali |
 
-Tracking is −0.012em on English text and −0.032em on English titles and large numbers; Bengali is
+**English has seven sizes, and only seven.** They are set once, at the top of `src/index.css`, and grow a
+little with the window. The page had twenty; headings, texts and buttons next to each other never quite agreed.
+
+| Step | For | On a phone → on a large screen |
+|---|---|---|
+| `--s-small` | small print, facts, counts | 14 → 16px |
+| `--s-ui` | every button, link, menu item and field | 16 → 18px |
+| `--s-text` | whatever is read | 17 → 21px |
+| `--s-name` | the name of a book, a small heading | 21 → 28px |
+| `--s-title` | a second heading, a long passage | 28 → 48px |
+| `--s-head` | the heading of a section | 40 → 88px |
+| `--s-show` | the one headline that fills a window | 46 → 124px |
+
+His name, the names of the genres and the years are drawings more than text, and are measured by the space they have.
+
+**Prices** are the only words heavier than medium, and only where there is something to buy: in a button, a
+cart row, a total. In a list that is added up they stay plain, so that the sum stands out. **When money is
+off,** the old price stands first, struck through and light, then the new one, bold; what is saved is said in words.
+
+**Bengali sizes, weights and widths are fixed in rules of their own (`:lang(bn)`)** and did not change with any of this.
+
+Tracking on English grows with the size, from −0.01em on text to −0.045em on the largest words; Bengali is
 never tightened. Figures are tabular, so they do not shift as they roll.
 
 A sans runs wider than the condensed Bengali, so anything sized for the Bengali had to be measured
@@ -532,7 +561,8 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 - Figures that turn are each given the width of the figure shown, so a number is always evenly spaced.
 - The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a margin of its own, 4.5% of the window, so it never reaches the edges.
 - Space is the main material. Each spread below the shelf is one whole window with its words in the very middle, a poster's caption sits about 50px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
-- One filled button to a screen. Every other way on is a quiet underlined link beside it.
+- **Four kinds of control, and no others.** Filled (`.pill-ink`): the one thing to do next, 48px high, one to a screen. Outlined (`.pill`): the way on where nothing is being sold. Underlined (`.act`): every quieter way on, 44px high, in the same size and weight as the button beside it. Round (`.round`): plus and minus. Under the pointer an underline grows thicker; nothing fades.
+- One action has one name everywhere: "See the book", "Look inside", "Add to cart", "See it in the book".
 - Each screen carries as few separate pieces as it can: one name to a row in the list of stories, one line at the foot of a poster, no label that the shape of the thing already gives.
 - Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
 
@@ -571,7 +601,7 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 - Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises beside the words and crosses the sky above them. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Buttons give a little when pressed. Light slides over a cover that is pointed at. An arrow leans the way it leads. That is all: nothing else moves for its own sake.
-- Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
+- Each section has one movement of its own: a sentence, a window, an opening book, three covers dealt from one pile. No section simply fades up.
 - When the page changes, the book travels first and the words follow. Two captions are never on screen together.
 - Only digits roll. Bengali words move whole.
 - The page's colour fades frame by frame, but the inks and grounds of everything on it follow in fifteen steps: each step restyles the whole page.
@@ -581,14 +611,16 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 
 ## 12. Words on the site
 
+**Plain first.** Everyone should understand a heading at once, without knowing the site: a teenager, or an aunt who has never bought a book online. Say what a thing is ("Audio stories", "Browse by genre", "Night mode"), not what we call it among ourselves ("Six rooms", "Heard a story?", "Night light"). He is "Sayak", not "him".
+
 The voice is a person who runs a small shop and stays up late. Short, dry, warm. No "immersive", "journey", "discover" or exclamation marks. Jokes are allowed, except in payment, delivery and error messages.
 
 The Bengali below is a draft for his approval.
 
 | Where | English | Bengali |
 |---|---|---|
-| Home, day | The stories start at ten. The books are open all day. | গল্প শুরু রাত দশটায়। বই খোলা সারাদিন। |
-| Home, night | It's past ten. Tonight's story is open until five. | দশটা বেজে গেছে। আজকের গল্প খোলা ভোর পাঁচটা পর্যন্ত। |
+| Home, day | A free story, tonight at 10. | আজ রাত দশটায় বিনামূল্যে একটা গল্প। |
+| Home, night | Tonight's free story is open until 5. | আজকের গল্প খোলা ভোর পাঁচটা পর্যন্ত। |
 | Finder | Heard it? Now read it. | গল্পটা শুনেছেন? এবার পড়ুন। |
 | Guide | Where to start | কোথা থেকে শুরু করবেন |
 | Add | Add to cart | কার্টে রাখুন |
@@ -599,10 +631,11 @@ The Bengali below is a draft for his approval.
 | Story email | Send it to me at ten | রাত দশটায় আমাকে পাঠান |
 | Email sent | Done. It will reach you at ten tonight. | হয়ে গেছে। আজ রাত দশটায় পৌঁছে যাবে। |
 | Bad email | That email address looks incomplete. | ইমেল ঠিকানাটা সম্পূর্ণ মনে হচ্ছে না। |
-| Empty cart | Nothing here yet. | এখানে এখনও কিছু নেই। |
+| Empty cart | Your cart is empty. | আপনার কার্ট এখন খালি। |
 | Sold out | Sold out. We can email you when it's back. | এখন স্টকে নেই। এলে ইমেল করে জানাব। |
 | Payment failed | The payment didn't go through. If money left your account, your bank will return it. Your cart is saved. | পেমেন্ট সম্পূর্ণ হয়নি। টাকা কেটে থাকলে ব্যাঙ্ক ফেরত দেবে। আপনার কার্ট যেমন ছিল তেমনই আছে। |
-| Page not found | Nothing on this frequency. | এই ফ্রিকোয়েন্সিতে কিছু নেই। |
+| Set | Three horror books | ভয়ের তিনটি বই |
+| New book | Get an email when a new book is out. | নতুন বই এলে ইমেলে খবর নিন। |
 
 **About him, 60 words, draft:** Sayak Aman was born in Kolkata in 1992 and trained as an engineer before he gave that up for stories. He co-founded Midnight Horror Station, the Bengali audio series, and his work has been adapted for Sunday Suspense and Goppo Mir-er Thek. He has written more than a dozen books of horror, mystery, fantasy, love, and things that happened to him.
 
@@ -783,7 +816,7 @@ Take these to the pitch. The first five decide whether there is a shop.
 ## 18. The pitch, in five minutes
 
 1. Hand him your phone, open at *Kuashar Phool* in the fog. Say nothing for ten seconds.
-2. "2.2 million plays. How many of them know it's a book?" Show the finder.
+2. "2.2 million plays. How many of them know it's a book?" Show the audio stories.
 3. On the shelf, bring *Sayaknama* forward. Night turns to day. "It isn't only horror."
 4. Type his name into a dedication and let him see it on the page.
 5. Switch it to 10 PM.

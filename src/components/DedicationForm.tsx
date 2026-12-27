@@ -23,7 +23,7 @@ export default function DedicationForm({ id, value, onChange }: { id: string; va
     <>
       {row("name", L("Who is it for?", "কার জন্য?"), 30, L("A name, in Bengali or English", "একটা নাম, বাংলা বা ইংরেজিতে"))}
       {row("message", L("A short message", "ছোট্ট একটা কথা"), 60, L("Optional", "না লিখলেও চলবে"))}
-      <p className="label mt-4">{L("In his own hand it will look different. He may shorten it.", "ওঁর হাতের লেখায় দেখতে অন্যরকম হবে। একটু ছোটও করে নিতে পারেন।")}</p>
+      <p className="label mt-4">{L("His own handwriting will look different, and he may shorten a long message.", "ওঁর নিজের হাতের লেখা দেখতে অন্যরকম হবে, লম্বা কথা একটু ছোটও করে নিতে পারেন।")}</p>
     </>
   );
 }
