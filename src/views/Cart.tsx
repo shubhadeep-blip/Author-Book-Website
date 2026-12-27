@@ -1,33 +1,21 @@
-import { useState, type ReactNode } from "react";
-import { SET, SITE, bookBySlug, priceFor } from "../site.config";
+import { SET, bookBySlug, priceFor } from "../site.config";
 import type { CartItem } from "../App";
+import { billOf } from "../bill";
 import { useLang } from "../i18n";
-import Modal from "../components/Modal";
 import { Cover, Price } from "../components/Paper";
+import Sums from "../components/Bill";
 
 /** The books lie in a pile in front of the word; what they are and what they cost comes below. */
-export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
+export default function Cart({ items, onQty, onRemove, onBook, onBack, onCheckout }: {
   items: CartItem[];
   onQty: (key: string, delta: number) => void;
   onRemove: (key: string) => void;
   onBook: (slug: string) => void;
   onBack: () => void;
+  onCheckout: () => void;
 }) {
-  const { L, pick, num, money } = useLang();
-  const [checkout, setCheckout] = useState(false);
-
-  const subtotal = items.reduce((a, i) => a + priceFor(bookBySlug(i.slug), i.format) * i.qty, 0);
-  const missing = SET.slugs.filter((slug) => !items.some((i) => i.slug === slug));
-  const complete = missing.length === 0;
-  // money off one copy of each book in the set, the cheapest chosen
-  const off = complete
-    ? Math.round(SET.off * SET.slugs.reduce((a, slug) => a + Math.min(...items.filter((i) => i.slug === slug).map((i) => priceFor(bookBySlug(slug), i.format))), 0))
-    : 0;
-  const goods = subtotal - off;
-  const delivery = subtotal >= SITE.freeFrom ? 0 : SITE.delivery; // money off never costs anybody their free delivery
-
-  const percent = Math.round(SET.off * 100);
-  const line = (k: ReactNode, v: ReactNode) => <div className="cart-line"><dt>{k}</dt><dd>{v}</dd></div>;
+  const { L, pick, num } = useLang();
+  const bill = billOf(items), { missing, complete } = bill, percent = Math.round(SET.off * 100);
 
   return (
     <main className="cart view" data-empty={!items.length || undefined}>
@@ -70,29 +58,14 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
             </p>
           )}
 
-          <dl className="cart-sum">
-            {line(L("Books", "বই"), <Price of={subtotal} size="s" />)}
-            {off > 0 && line(<span className="save">{L(`${SET.name.en}, ${percent}% off`, `${SET.name.bn}, ${num(percent)}% ছাড়`)}</span>, <span className="save"><Price of={off} size="s" minus /></span>)}
-            {line(
-              delivery ? L(`Delivery in India, free from ${money(SITE.freeFrom)}`, `ভারতের মধ্যে ডেলিভারি, ${money(SITE.freeFrom)} থেকে বিনামূল্যে`) : L("Delivery in India", "ভারতের মধ্যে ডেলিভারি"),
-              delivery ? <Price of={delivery} size="s" /> : L("Free", "বিনামূল্যে")
-            )}
-          </dl>
+          <Sums bill={bill} />
 
           {/* always in view, however many books there are */}
           <div className="cart-pay">
-            <p><span className="label">{L("Total", "মোট")}</span> <span><Price of={goods + delivery} was={off ? subtotal + delivery : undefined} size="l" /></span></p>
-            <button className="pill pill-ink" onClick={() => setCheckout(true)}>{L("Go to checkout", "কেনাকাটা শেষ করুন")}</button>
+            <p><span className="label">{L("Total", "মোট")}</span> <span><Price of={bill.total} was={bill.off ? bill.before : undefined} size="l" /></span></p>
+            <button className="pill pill-ink" onClick={onCheckout}>{L("Go to checkout", "কেনাকাটা শেষ করুন")}</button>
           </div>
         </div>
-      )}
-
-      {checkout && (
-        <Modal label={L("Checkout", "চেকআউট")} onClose={() => setCheckout(false)} className="max-w-[520px] p-8 text-center sm:p-12">
-          <p className="title-1">{L("This is where it would ask for an address.", "এখানে ঠিকানা চাওয়া হত।")}</p>
-          <p className="mt-5">{L("It’s a concept, so it takes no payment and posts no books. Your cart stays on this device.", "এটা একটা খসড়া, তাই টাকা নেওয়া হচ্ছে না, বইও যাচ্ছে না। কার্ট আপনার ডিভাইসেই থাকল।")}</p>
-          <button className="pill mt-8" onClick={() => setCheckout(false)}>{L("Back to the cart", "কার্টে ফিরুন")}</button>
-        </Modal>
       )}
     </main>
   );

@@ -22,6 +22,7 @@ import { useLow } from "./components/Reveal";
 import Home from "./views/Home";
 import Detail from "./views/Detail";
 import Cart from "./views/Cart";
+import Checkout, { type Order } from "./views/Checkout";
 import Tonight, { NotFound } from "./views/Tonight";
 
 export interface CartItem {
@@ -32,20 +33,21 @@ export interface CartItem {
   inscription?: string;
 }
 
-type Route = { name: "home" } | { name: "cart" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
+type Route = { name: "home" } | { name: "cart" } | { name: "checkout" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
 
 function parseHash(hash = window.location.hash): Route {
   const h = hash.replace(/^#/, "");
   const m = h.match(/^\/book\/([\w-]+)(?:\/page\/(\d+))?$/);
   if (m && BOOKS.some((b) => b.slug === m[1]))
     return { name: "book", slug: m[1], page: m[2] ? Math.min(FOLIOS, Math.max(1, parseInt(m[2], 10))) : undefined };
-  return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
+  return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/checkout" ? { name: "checkout" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
 }
 /** What the way back is called: where the visitor came from or, on a page opened by its address, the page it belongs to. */
 function whence(lang: Lang): string {
   const last = trail.before(), here = parseHash(), bn = lang === "bn";
-  const to = last ? parseHash(last.hash) : here.name === "book" && here.page ? { ...here, page: undefined } : ({ name: "home" } as const);
+  const to = last ? parseHash(last.hash) : here.name === "book" && here.page ? { ...here, page: undefined } : here.name === "checkout" ? ({ name: "cart" } as const) : ({ name: "home" } as const);
   if (to.name === "cart") return bn ? "কার্টে ফিরুন" : "Back to the cart";
+  if (to.name === "checkout") return bn ? "চেকআউটে ফিরুন" : "Back to checkout";
   if (to.name === "tonight") return bn ? "আজ রাতের গল্পে ফিরুন" : "Back to tonight’s story";
   if (to.name === "book") {
     if (to.page) return bn ? "পাতায় ফিরুন" : "Back to the pages";
@@ -201,6 +203,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   /** The book being travelled to on the home page. It is picked out as the page arrives. */
   const [aim, setAim] = useState<string | null>(null);
 
+  const [ordered, setOrdered] = useState<Order | null>(null); // only while its thanks are on the screen
+  useEffect(() => { if (route.name !== "checkout") setOrdered(null); }, [route.name]);
+
   const setDone = SET.slugs.every((slug) => cart.some((i) => i.slug === slug));
   const inHero = mode === "home" && home.zone === "hero";
   const current =
@@ -333,7 +338,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const back = useCallback(() => {
     const { route } = live.current;
     if (trail.before()) history.back();
-    else trail.swap(route.name === "book" && route.page ? `#/book/${route.slug}` : "#/");
+    else trail.swap(route.name === "book" && route.page ? `#/book/${route.slug}` : route.name === "checkout" ? "#/cart" : "#/");
   }, []);
   /** To the books, on the home page. If that is where the visitor came from, it is the way back. */
   const goHome = useCallback(() => {
@@ -436,7 +441,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // ── colour ──
   const room = roomById(book.room);
   const { bg, ink, pop } =
-    mode === "page" ? SECTIONS.tonight
+    route.name === "checkout" ? lit(SECTIONS.end, night)
+    : mode === "page" ? SECTIONS.tonight
     : (mode === "home" && groundInk(home.ground, night)) || lit(mode === "home" && home.zone !== "hero" ? room : book, night);
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -455,6 +461,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     document.title =
       route.name === "book" ? `${book.title[lang]}, ${author}`
       : route.name === "cart" ? `${bn ? "কার্ট" : "Cart"}, ${author}`
+      : route.name === "checkout" ? `${bn ? "চেকআউট" : "Checkout"}, ${author}`
       : route.name === "tonight" ? `${bn ? "আজ রাতের গল্প" : "Tonight's story"}, ${author}`
       : `${author}, ${bn ? "বই" : "books"}`;
   }, [route.name, book, lang]);
@@ -661,7 +668,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         onCart={() => go("#/cart")}
         onBook={viewBook}
         onSection={goSection}
-        back={mode === "home" ? null : { to: whence(lang), go: back }}
+        back={mode === "home" ? null : ordered ? { to: bn ? "বইয়ের কাছে ফিরুন" : "Back to the books", go: goHome } : { to: whence(lang), go: back }}
         onSearch={() => setSearching(true)}
         soundOn={soundOn}
         setSoundOn={setSoundOn}
@@ -765,6 +772,15 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onQty={changeQty}
           onRemove={(key) => setCart((c) => c.filter((i) => i.key !== key))}
           onBook={viewBook}
+          onBack={goHome}
+          onCheckout={() => go("#/checkout")}
+        />
+      )}
+      {route.name === "checkout" && (
+        <Checkout
+          items={cart}
+          ordered={ordered}
+          onOrder={(o) => { setOrdered(o); setCart([]); scrollTo(0, false); }}
           onBack={goHome}
         />
       )}

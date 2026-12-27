@@ -23,6 +23,8 @@ export const SITE = {
   signedExtra: 100,
   delivery: 60,
   freeFrom: 999,
+  /** Paying the courier: what it costs, and up to how much it is offered. Never for signed copies. */
+  cash: { fee: 49, upTo: 1500 },
 };
 
 // ─── Rooms ──────────────────────────────────────────────────────────────────

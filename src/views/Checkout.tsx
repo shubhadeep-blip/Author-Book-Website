@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { SITE, bookBySlug, priceFor } from "../site.config";
+import type { CartItem } from "../App";
+import { billOf } from "../bill";
+import { placeOfPin } from "../pin";
+import { useLang } from "../i18n";
+import { isEmail } from "../components/Chrome";
+import { Cover, Price } from "../components/Paper";
+import { Lines } from "../components/Reveal";
+import Sums from "../components/Bill";
+
+/** What is kept of an order once it is placed: enough to say thank you. It is gone when the page is left. */
+export interface Order { name: string; city: string; email: string; items: CartItem[] }
+
+const EMPTY = { email: "", phone: "", name: "", address: "", pin: "", city: "", state: "" };
+type Key = keyof typeof EMPTY;
+const KEYS = Object.keys(EMPTY) as Key[];
+type Pay = "upi" | "card" | "bank" | "cash";
+
+/** The figures in what was typed, in English or in Bengali. */
+const figures = (s: string) => s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "");
+/** Ten figures, however it was typed: +91 in front, a 0 in front, spaces between. */
+const mobile = (s: string) => figures(s).replace(/^(?:0|91)(?=\d{10}$)/, "");
+
+/**
+ * One page: how to reach you, where it goes, how you pay, with the order beside it the whole time.
+ * It is a concept. What is typed is checked here and then forgotten; no field asks for a card or an account.
+ */
+export default function Checkout({ items, ordered, onOrder, onBack }: {
+  items: CartItem[];
+  ordered: Order | null;
+  onOrder: (o: Order) => void;
+  onBack: () => void;
+}) {
+  const { lang, L, num, money } = useLang();
+  const [v, setV] = useState(EMPTY);
+  const [seen, setSeen] = useState<Partial<Record<Key, true>>>({}); // the fields that have been left once
+  const [pay, setPay] = useState<Pay>("upi");
+  const [tried, setTried] = useState(false);
+  const filled = useRef({ city: "", state: "" }); // what the PIN code filled in: only that may be filled in again
+  const form = useRef<HTMLFormElement>(null);
+
+  const bill = billOf(items);
+  const noCash = items.some((i) => i.format === "signed") ? L("Not for signed copies.", "সই করা বইয়ের জন্য নয়।")
+    : bill.total > SITE.cash.upTo ? L(`Only for orders up to ${money(SITE.cash.upTo)}.`, `শুধু ${money(SITE.cash.upTo)} পর্যন্ত অর্ডারে।`) : null;
+  const how = pay === "cash" && noCash ? "upi" : pay;
+  const fee = how === "cash" ? SITE.cash.fee : 0;
+
+  const wrong: Record<Key, string | false> = {
+    email: !v.email.trim() ? L("Enter your email address.", "ইমেল ঠিকানা দিন।") : !isEmail(v.email) && L("That email address looks incomplete.", "ইমেল ঠিকানাটা সম্পূর্ণ মনে হচ্ছে না।"),
+    phone: !/^[6-9]\d{9}$/.test(mobile(v.phone)) && L("Enter a 10-digit mobile number.", "১০ সংখ্যার মোবাইল নম্বর দিন।"),
+    name: !v.name.trim() && L("Enter the name for the parcel.", "পার্সেল কার নামে যাবে, লিখুন।"),
+    address: v.address.trim().length < 5 && L("Enter the house, street and area.", "বাড়ি, রাস্তা আর এলাকা লিখুন।"),
+    pin: !/^[1-8]\d{5}$/.test(figures(v.pin)) && L("Enter a 6-digit PIN code.", "৬ সংখ্যার পিন কোড দিন।"),
+    city: !v.city.trim() && L("Enter the city or town.", "শহরের নাম লিখুন।"),
+    state: !v.state.trim() && L("Enter the state.", "রাজ্যের নাম লিখুন।"),
+  };
+  const left = KEYS.filter((k) => wrong[k]).length;
+
+  const type = (key: Key, value: string) => {
+    const next = { ...v, [key]: value };
+    if (key === "pin" && figures(value).length === 6) {
+      const at = placeOfPin(figures(value));
+      // a place we don't know empties what we filled in ourselves, and never what was typed
+      for (const k of ["city", "state"] as const) if (!v[k].trim() || v[k] === filled.current[k]) next[k] = filled.current[k] = at[k]?.[lang] ?? "";
+    }
+    setV(next);
+  };
+  const example = () => {
+    setV({
+      email: "reader@example.com", phone: "90000 00000", name: L("Riya Sen", "রিয়া সেন"),
+      address: L("12 Example Lane, Ballygunge", "১২ উদাহরণ লেন, বালিগঞ্জ"), pin: "700019", city: L("Kolkata", "কলকাতা"), state: L("West Bengal", "পশ্চিমবঙ্গ"),
+    });
+    setTried(false);
+    setSeen({});
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    const first = KEYS.find((k) => wrong[k]);
+    if (first) return form.current?.querySelector<HTMLInputElement>(`#at-${first}`)?.focus();
+    onOrder({ name: v.name.trim(), city: v.city.trim(), email: v.email.trim(), items });
+  };
+
+  if (ordered) return <Thanks order={ordered} onBack={onBack} />;
+  if (!items.length) return (
+    <main className="view lost">
+      <Lines as="h1" lines={[L("Your cart is empty.", "আপনার কার্ট এখন খালি।")]} />
+      <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
+    </main>
+  );
+
+  const ask = (key: Key, label: string, rest: InputHTMLAttributes<HTMLInputElement> & { hint?: string; before?: string; className?: string } = {}) => {
+    const { hint, before, className = "", ...input } = rest;
+    const bad = (tried || seen[key]) && wrong[key];
+    return (
+      <div className={`ask ${className}`} data-bad={Boolean(bad) || undefined}>
+        <label htmlFor={`at-${key}`}>{label}</label>
+        <div className="ask-line">
+          {before && <span aria-hidden>{before}</span>}
+          <input
+            id={`at-${key}`} className="field" type="text" autoComplete="off" value={v[key]} required
+            onChange={(e) => type(key, e.target.value)} onBlur={() => { if (v[key].trim()) setSeen((s) => ({ ...s, [key]: true })); }}
+            aria-invalid={Boolean(bad)} aria-describedby={bad || hint ? `at-${key}-note` : undefined} {...input}
+          />
+        </div>
+        {(bad || hint) && <p id={`at-${key}-note`} className="label">{bad || hint}</p>}
+      </div>
+    );
+  };
+  const way = (id: Pay, name: string, note: ReactNode, off = false) => (
+    <label className="pay" data-off={off || undefined}>
+      <input type="radio" name="pay" value={id} checked={how === id} disabled={off} onChange={() => setPay(id)} />
+      <span><span className="pay-name">{name}</span><span className="label">{note}</span></span>
+    </label>
+  );
+  const total = <Price of={bill.total + fee} was={bill.off ? bill.before + fee : undefined} size="l" />;
+  const order = (
+    <>
+      <ul className="order-list">
+        {items.map((i) => {
+          const b = bookBySlug(i.slug);
+          return (
+            <li key={i.key}>
+              <Cover book={b} />
+              <div>
+                <p className="entry-name">{b.title[lang]}</p>
+                <p className="label">{i.format === "signed" ? L("Signed by Sayak", "সায়কের সই করা") : L("Printed copy", "ছাপা বই")}{i.qty > 1 && <> × {num(i.qty)}</>}</p>
+                {i.inscription && <p className="label order-words">{i.inscription}</p>}
+              </div>
+              <Price of={priceFor(b, i.format) * i.qty} size="s" />
+            </li>
+          );
+        })}
+      </ul>
+      <Sums bill={bill} fee={fee} />
+      <p className="order-total"><span>{L("Total", "মোট")}</span><span>{total}</span></p>
+    </>
+  );
+
+  return (
+    <main className="view checkout" data-block>
+      <div className="checkout-main">
+        <h1 className="side-title">{L("Checkout", "চেকআউট")}</h1>
+        <p className="lead checkout-note">
+          {L("This is a concept: no money is taken, and nothing you type is sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয় না, আর যা লিখবেন তা কোথাও পাঠানো বা রাখা হয় না।")}
+        </p>
+        <button type="button" className="act" onClick={example}>{L("Fill in an example", "নমুনা দিয়ে ভরে দিন")}</button>
+
+        <details className="order-fold">
+          <summary><span className="act">{L(`Your order: ${bill.books} ${bill.books === 1 ? "book" : "books"}`, `আপনার অর্ডার: ${num(bill.books)}টি বই`)}</span><span>{total}</span></summary>
+          {order}
+        </details>
+
+        <form ref={form} onSubmit={submit} noValidate>
+          <fieldset>
+            <legend className="title-2">{L("Contact", "যোগাযোগ")}</legend>
+            {ask("email", L("Email", "ইমেল"), { type: "email", inputMode: "email", hint: L("For the receipt and the tracking number.", "রসিদ আর পার্সেলের খবর এখানে যাবে।") })}
+            {ask("phone", L("Mobile number", "মোবাইল নম্বর"), { type: "tel", inputMode: "tel", before: "+91", hint: L("Only the courier uses it.", "শুধু কুরিয়ারের জন্য।") })}
+          </fieldset>
+          <fieldset>
+            <legend className="title-2">{L("Delivery address", "কোথায় পাঠাব")}</legend>
+            {ask("name", L("Full name", "পুরো নাম"), { className: "ask-wide" })}
+            {ask("address", L("House, street and area", "বাড়ি, রাস্তা আর এলাকা"), { className: "ask-wide" })}
+            <div className="ask-three">
+              {ask("pin", L("PIN code", "পিন কোড"), { inputMode: "numeric", maxLength: 7 })}
+              {ask("city", L("City or town", "শহর"))}
+              {ask("state", L("State", "রাজ্য"))}
+            </div>
+          </fieldset>
+          <fieldset className="pays">
+            <legend className="title-2">{L("Payment", "কীভাবে টাকা দেবেন")}</legend>
+            {way("upi", "UPI", L("Approve it in your UPI app.", "আপনার UPI অ্যাপে অনুমতি দিন।"))}
+            {way("card", L("Credit or debit card", "ক্রেডিট বা ডেবিট কার্ড"), L("Entered on the bank’s own page, not here.", "কার্ডের নম্বর ব্যাঙ্কের পাতায় দেবেন, এখানে নয়।"))}
+            {way("bank", L("Net banking", "নেট ব্যাঙ্কিং"), L("Log in on your bank’s own page.", "আপনার ব্যাঙ্কের পাতায় লগ ইন করবেন।"))}
+            {way("cash", L("Cash on delivery", "ডেলিভারির সময় নগদ"), noCash ?? L(`Pay the courier. ${money(SITE.cash.fee)} more.`, `কুরিয়ারের হাতে দেবেন। ${money(SITE.cash.fee)} বেশি।`), Boolean(noCash))}
+          </fieldset>
+          <div className="checkout-end">
+            <button type="submit" className="pill pill-ink">{how === "cash" ? L("Place the order", "অর্ডার দিন") : L("Pay", "টাকা দিন")}<Price of={bill.total + fee} /></button>
+            <p role="alert" className="ask-left">{tried && left > 0 && L(`${left} ${left === 1 ? "field needs" : "fields need"} another look.`, `আরও ${num(left)}টা ঘর দেখে নিন।`)}</p>
+          </div>
+        </form>
+      </div>
+      <aside className="order" aria-label={L("Your order", "আপনার অর্ডার")}>
+        <h2 className="title-2">{L("Your order", "আপনার অর্ডার")}</h2>
+        {order}
+      </aside>
+    </main>
+  );
+}
+
+/** What would happen next, said as what it is: a rehearsal. */
+function Thanks({ order, onBack }: { order: Order; onBack: () => void }) {
+  const { lang, L, num } = useLang();
+  const head = useRef<HTMLDivElement>(null);
+  useEffect(() => head.current?.focus({ preventScroll: true }), []); // so that it is read out
+  const n = order.items.reduce((a, i) => a + i.qty, 0), signed = order.items.reduce((a, i) => a + (i.format === "signed" ? i.qty : 0), 0);
+  const first = order.name.split(/\s+/)[0];
+  return (
+    <main className="view thanks" data-block>
+      <div className="thanks-books" aria-hidden>{[...new Set(order.items.map((i) => i.slug))].slice(0, 5).map((slug) => <Cover key={slug} book={bookBySlug(slug)} />)}</div>
+      <div ref={head} tabIndex={-1} className="thanks-head"><Lines as="h1" className="side-title" lines={[L(`Thank you, ${first}.`, `ধন্যবাদ, ${first}।`)]} /></div>
+      <p className="lead">
+        {L(
+          `In the real shop, ${n === 1 ? "your book" : `your ${n} books`} would now be packed for ${order.city}, and the receipt sent to ${order.email}.`,
+          `আসল দোকান হলে আপনার ${num(n)}টি বই এবার প্যাক হত, যেত ${order.city}, আর রসিদ যেত ${order.email} ঠিকানায়।`
+        )}
+        {signed > 0 && <> {L(`Sayak would sign ${signed === n ? (n === 1 ? "it" : "them") : `${signed} of them`} first, within seven days.`, `তার আগে সায়ক ${signed === n ? "" : `${num(signed)}টি `}বইয়ে সই করতেন, সাত দিনের মধ্যে।`)}</>}
+      </p>
+      <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
+      <p className="label" lang={lang}>{L("This is a concept: no money was taken, and nothing was sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয়নি, কিছু পাঠানো বা রাখাও হয়নি।")}</p>
+    </main>
+  );
+}
