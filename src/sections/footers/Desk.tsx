@@ -50,7 +50,6 @@ export default function Desk({ light, onLight }: Lamp) {
   }, [drawn, angle]);
 
   const click = () => {
-    sound.string();
     now.current = !now.current;
     onLight(now.current ? "night" : "day");
   };
@@ -61,6 +60,7 @@ export default function Desk({ light, onLight }: Lamp) {
   /** Pressed without being drawn, or from the keyboard: it is drawn for you. */
   const pull = async () => {
     if (busy.current) return;
+    sound.string(!now.current, Boolean(still));
     if (still) { click(); return; }
     busy.current = true;
     await animate(drawn, LENGTH * 0.8, { duration: 0.15, ease: "easeOut" });
@@ -95,7 +95,7 @@ export default function Desk({ light, onLight }: Lamp) {
     const far = LENGTH * (1 - Math.exp(-Math.max(0, Math.hypot(dx * 0.5, HANG + dy) - HANG) / LENGTH)); // it draws harder the further it is out
     drawn.set(far);
     angle.set(Math.max(-38, Math.min(38, (Math.atan2(-dx, HANG + Math.max(-20, dy)) * 180) / Math.PI)));
-    if (h.ready && far > CLICKS) { h.ready = false; click(); }
+    if (h.ready && far > CLICKS) { h.ready = false; sound.string(!now.current, true); click(); }
     if (far < CLICKS * 0.5) h.ready = true;
   };
   const up = () => {

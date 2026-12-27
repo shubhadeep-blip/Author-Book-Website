@@ -180,7 +180,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const [strokes, setStrokes] = useStored<Record<string, Stroke[]>>("sa-strokes", {});
   const [soundOn, keepSound] = useStored("sa-sound", false);
   /** Switched on, it lets one page be heard at once. */
-  const setSoundOn = (v: boolean) => { keepSound(v); sound.on = v; if (v) sound.page(1); };
+  const setSoundOn = (v: boolean) => { keepSound(v); sound.on = v; if (v) sound.greet(); };
   const [bookmarks, setBookmarks] = useStored<Record<string, number>>("sa-bookmarks", {});
   const [dedications, setDedications] = useState<Record<string, Dedication>>({});
   const dedicate = useCallback((slug: string, d: Dedication) => setDedications((m) => ({ ...m, [slug]: d })), []);
@@ -317,6 +317,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   /** The next book along takes the place of this one: Back then leads out of the books, not through them all. */
   const beside = useCallback((dir: 1 | -1) => {
     const { order, current } = live.current, n = order.length;
+    sound.shelf(dir);
     trail.swap(`#/book/${order[(order.indexOf(current) + dir + n) % n]}`);
   }, []);
   const openBook = useCallback((slug: string) => {

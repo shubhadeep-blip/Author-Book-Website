@@ -39,7 +39,7 @@ export default function DayLine({ light, onLight }: Lamp) {
   const take = (v: number) => {
     const dark = v / DAY >= TEN;
     setHeld(v);
-    if (dark !== night) sound.string();
+    if (dark !== night) sound.string(dark, true);
     if (dark !== (light === "night")) onLight(dark ? "night" : "day");
   };
   const release = () => { setHeld(null); onLight(null); };

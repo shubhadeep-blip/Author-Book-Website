@@ -12,7 +12,7 @@ import { Roll } from "./Reveal";
 export type SectionId = "top" | "shelf" | "rooms" | "start" | "listen" | "tonight" | "signed" | "about" | "footer";
 
 /** The lamp is switched by its string, which the button draws when it is pressed. The light follows the pull. */
-const PULL_MS = 170;
+const PULL_MS = 150; // when the switch is heard to give
 export function LampSwitch({ light, onLight, className, children }: { light: Light; onLight: (l: Light) => void; className: string; children?: ReactNode }) {
   const { L } = useLang();
   const [pull, setPull] = useState(0);
@@ -21,7 +21,7 @@ export function LampSwitch({ light, onLight, className, children }: { light: Lig
   useEffect(() => () => window.clearTimeout(wait.current), []);
   const press = () => {
     to.current = to.current === "night" ? "day" : "night";
-    sound.string();
+    sound.string(to.current === "night");
     setPull((n) => n + 1);
     window.clearTimeout(wait.current);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
