@@ -10,25 +10,30 @@ const LAST_ROOM = ROOMS.length - 1;
 const STEP = 0.8; // screens of scroll to a room
 const DIM = 0.66; // how much of its colour the name before or after has: any less and it cannot be read by day
 
-/** Where a room's books pass its name: across (% of the window), away from the middle (% of its
-    height), how large, and how much faster than the name they travel. */
-const WIDE = [
-  { x: 13, y: -7, size: 1, pace: 1.1 },
-  { x: 87, y: 7, size: 1, pace: 1.4 },
-  { x: 25, y: 31, size: 0.66, pace: 1.75 },
-  { x: 75, y: -31, size: 0.66, pace: 0.85 },
-];
-const TALL = [
-  { x: 20, y: -28, size: 1, pace: 1.1 },
-  { x: 79, y: 22.5, size: 1, pace: 1.4 },
-  { x: 74, y: -31, size: 0.76, pace: 1.7 },
-  { x: 25, y: 26, size: 0.76, pace: 0.9 },
-];
+/** Where a room's books pass its name, by how many there are: across (% of the window), away from
+    the middle (% of its height), how large, and how much faster than the name they travel. Each
+    side weighs as much as the other, and none of them touches a name. */
+interface Slot { x: number; y: number; size: number; pace: number }
+const WIDE: Record<number, Slot[]> = {
+  1: [{ x: 14, y: 0, size: 1.3, pace: 1.2 }], // what is said of the room stands across from it
+  3: [{ x: 13, y: 0, size: 1.15, pace: 1.1 }, { x: 87, y: -21, size: 0.78, pace: 0.9 }, { x: 81, y: 22, size: 0.78, pace: 1.5 }],
+  4: [{ x: 13, y: -8, size: 1, pace: 1.1 }, { x: 87, y: 8, size: 1, pace: 1.4 }, { x: 24, y: 31, size: 0.66, pace: 1.75 }, { x: 76, y: -31, size: 0.66, pace: 0.85 }],
+};
+const TALL: Record<number, Slot[]> = {
+  1: [{ x: 50, y: -26.5, size: 1.4, pace: 1 }],
+  3: [{ x: 27, y: -26, size: 1.2, pace: 1.1 }, { x: 73, y: -26, size: 1.2, pace: 1.3 }, { x: 50, y: 22.5, size: 1.2, pace: 1.6 }],
+  4: [{ x: 27, y: -26, size: 1.2, pace: 1.1 }, { x: 73, y: 22.5, size: 1.2, pace: 1.4 }, { x: 73, y: -26, size: 1, pace: 1.7 }, { x: 27, y: 22.5, size: 1, pace: 0.9 }],
+};
+const slotOf = (wide: boolean, n: number, j: number): Slot => {
+  const all = (wide ? WIDE : TALL)[inRoom(ROOMS[n].id).length] ?? (wide ? WIDE : TALL)[4], slot = all[j % all.length];
+  return wide && all.length === 3 && n % 2 === 0 ? { ...slot, x: 100 - slot.x } : slot; // from one room to the next they change sides
+};
+const SMALL = 0.72; // the name before or after, beside the one in the middle
 
 /**
- * The six rooms his books are kept in. Their names turn past the middle of the window like the
- * drum of an old radio; each room's covers rise past its name, all at speeds of their own, and
- * the page takes the room's colour.
+ * The six rooms his books are kept in. Their names pass the middle of the window one after
+ * another, each growing as it arrives; the room's covers rise past it, all at speeds of their
+ * own, and the page takes the room's colour.
  */
 export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string) => void; onBook: (slug: string) => void; onGo: (y: number) => void }) {
   const { lang, L, pick, num } = useLang();
@@ -43,19 +48,20 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
   useScrub(wrap, PINNED_SCENE, (p) => {
     if (still) return;
     const t = p * LAST_ROOM, i = Math.min(LAST_ROOM, Math.floor(t)), x = i + turned(t - i);
-    const h = window.innerHeight, wide = window.innerWidth / h > 0.95, slots = wide ? WIDE : TALL;
+    const h = window.innerHeight, wide = window.innerWidth / h > 0.95;
     names.current.forEach((el, n) => {
       if (!el) return;
       const d = n - x, far = Math.abs(d);
       put(el, "visibility", far > 1.8 ? "hidden" : "visible");
       if (far > 1.8) return;
-      put(el, "transform", `translate(-50%, -50%) rotateX(${(-d * 30).toFixed(2)}deg) translateZ(var(--drum))`);
+      const away = Math.sign(d) * (Math.min(1, far) * 1.02 + Math.max(0, far - 1) * 0.8);
+      put(el, "transform", `translate(-50%, calc(-50% + ${away.toFixed(4)}em)) scale(${(1 - (1 - SMALL) * Math.min(1, far)).toFixed(4)})`);
       put(el, "opacity", (far < 1 ? 1 - (1 - DIM) * smoother(0, 1, far) : DIM * clamp01((1.8 - far) / 0.8)).toFixed(3));
     });
     covers.current.forEach((room, n) => room.forEach((el, j) => {
       if (!el) return;
       // in a tall window there is no room beside the names: the books come in from the sides, over and under them
-      const slot = slots[j], d = (n - x) * 0.55 + (n - t) * 0.45, y = slot.y / 100 + d * slot.pace * (wide ? 1 : 0.1);
+      const slot = slotOf(wide, n, j), d = (n - x) * 0.55 + (n - t) * 0.45, y = slot.y / 100 + d * slot.pace * (wide ? 1 : 0.1);
       const aside = wide ? 0 : (slot.x < 50 ? -88 : 88) * Math.abs(d) ** 1.2;
       const out = Math.abs(y) > 0.95 || Math.abs(aside) > 48;
       put(el, "visibility", out ? "hidden" : "visible");
@@ -90,7 +96,7 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
     </section>
   );
 
-  const room = ROOMS[at];
+  const room = ROOMS[at], lone = inRoom(room.id).length === 1;
   return (
     <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
       <div ref={drum} className="stage rooms">
@@ -116,7 +122,7 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
             <Cover book={b} />
           </button>
         )))}
-        <div className="rooms-foot">
+        <div key={String(lone)} className={`rooms-foot ${lone ? "swap" : ""}`} data-lone={lone || undefined}>
           <p key={room.id} className="lead swap">{pick(room.light)}</p>
           <button className="link-u bar min-h-11" onClick={() => onShow(inRoom(room.id)[0].slug)}>
             {L(inRoom(room.id).length === 1 ? "See it on the shelf" : `See all ${count(inRoom(room.id).length)}`, `তাকে দেখুন: ${count(inRoom(room.id).length)}`)}

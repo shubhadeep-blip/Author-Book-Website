@@ -26,7 +26,7 @@ export default function LastPage() {
     put(el, "--up", up.toFixed(3));
   });
   return (
-    <div ref={ref} className="spread">
+    <div ref={ref} className="last-pages">
       <div className="leaf leaf-left">
         <Flower />
         <p className="title-3">{pick(SITE.author)}</p>
