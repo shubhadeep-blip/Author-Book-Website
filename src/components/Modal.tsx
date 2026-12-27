@@ -15,10 +15,14 @@ export default function Modal({
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const d = ref.current!;
+    const d = ref.current!, from = document.activeElement;
     if (!d.open) d.showModal();
     const letGo = holdPage(d);
-    return () => { letGo(); d.close(); };
+    return () => {
+      letGo();
+      d.close();
+      if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); // the dialog is already gone from the page, so the browser no longer does it
+    };
   }, []);
   return (
     <dialog

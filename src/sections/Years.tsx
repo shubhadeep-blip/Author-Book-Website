@@ -67,6 +67,12 @@ function useSpines(row: RefObject<HTMLElement | null>, wrap: RefObject<HTMLEleme
   }, [row, wrap]);
 }
 
+/** Whether there is room for one cover only, before anything can be measured: the scene is higher then, and whoever
+    comes back to a place below it must land on that place. The sizes are those of `.years` in index.css. */
+const fewer = () => {
+  const w = window.innerWidth, side = w < 768 ? 20 : 40;
+  return w <= 1100 && FULLEST * Math.min(0.4 * window.innerHeight, 0.74 * w) > w - 2 * side + 1;
+};
 /**
  * Every book he has written stands on one shelf, spine out. As the page is scrolled the year moves on,
  * and the books of that year turn round to show their covers while the last ones turn back. The page
@@ -80,7 +86,7 @@ function Shelf({ onBook, onGo }: Ways) {
   const turns = useRef<Damped[]>(ROW.map((b) => ({ v: b.year === YEARS[0] ? 1 : 0, vel: 0 })));
   const wheels = useRef<Damped[]>(WHEELS.map(() => ({ v: 0, vel: 0 })));
   const since = useRef(0), first = useRef(true);
-  const [single, setSingle] = useState(false), [step, setStep] = useState(0), [over, setOver] = useState<number | null>(null);
+  const [single, setSingle] = useState(fewer), [step, setStep] = useState(0), [over, setOver] = useState<number | null>(null);
   const [, again] = useReducer((n: number) => n + 1, 0);
   useSpines(row, wrap);
 

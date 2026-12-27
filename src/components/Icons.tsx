@@ -32,10 +32,10 @@ export function LampIcon({ light, pull = 0 }: { light: Light; pull?: number }) {
   );
 }
 
-export function Arrow({ dir }: { dir: "left" | "right" }) {
+export function Arrow({ dir }: { dir: "left" | "right" | "up" }) {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={dir === "left" ? "M16 10 H4 M9 5 L4 10 L9 15" : "M4 10 H16 M11 5 L16 10 L11 15"} />
+      <path d={dir === "left" ? "M16 10 H4 M9 5 L4 10 L9 15" : dir === "up" ? "M10 16 V4 M5 9 L10 4 L15 9" : "M4 10 H16 M11 5 L16 10 L11 15"} />
     </svg>
   );
 }

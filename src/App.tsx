@@ -713,6 +713,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           light={light}
           onLight={choose}
           onGo={(y) => scrollTo(y, true)}
+          onSection={goSection}
           dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
           onDedication={(d) => dedicate("kuashar-phool", d)}
           signed={(slug) => inCart(slug, "signed")}

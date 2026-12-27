@@ -3,6 +3,7 @@ import { DECK, PINNED, SECTION } from "../motion";
 import { useLang, type Bi } from "../i18n";
 import type { Light } from "../clock";
 import type { Dedication } from "../components/DedicationForm";
+import type { SectionId } from "../components/Chrome";
 import { Buy, Kind, Price } from "../components/Paper";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import Rooms from "../sections/Rooms";
@@ -21,7 +22,7 @@ const KINDS: { id: Arrange; name: Bi }[] = [
 ];
 
 export default function Home({
-  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, dedication, onDedication, signed, onSign, onUnsign, setDone, onAddSet, onCart, light, onLight,
+  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, onSection, dedication, onDedication, signed, onSign, onUnsign, setDone, onAddSet, onCart, light, onLight,
 }: {
   selected: string;
   order: string[];
@@ -34,6 +35,7 @@ export default function Home({
   onViewBook: (slug: string) => void;
   onShow: (slug: string) => void; // pick a book out on the shelf
   onGo: (y: number) => void; // glide to a place on the page
+  onSection: (id: SectionId) => void;
   light: Light;
   onLight: (l: Light | null) => void;
   dedication: Dedication; // for the signed copy further down
@@ -95,7 +97,7 @@ export default function Home({
       <Signed key={lang} value={dedication} onChange={onDedication} qty={signed("kuashar-phool")} onAdd={onSign} onLess={onUnsign} onOpenBook={onOpenBook} onGo={onGo} />
       <Set done={setDone} onBook={onViewBook} onAdd={onAddSet} onCart={onCart} />
       <About onBook={onViewBook} onGo={onGo} />
-      <Footer light={light} onLight={onLight} />
+      <Footer light={light} onLight={onLight} onSection={onSection} />
     </main>
   );
 }
