@@ -12,7 +12,7 @@ const LastPage = lazy(() => import("./footers/LastPage"));
 const DayLine = lazy(() => import("./footers/DayLine"));
 const BigName = lazy(() => import("./footers/BigName"));
 
-/** The last page: a letter when there is news, and the small print. His name heads every page, so it is not repeated large. `SHOWN` in site.config.ts says which version. */
+/** The last page: him at his desk with his name, a letter when there is news, and the small print. `SHOWN` in site.config.ts says which version. */
 export default function Footer(lamp: Lamp) {
   const version = useVersion("footer");
   if (version === 5) return <Suspense fallback={<footer id="footer" data-ground="footer" className="sec min-h-svh" data-block />}><BigName /></Suspense>;

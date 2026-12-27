@@ -787,9 +787,21 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .letter[data-large] > .title-1 { display: block; text-wrap: balance; }
 .letter[data-large] > .letter-row { max-width: 500px; margin-top: 26px; }
 
-/* 1: a lamp on a desk. Its string can be taken hold of. */
-.desk { display: grid; justify-items: center; width: 100%; }
-.desk-lamp { position: relative; width: min(74vw, 45svh, 400px); }
+/* 1: he leans at his desk, his name before and behind him, and across from him stands a lamp whose
+   string can be taken hold of. Everything is measured by how tall he is. */
+.foot-page[data-version="1"] { gap: clamp(28px, 4svh, 48px); padding-top: clamp(28px, 5svh, 64px); }
+.desk { --him: min(57svh, 40vw, 720px); --name: #c4431f; display: grid; width: 100%; }
+.desk[data-lit] { --name: #f7deb2; }
+.desk-scene { position: relative; height: calc(var(--him) * 1.03); margin-inline: calc(var(--side) * -1); overflow-x: clip; overflow-y: visible; }
+.desk-him { position: absolute; inset: 0; clip-path: inset(-20% 0 0); color: var(--name); font-size: calc(var(--him) * 0.45); text-align: left; transition: color 260ms ease; }
+.desk-him:lang(bn) { font-size: calc(var(--him) * 0.52); }
+.desk-him > * { position: absolute; will-change: transform; }
+.desk-him > img { left: 0; bottom: 0; width: auto; height: var(--him); max-width: none; user-select: none; pointer-events: none; transition: filter 260ms ease; }
+.desk[data-lit] .desk-him > img { filter: brightness(0.84); }
+.desk-him > .lettering { padding: 0; line-height: 1; color: inherit; }
+.desk-first { left: calc(var(--him) * 0.5); bottom: calc(var(--him) * 0.47); }
+.desk-last { left: calc(var(--him) * 0.2); bottom: calc(var(--him) * -0.035); }
+.desk-lamp { position: absolute; right: calc(var(--side) + 1vw); bottom: 0; width: calc(var(--him) * 0.78); }
 .desk-switch { display: block; width: 100%; border-radius: 12px; }
 .desk-switch:focus-visible { outline-offset: -16px; border-radius: 28px; } /* clear of the words beside it */
 .desk-switch > svg { display: block; width: 100%; overflow: visible; }
@@ -801,12 +813,28 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .desk-paper { fill: color-mix(in srgb, var(--bg) 88%, #fff); stroke: none; }
 .desk-pleats { opacity: 0.3; }
 .desk[data-lit] .desk-pleats { stroke: #a8793f; opacity: 0.55; }
-.desk-says { position: absolute; left: calc(100% - 8px); bottom: 33%; width: max-content; max-width: 11em; text-align: left; text-wrap: balance; }
+.desk-says { position: absolute; left: 68%; bottom: 7%; width: max-content; max-width: 9.5em; text-align: left; text-wrap: balance; }
 .desk-top { position: relative; width: 100%; padding-top: clamp(30px, 5.4svh, 56px); }
-.desk-top::before { content: ""; position: absolute; left: 50%; top: -1.2%; width: min(100%, 980px); height: 1px; translate: -50% 0; background: linear-gradient(90deg, transparent, currentColor 22%, currentColor 78%, transparent); opacity: 0.42; } /* the edge of the desk */
-.desk-top::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: min(140vw, 1160px); height: 170%; translate: -50% 0; background: radial-gradient(ellipse 50% 100% at 50% 0, rgb(255 211 148 / 0.17), rgb(255 206 138 / 0.09) 32%, rgb(255 200 126 / 0.03) 64%, transparent); opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
+.desk-top::before { content: ""; position: absolute; inset: 0 calc(var(--side) * -1) auto; height: 1px; background: currentColor; opacity: 0.5; } /* the edge of the desk */
+.desk-top::after { content: ""; position: absolute; z-index: -1; right: calc(var(--side) * -1); top: 0; width: min(120vw, 1160px); height: 170%; background: radial-gradient(ellipse 50% 100% at 62% 0, rgb(255 211 148 / 0.17), rgb(255 206 138 / 0.09) 32%, rgb(255 200 126 / 0.03) 64%, transparent); opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
 .desk[data-lit] .desk-top::after { opacity: 1; animation: strike 520ms linear; }
-@media (max-width: 767px) { .desk-says { position: static; margin: 14px auto 0; max-width: none; text-align: center; } .desk-top::before, .desk-top::after { top: -46px; } .desk-lamp { margin-bottom: 6px; } }
+@media (max-height: 500px) { .desk-says { display: none; } }
+/* the letter lies along the desk: what it is on the left, where to leave an address on the right */
+@media (min-width: 1024px) {
+  .desk-top > .letter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 0 40px; align-items: end; max-width: none; text-align: left; }
+  .desk-top > .letter > .letter-row { margin: 0; }
+  .desk-top > .letter > .letter-state { grid-column: 2; }
+}
+@media (max-width: 1023px) and (orientation: portrait) {
+  .desk { --him: min(80vw, 54svh); }
+  .desk-him { font-size: calc(var(--him) * 0.262); }
+  .desk-him:lang(bn) { font-size: calc(var(--him) * 0.32); }
+  .desk-first { left: calc(var(--him) * 0.515); bottom: calc(var(--him) * 0.62); }
+  .desk-first:lang(bn) { left: calc(var(--him) * 0.56); }
+  .desk-last { left: calc(var(--him) * 0.03); bottom: calc(var(--him) * -0.02); }
+  .desk-lamp { right: 1.5vw; width: calc(var(--him) * 0.44); }
+  .desk-says { display: none; }
+}
 
 /* 2: a postcard, painted on one side */
 .post { display: grid; justify-items: center; gap: 22px; width: 100%; }
