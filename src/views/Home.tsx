@@ -88,7 +88,7 @@ export default function Home({
         </div>
       </section>
 
-      <Rooms onShow={onShow} onBook={onViewBook} onGo={onGo} />
+      <Rooms light={light} onShow={onShow} onBook={onViewBook} onGo={onGo} />
       <Start onBook={onViewBook} />
       <Listen onBook={onViewBook} />
       <TonightTeaser />

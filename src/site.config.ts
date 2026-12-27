@@ -9,10 +9,11 @@ const COVERS = import.meta.glob("./assets/covers/*.webp", { eager: true, query: 
 const art = (name: string) => COVERS[`./assets/covers/${name}.webp`];
 
 /**
- * Which footer visitors see; the others are kept, and can be gone back to here:
- * 1 lamp, 2 postcard, 3 last page, 4 line of the day, 5 the big name it had before.
+ * Which versions visitors see; the others are kept, and can be gone back to here.
+ * The genres: 1 contents page, 2 magazine, 3 catalogue, 4 names and covers going by, as it was.
+ * The footer: 1 lamp, 2 postcard, 3 last page, 4 line of the day, 5 the big name it had before.
  */
-export const SHOWN = { footer: 1 };
+export const SHOWN = { rooms: 1, footer: 1 };
 
 export const SITE = {
   author: { en: "Sayak Aman", bn: "সায়ক আমান" } as Bi,

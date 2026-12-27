@@ -1,24 +1,27 @@
 // ─── Versions kept to choose between ────────────────────────────────────────
-// The footer exists in several versions. `SHOWN` in site.config.ts says which one visitors
-// see. `?try` in the address shows buttons to switch between them, and `?footer=5` shows one without
-// the buttons; neither changes what anybody else sees.
+// The genres and the footer exist in several versions. `SHOWN` in site.config.ts says which ones visitors
+// see. `?try` in the address shows buttons to switch between them, and `?rooms=2` or `?footer=5` shows one
+// without the buttons; neither changes what anybody else sees.
 import { useSyncExternalStore } from "react";
 import { SHOWN } from "./site.config";
 
 export const TRY = {
+  rooms: ["Contents page", "Magazine", "Catalogue", "As it was"],
   footer: ["Lamp", "Postcard", "Last page", "Line of the day", "Big name, as it was"],
 } as const;
 type Part = keyof typeof TRY;
 
 const asked = new URLSearchParams(window.location.search);
-const now: Record<Part, number> = { footer: Number(asked.get("footer")) || SHOWN.footer };
+const wanted = (part: Part) => Number(asked.get(part)) || SHOWN[part];
+const now: Record<Part, number> = { rooms: wanted("rooms"), footer: wanted("footer") };
+const NAME: Record<Part, string> = { rooms: "Genres", footer: "Footer" };
 const heard = new Set<() => void>();
 const hear = (on: () => void) => { heard.add(on); return () => { heard.delete(on); }; };
 
 export const useVersion = (part: Part) => useSyncExternalStore(hear, () => now[part]);
 
 export function Try() {
-  const at = { footer: useVersion("footer") };
+  const at = { rooms: useVersion("rooms"), footer: useVersion("footer") };
   if (!asked.has("try")) return null;
   const show = (part: Part, v: number) => {
     now[part] = v;
@@ -28,7 +31,7 @@ export function Try() {
   return (
     <div className="try" lang="en">
       {(Object.keys(TRY) as Part[]).map((part) => (
-        <span key={part}>Footer{TRY[part].map((name, i) => <button key={name} title={name} aria-pressed={at[part] === i + 1} onClick={() => show(part, i + 1)}>{i + 1}</button>)}</span>
+        <span key={part}>{NAME[part]}{TRY[part].map((name, i) => <button key={name} title={name} aria-pressed={at[part] === i + 1} onClick={() => show(part, i + 1)}>{i + 1}</button>)}</span>
       ))}
     </div>
   );
