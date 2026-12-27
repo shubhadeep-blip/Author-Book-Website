@@ -8,7 +8,7 @@ export default function About({ onBook, onGo }: { onBook: (slug: string) => void
   return (
     <>
       <section id="about" data-ground="about" className="sec about !pb-0" data-block>
-        <Lines className="side-title" lines={lang === "bn" ? ["ওঁর", "কথা"] : ["About", "him"]} />
+        <Lines className="side-title" lines={lang === "bn" ? ["লেখক", "পরিচিতি"] : ["About", "Sayak"]} />
         <div>
           <Passage key={lang} text={L(
             "Sayak Aman was born in Kolkata in 1992 and trained as an engineer before he gave that up for stories. He co-founded Midnight Horror Station, the Bengali audio series, and his work has been adapted for Sunday Suspense and Goppo Mir-\u2060er Thek. He has written more than a dozen books of horror, mystery, fantasy, love, and things that happened\u00a0to\u00a0him.",

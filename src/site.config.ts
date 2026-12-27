@@ -26,14 +26,14 @@ export const SITE = {
 
 // ─── Rooms ──────────────────────────────────────────────────────────────────
 export type RoomId = "horror" | "thriller" | "dark-fantasy" | "romance" | "mixed" | "essays";
-export interface Room { id: RoomId; name: Bi; light: Bi; bg: string; ink: string; pop: string }
+export interface Room { id: RoomId; name: Bi; about: Bi; bg: string; ink: string; pop: string }
 export const ROOMS: Room[] = [
-  { id: "horror", name: { en: "Horror", bn: "ভয়" }, light: { en: "One low lamp.", bn: "একটাই নিচু আলো।" }, bg: "#5A0F1B", ink: "#FFE2D2", pop: "#FF9A7A" },
-  { id: "thriller", name: { en: "Thriller", bn: "রহস্য" }, light: { en: "Cold light from a window.", bn: "জানলা দিয়ে ঠান্ডা আলো।" }, bg: "#0E4A63", ink: "#DDF3FA", pop: "#8FE0F5" },
-  { id: "dark-fantasy", name: { en: "Dark fantasy", bn: "অন্ধকার রূপকথা" }, light: { en: "Moonlight through mist.", bn: "কুয়াশার ভিতর চাঁদের আলো।" }, bg: "#3D2B85", ink: "#E9E3FF", pop: "#C9B8FF" },
-  { id: "essays", name: { en: "Essays", bn: "নিজের কথা" }, light: { en: "Plain daylight.", bn: "সাদামাটা দিনের আলো।" }, bg: "#CFE0DA", ink: "#14322C", pop: "#9C2F1B" },
-  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, light: { en: "Late sun.", bn: "পড়ন্ত রোদ।" }, bg: "#EFC6BC", ink: "#3F0A18", pop: "#8E0F2A" },
-  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, light: { en: "A yellow street light.", bn: "রাস্তার হলুদ আলো।" }, bg: "#DDB65A", ink: "#221700", pop: "#6E1408" },
+  { id: "horror", name: { en: "Horror", bn: "ভয়" }, about: { en: "Scary stories for late at night.", bn: "গভীর রাতের ভয়ের গল্প।" }, bg: "#5A0F1B", ink: "#FFE2D2", pop: "#FF9A7A" },
+  { id: "thriller", name: { en: "Thriller", bn: "রহস্য" }, about: { en: "Crimes, secrets and strange deaths.", bn: "অপরাধ, গোপন কথা আর অদ্ভুত মৃত্যু।" }, bg: "#0E4A63", ink: "#DDF3FA", pop: "#8FE0F5" },
+  { id: "dark-fantasy", name: { en: "Dark fantasy", bn: "অন্ধকার রূপকথা" }, about: { en: "Old gods, other worlds, empty cities.", bn: "আদিম দেবতা, অন্য জগৎ, ফাঁকা শহর।" }, bg: "#3D2B85", ink: "#E9E3FF", pop: "#C9B8FF" },
+  { id: "essays", name: { en: "Essays", bn: "নিজের কথা" }, about: { en: "True stories and opinions from his own life.", bn: "নিজের জীবনের কথা আর মতামত।" }, bg: "#CFE0DA", ink: "#14322C", pop: "#9C2F1B" },
+  { id: "romance", name: { en: "Romance", bn: "প্রেম" }, about: { en: "Love, lost love, and love left unsaid.", bn: "প্রেম, হারানো প্রেম, আর না বলা প্রেম।" }, bg: "#EFC6BC", ink: "#3F0A18", pop: "#8E0F2A" },
+  { id: "mixed", name: { en: "Mixed stories", bn: "নানা স্বাদ" }, about: { en: "A little of everything in one book.", bn: "এক বইয়ে সব রকমের গল্প।" }, bg: "#DDB65A", ink: "#221700", pop: "#6E1408" },
 ];
 export const roomById = (id: RoomId) => ROOMS.find((r) => r.id === id)!;
 
@@ -333,10 +333,11 @@ export type Format = "print" | "signed";
 export const canSell = (b: Book) => !!b.listPrice && (SITE.demoSelling || (b.selling === "direct" && b.rights.print === "yes"));
 export const priceFor = (b: Book, f: Format) => (b.listPrice ?? 0) + (f === "signed" ? SITE.signedExtra : 0);
 
-/** Buying the whole set takes 10% off one copy of each, and boxes them in the cart. */
+/** Buying the whole set takes `off` from the price of one copy of each, and boxes them in the cart. */
 export const SET = {
-  name: { en: "Three for the dark", bn: "অন্ধকারের তিনটি" } as Bi,
+  name: { en: "The horror set", bn: "ভয়ের সেট" } as Bi,
   slugs: ["hawar-raat", "noyti-raktakto-rabibar", "kuashar-phool"],
+  off: 0.1,
   cloth: "#241216",
 };
 
@@ -356,22 +357,22 @@ export const STORIES: Story[] = [
   {
     id: "kuashar-phool", title: { en: "Kuashar Phool", bn: "কুয়াশার ফুল" }, alsoSpelled: ["Kuashar Ful", "Kuyashar Phul"], show: THEK,
     plays: { en: "2.2M plays", bn: "22 লক্ষ বার শোনা" }, book: "kuashar-phool",
-    line: { en: "It’s a whole novel. The audio runs 7 h 18 min across two parts.", bn: "এটা আস্ত একটা উপন্যাস। অডিও দুই পর্বে 7 ঘণ্টা 18 মিনিট।" },
+    line: { en: "It’s a whole novel. The audio runs for 7 h 18 min, in two parts.", bn: "এটা আস্ত একটা উপন্যাস। অডিও দুই পর্বে 7 ঘণ্টা 18 মিনিট।" },
   },
   {
     id: "sur", title: { en: "Sur", bn: "সুর" }, alsoSpelled: ["Soor", "Shur"], show: SUSPENSE,
     plays: { en: "2.7M plays", bn: "27 লক্ষ বার শোনা" }, book: "noyti-raktakto-rabibar",
-    line: { en: "It’s one of the nine.", bn: "নয়টির একটি।" },
+    line: { en: "It’s one of the nine stories in this book.", bn: "এই বইয়ের নয়টি গল্পের একটি।" },
   },
   {
     id: "kuyo", title: { en: "Kuyo", bn: "কুয়ো" }, alsoSpelled: ["Kua", "Kuo", "The Well"], show: SUSPENSE,
     plays: { en: "1.5M plays", bn: "15 লক্ষ বার শোনা" }, book: "noyti-raktakto-rabibar",
-    line: { en: "One of the nine. Bring a torch.", bn: "নয়টির একটি। সঙ্গে টর্চ রাখবেন।" },
+    line: { en: "It’s one of the nine stories in this book.", bn: "এই বইয়ের নয়টি গল্পের একটি।" },
   },
   {
     id: "jege-theko-ma", title: { en: "Jege Theko Ma", bn: "জেগে থেকো মা" }, alsoSpelled: ["Jege Theko Maa"], show: THEK,
     plays: { en: "819K plays", bn: "8 লক্ষ বার শোনা" }, book: "ghumatechhe",
-    line: { en: "It’s one of the five in this collection.", bn: "এই সংকলনের পাঁচটির একটি।" },
+    line: { en: "It’s one of the five stories in this book.", bn: "এই বইয়ের পাঁচটি গল্পের একটি।" },
   },
   {
     id: "sheesh", title: { en: "Sheesh", bn: "শিষ" }, alsoSpelled: ["Shish", "Whistle"], show: SUSPENSE,

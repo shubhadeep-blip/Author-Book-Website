@@ -128,10 +128,10 @@ function groundInk(name: string, night: boolean): Ink | null {
   if (kind === "book") return lit(bookBySlug(id), night);
   if (!(kind in SECTIONS)) return null;
   const own = SECTIONS[kind as keyof typeof SECTIONS];
-  return kind === "tonight" || kind === "plate" ? own : lit(own, night); // the hour there is their own
+  return kind === "tonight" ? own : lit(own, night); // the hour there is their own
 }
 /** Which entry of the menu a part of the page belongs to. */
-const placeOf = (ground: string): SectionId => (ground.startsWith("room") ? "rooms" : ground.startsWith("book") ? "listen" : ground === "plate" ? "about" : ground === "end" ? "footer" : (ground as SectionId));
+const placeOf = (ground: string): SectionId => (ground.startsWith("room") ? "rooms" : ground.startsWith("book") ? "listen" : ground === "set" ? "signed" : ground === "end" || ground === "desk" ? "footer" : (ground as SectionId));
 
 /** The light on the page: the clock's, unless the lamp has been switched by hand. */
 function useLight() {
@@ -627,6 +627,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         : [...c, { key, slug, format, qty: 1, inscription }];
     });
   }, [setCart]);
+  /** The three books of the set, whichever of them are not in the cart yet. */
+  const addSet = () => SET.slugs.filter((slug) => !cart.some((i) => i.slug === slug)).forEach((slug) => add(slug, "print"));
   const inCart = (slug: string, f: Format) => cart.reduce((a, i) => a + (i.slug === slug && i.format === f ? i.qty : 0), 0);
   const changeQty = (key: string, d: number) => setCart((c) => c.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0));
   const removeOne = (slug: string, f: Format) => {
@@ -667,7 +669,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       {mode === "home" && (
         <div ref={(el) => { DECK.foot = el; }} className="foot bar" style={{ visibility: "hidden" }} data-block role="region" aria-label={bn ? "এখন" : "Right now"}>
           <OnAir />
-          <button className="link min-h-11" onClick={() => goSection("shelf")}>{bn ? `সব ${digits(BOOKS.length, lang)}টা বই` : `All ${BOOKS.length} books`}</button>
+          <button className="act" onClick={() => goSection("shelf")}>{bn ? `সব ${digits(BOOKS.length, lang)}টা বই` : `All ${BOOKS.length} books`}</button>
         </div>
       )}
       {(mode === "home" || mode === "detail") && (
@@ -683,6 +685,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           <Guard onFail={noStage}><Suspense><Stage onReady={stageUp} onFail={noStage} /></Suspense></Guard>
         </div>
       )}
+      <div ref={(el) => { DECK.edges = el; }} className="shelf-edges" style={{ visibility: "hidden" }} aria-hidden />
       <div className="dark" data-on={night || undefined} aria-hidden>
         <div ref={(el) => { DECK.lamp = el; }} className="lamp" />
         <div ref={(el) => { DECK.glow = el; }} className="lamp lamp-near" />
@@ -705,6 +708,12 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onGo={(y) => scrollTo(y, true)}
           dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
           onDedication={(d) => dedicate("kuashar-phool", d)}
+          signed={(slug) => inCart(slug, "signed")}
+          onSign={(slug) => add(slug, "signed", written(dedications[slug] ?? NO_DEDICATION) || undefined)}
+          onUnsign={(slug) => removeOne(slug, "signed")}
+          setDone={setDone}
+          onAddSet={addSet}
+          onCart={() => go("#/cart")}
         />
       )}
       {mode === "detail" && (

@@ -15,8 +15,8 @@ const LENGTH = 34, CLICKS = 20; // the most it can be drawn, and how far before 
 const PLEATS = Array.from({ length: 11 }, (_, i) => (i + 1) / 12);
 
 /**
- * He leans at his desk, with his first name behind him and his last name in front. They come
- * together from three depths as the page arrives.
+ * He leans at his desk in front of a wall, with his name beside him. The three come together
+ * from depths of their own as the page arrives.
  *
  * Across from him stands a lamp, with a string that can be taken hold of. Drawn far enough, the switch gives and
  * the whole site changes its light; let go, the string runs back and swings until it is still.
@@ -28,9 +28,9 @@ export default function Desk({ light, onLight }: Lamp) {
   const [first, last] = pick(SITE.author).split(" ");
   useScrub(scene, ["start end", "end end"], (p) => {
     const k = still ? 0 : 1 - smoother(0.25, 1, p), w = window.innerWidth;
-    put(back.current, "transform", `translate3d(${(k * w * 0.17).toFixed(1)}px, 0, 0)`);
+    put(back.current, "transform", `translate3d(${(k * w * 0.1).toFixed(1)}px, 0, 0)`);
     put(man.current, "transform", `translate3d(${(k * w * -0.05).toFixed(1)}px, ${(k * 9).toFixed(2)}%, 0)`);
-    put(front.current, "transform", `translate3d(${(k * w * -0.14).toFixed(1)}px, 0, 0)`);
+    put(front.current, "transform", `translate3d(${(k * w * 0.2).toFixed(1)}px, 0, 0)`); // from the far side: it never passes in front of his face
   });
   const drawn = useMotionValue(0), angle = useMotionValue(0);
   const string = useRef<SVGGElement>(null), lamp = useRef<SVGGElement>(null), svg = useRef<SVGSVGElement>(null);
@@ -113,11 +113,11 @@ export default function Desk({ light, onLight }: Lamp) {
       <div ref={scene} className="desk-scene">
       <p className="desk-him" lang={lang}>
         <span ref={back} className="lettering desk-first">{first} </span>
-        <img ref={man} src={him} width={600} height={804} alt="" decoding="async" loading="lazy" draggable={false} />
+        <img ref={man} src={him} width={848} height={1000} alt="" decoding="async" loading="lazy" draggable={false} />
         <span ref={front} className="lettering desk-last">{last}</span>
       </p>
       <div className="desk-lamp">
-        <button className="desk-switch" onClick={() => { if (!swallowed.current) void pull(); }} aria-pressed={night} aria-label={L("Night light", "রাতের আলো")}>
+        <button className="desk-switch" onClick={() => { if (!swallowed.current) void pull(); }} aria-pressed={night} aria-label={L("Night mode", "রাতের আলো")}>
           <svg ref={svg} viewBox="0 0 400 340" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <defs>
               <radialGradient id="desk-down" gradientUnits="userSpaceOnUse" cx="200" cy="158" r="330"><stop offset="0" stopColor="#ffdca6" stopOpacity="0.62" /><stop offset="0.16" stopColor="#ffd59a" stopOpacity="0.4" /><stop offset="0.36" stopColor="#ffcc8a" stopOpacity="0.2" /><stop offset="0.62" stopColor="#ffc47c" stopOpacity="0.07" /><stop offset="1" stopColor="#ffbe70" stopOpacity="0" /></radialGradient>
@@ -150,7 +150,7 @@ export default function Desk({ light, onLight }: Lamp) {
             <rect className="desk-hold" x="222" y="168" width="58" height="104" fill="transparent" stroke="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
           </svg>
         </button>
-        <p className="desk-says label" aria-hidden>{night ? L("Pull the string, and it’s day again.", "দড়িটা টানলেই আবার দিন।") : L("Pull the string, and it’s night.", "দড়িটা টানলেই রাত।")}</p>
+        <p className="desk-says label" aria-hidden>{night ? L("Pull the string for day mode.", "দড়িটা টানলেই আবার দিন।") : L("Pull the string for night mode.", "দড়িটা টানলেই রাত।")}</p>
       </div>
       </div>
       <div className="desk-top"><EmailForm id="news" large {...letter} /></div>

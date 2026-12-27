@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { BOOKS, FORMS, ROOMS, SITE, inRoom, spellings } from "../site.config";
+import { BOOKS, FORMS, ROOMS, SITE, STORIES, inRoom, spellings } from "../site.config";
 import { isOnAir, msToTen, pretend, useClock, type Light, type Pretend } from "../clock";
 import { matches, useLang, type Lang } from "../i18n";
 import { holdPage } from "../hold";
@@ -7,7 +7,6 @@ import { DECK } from "../motion";
 import Modal from "./Modal";
 import { sound } from "../audio";
 import { Arrow, Cross, LampIcon, SoundIcon } from "./Icons";
-import { Roll } from "./Reveal";
 
 export type SectionId = "top" | "shelf" | "rooms" | "start" | "listen" | "tonight" | "signed" | "about" | "footer";
 
@@ -27,7 +26,7 @@ export function LampSwitch({ light, onLight, className, children }: { light: Lig
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     wait.current = window.setTimeout(() => onLight(to.current), still ? 0 : PULL_MS);
   };
-  const name = L("Night light", "রাতের আলো");
+  const name = L("Night mode", "রাতের আলো");
   return (
     <button className={className} onClick={press} aria-pressed={light === "night"} aria-label={name} title={children ? undefined : name}>
       <LampIcon light={light} pull={pull} />{children}
@@ -95,7 +94,7 @@ export function Header({
   const then = (fn: () => void) => () => { fn(); setOpen(false); };
   const places: [SectionId, string][] = [
     ["shelf", L("Books", "বই")],
-    ["listen", L("Heard a story?", "গল্প শুনেছেন?")],
+    ["listen", L("Audio stories", "অডিও গল্প")],
     ["start", L("Where to start", "কোথা থেকে শুরু")],
   ];
   const clocks: [Pretend, string][] = [
@@ -154,17 +153,17 @@ export function Header({
           <div className="menu-in">
             <div>
               {row(L("All the books", "সব বই"), () => onSection("shelf"))}
-              {row(L("Six rooms", "ছ’টা ঘর"), () => onSection("rooms"))}
+              {row(L("Browse by genre", "বইয়ের ধরন"), () => onSection("rooms"))}
               {row(L("Where to start", "কোথা থেকে শুরু"), () => onSection("start"))}
-              {row(L("Heard a story?", "গল্প শুনেছেন?"), () => onSection("listen"))}
-              {row(L("Tonight’s story", "আজ রাতের গল্প"), () => { window.location.hash = "#/tonight"; })}
+              {row(L("Audio stories", "অডিও গল্প"), () => onSection("listen"))}
+              {row(L("Tonight’s free story", "আজ রাতের গল্প"), () => { window.location.hash = "#/tonight"; })}
               {row(L("Signed copies", "সই করা বই"), () => onSection("signed"))}
-              {row(L("About him", "ওঁর কথা"), () => onSection("about"))}
+              {row(L("About Sayak", "লেখক পরিচিতি"), () => onSection("about"))}
               <div className="menu-tools" style={{ "--i": n } as CSSProperties}>
-                <button className="link-u min-h-11" onClick={then(onSearch)}>{L("Search", "খুঁজুন")}</button>
-                <button className="link-u min-h-11 md:hidden" lang={other} onClick={() => onLang(other)}>{other === "bn" ? "বাংলা" : "English"}</button>
+                <button className="act" onClick={then(onSearch)}>{L("Search", "খুঁজুন")}</button>
+                <button className="act md:hidden" lang={other} onClick={() => onLang(other)}>{other === "bn" ? "বাংলা" : "English"}</button>
                 <span className="menu-switches md:hidden">
-                  <LampSwitch className="nav-icon" light={light} onLight={onLight}>{L("Night light", "রাতের আলো")}</LampSwitch>
+                  <LampSwitch className="nav-icon" light={light} onLight={onLight}>{L("Night mode", "রাতের আলো")}</LampSwitch>
                   <SoundSwitch className="nav-icon" on={soundOn} set={setSoundOn}>{L("Sound", "শব্দ")}</SoundSwitch>
                 </span>
               </div>
@@ -191,14 +190,14 @@ export function Header({
 }
 
 // ─── The day and night line ─────────────────────────────────────────────────
-/** Time left until ten: hours and minutes, then seconds in the last minute. `roll`: with figures that turn. */
-export function Countdown({ roll = false }: { roll?: boolean }) {
+/** Time left until ten: hours and minutes, then seconds in the last minute. */
+export function Countdown() {
   const { L, num } = useLang();
   const s = useClock(() => Math.ceil(msToTen() / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   const en = s <= 60 ? `${s} ${s === 1 ? "second" : "seconds"} to go` : `${[h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ")} to go`;
   const bn = s <= 60 ? `আর ${s} সেকেন্ড` : `আর ${[h && `${h} ঘণ্টা`, m && `${m} মিনিট`].filter(Boolean).join(" ")}`;
-  return roll ? <Roll text={L(en, bn)} /> : <span className="tabular-nums">{num(L(en, bn))}</span>;
+  return <span className="tabular-nums">{num(L(en, bn))}</span>;
 }
 
 /** Whether tonight’s story is open. */
@@ -208,7 +207,7 @@ export function OnAir() {
   return (
     <a href="#/tonight" className="air link" key={String(air)}>
       <span className="on-air" data-on={air || undefined} aria-hidden />
-      <span>{air ? L("Tonight’s story is open until five", "আজকের গল্প খোলা ভোর পাঁচটা পর্যন্ত") : <>{L("Tonight’s story opens at ten.", "আজকের গল্প খুলবে রাত দশটায়।")} <span className="air-left"><Countdown /></span></>}</span>
+      <span>{air ? L("Tonight’s free story is open until 5", "আজকের গল্প খোলা ভোর পাঁচটা পর্যন্ত") : <>{L("A free story, tonight at 10.", "আজ রাত দশটায় বিনামূল্যে একটা গল্প।")} <span className="air-left"><Countdown /></span></>}</span>
     </a>
   );
 }
@@ -235,7 +234,7 @@ export function EmailForm({ id, label, button, done, quiet = false, large = fals
           value={email} onChange={(e) => { setEmail(e.target.value); setState("idle"); }}
           aria-invalid={state === "bad"} aria-describedby={`${id}-state`}
         />
-        <button type="submit" className="pill">{button}</button>
+        <button type="submit" className="pill pill-ink">{button}</button>
       </div>
       <p id={`${id}-state`} className="label letter-state" role="status">
         {state === "bad" && L("That email address looks incomplete.", "ইমেল ঠিকানাটা সম্পূর্ণ মনে হচ্ছে না।")}
@@ -249,11 +248,13 @@ export function EmailForm({ id, label, button, done, quiet = false, large = fals
 export function Search({ onPick, onClose }: { onPick: (slug: string) => void; onClose: () => void }) {
   const { L, pick, num } = useLang();
   const [q, setQ] = useState("");
+  /** The audio story that was typed, if it is in this book: many people know only that name. */
+  const storyIn = (slug: string) => (q.trim() ? STORIES.find((s) => s.book === slug && matches(q, [s.title.bn, s.title.en, ...s.alsoSpelled])) : undefined);
   const results = BOOKS.filter((b) => {
     const room = ROOMS.find((r) => r.id === b.room)!.name, form = FORMS[b.form];
-    return matches(q, [...spellings(b), room.en, room.bn, form.en, form.bn, String(b.year), num(b.year)]);
+    return matches(q, [...spellings(b), room.en, room.bn, form.en, form.bn, String(b.year), num(b.year)]) || storyIn(b.slug);
   });
-  const label = L("A title, in Bengali or English", "বইয়ের নাম, বাংলা বা ইংরেজিতে");
+  const label = L("A book or an audio story", "বই বা অডিও গল্পের নাম");
   return (
     <Modal label={L("Search the books", "বই খুঁজুন")} onClose={onClose} className="search max-w-[720px] px-6 pt-6 sm:px-10 sm:pt-10">
       <div className="flex shrink-0 items-center gap-3">
@@ -269,13 +270,16 @@ export function Search({ onPick, onClose }: { onPick: (slug: string) => void; on
         <button className="hit link shrink-0" onClick={onClose} aria-label={L("Close", "বন্ধ করুন")}><Cross /></button>
       </div>
       <div className="search-list" role="status">
-        {results.length === 0 && <p className="lead py-3">{L("Nothing on this frequency. Try part of the title.", "এই ফ্রিকোয়েন্সিতে কিছু নেই। নামের একটা অংশ লিখে দেখুন।")}</p>}
-        {results.map((b) => (
-          <button key={b.slug} className="list-row !grid-cols-[minmax(0,1fr)_auto]" onClick={() => onPick(b.slug)}>
-            <span className="flex flex-wrap items-baseline gap-x-3 max-sm:flex-col"><span lang="bn" className="title-3">{b.title.bn}</span><span className="label">{b.title.en}</span></span>
-            <span className="label shrink-0">{pick(FORMS[b.form])}, {num(b.year)}</span>
-          </button>
-        ))}
+        {results.length === 0 && <p className="lead py-3">{L("No book by that name. Try just part of it.", "এই নামে কোনো বই নেই। নামের একটা অংশ লিখে দেখুন।")}</p>}
+        {results.map((b) => {
+          const heard = storyIn(b.slug), extra = heard && heard.title.en !== b.title.en ? L(`Has the story ${heard.title.en}`, `এতে আছে ‘${heard.title.bn}’`) : `${pick(FORMS[b.form])}, ${num(b.year)}`;
+          return (
+            <button key={b.slug} className="list-row !grid-cols-[minmax(0,1fr)_auto]" onClick={() => onPick(b.slug)}>
+              <span className="flex flex-wrap items-baseline gap-x-3 max-sm:flex-col"><span lang="bn" className="title-3">{b.title.bn}</span><span className="label">{b.title.en}</span></span>
+              <span className="label shrink-0">{extra}</span>
+            </button>
+          );
+        })}
       </div>
     </Modal>
   );

@@ -6,8 +6,9 @@ import trees from "../assets/night/trees.webp";
 import { put, smoother } from "../motion";
 import { clamp01 } from "../stageState";
 import { useLang } from "../i18n";
-import { Countdown, EmailForm } from "../components/Chrome";
+import { EmailForm } from "../components/Chrome";
 import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
+import Hours from "./Hours";
 
 /** The night itself: Gaganendranath Tagore's Evening Star, taken apart so that its sky, its star
     and its trees can each move at their own distance. */
@@ -18,9 +19,13 @@ export const Night = () => (
   </div>
 );
 export const Star = ({ at }: { at?: Ref<HTMLImageElement> }) => <img ref={at} className="night-star" src={star} width={356} height={287} alt="" loading="lazy" draggable={false} />;
-/** The hours, as every place that names them says it. */
+/** What this is, before the hour and after it. It has to be clear to somebody who sees nothing else. */
 export const headline = (air: boolean, lang: string) =>
-  air ? [lang === "bn" ? "দশটা বেজে গেছে।" : "It’s past ten."] : lang === "bn" ? ["গল্প খুলবে", "রাত দশটায়।"] : ["The story opens", "at ten."];
+  air ? (lang === "bn" ? ["আজ রাতের গল্প", "এখন খোলা।"] : ["Tonight’s free story", "is open."]) : lang === "bn" ? ["বিনামূল্যে একটা গল্প,", "আজ রাত দশটায়।"] : ["A free story,", "tonight at 10."];
+export function Reminder({ id }: { id: string }) {
+  const { L } = useLang();
+  return <EmailForm id={id} label={L("We’ll email you when it opens", "খুললে ইমেল করে জানাব")} button={L("Remind me", "মনে করিয়ে দিন")} done={L("Done. We’ll email you at 10 tonight.", "হয়ে গেছে। আজ রাত দশটায় ইমেল পাবেন।")} />;
+}
 
 /** Tonight's story, seen through an arched window that opens until the night fills the page. */
 export default function TonightTeaser() {
@@ -46,13 +51,9 @@ export default function TonightTeaser() {
           <Lines lines={headline(air, lang)} />
         </div>
         <div className="tonight-words">
-          <p className="lead max-w-[30em]">{L("One free story at a time, open to everyone from ten at night to five in the morning, Kolkata time.", "একবারে একটাই গল্প, বিনামূল্যে, সবার জন্য। খোলা থাকে রাত দশটা থেকে ভোর পাঁচটা, কলকাতার সময়ে।")}</p>
-          {air
-            ? <a href="#/tonight" className="pill pill-ink">{L("Read tonight’s story", "আজকের গল্প পড়ুন")}</a>
-            : <>
-              <p className="title-1"><Countdown roll /></p>
-              <EmailForm id="tonight-email" label={L("Asleep by ten? We’ll send it to you.", "দশটায় ঘুমিয়ে পড়েন? পাঠিয়ে দেব।")} button={L("Send it at ten", "দশটায় পাঠান")} done={L("Done. It will reach you at ten tonight.", "হয়ে গেছে। আজ রাত দশটায় পৌঁছে যাবে।")} />
-            </>}
+          <p className="lead">{L("Every night, one whole story by Sayak is free to read here. No sign-up, and nothing to pay.", "রোজ রাতে এখানে সায়কের একটা গোটা গল্প বিনামূল্যে পড়া যায়। নাম লেখাতে হয় না, টাকাও লাগে না।")}</p>
+          <Hours />
+          {air ? <a href="#/tonight" className="pill pill-ink">{L("Read it now", "এখনই পড়ুন")}</a> : <Reminder id="tonight-email" />}
         </div>
       </div>
     </section>

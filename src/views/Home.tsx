@@ -10,18 +10,18 @@ import Start from "../sections/Start";
 import Listen from "../sections/Listen";
 import TonightTeaser from "../sections/Tonight";
 import Signed from "../sections/Signed";
-import Plate from "../sections/Plate";
+import Set from "../sections/Set";
 import About from "../sections/About";
 import Footer from "../sections/Footer";
 
 const KINDS: { id: Arrange; name: Bi }[] = [
-  { id: "room", name: { en: "Room by room", bn: "ঘর ধরে ধরে" } },
+  { id: "room", name: { en: "By genre", bn: "ধরন অনুযায়ী" } },
   { id: "newest", name: { en: "Newest first", bn: "নতুন আগে" } },
   { id: "length", name: { en: "Shortest first", bn: "ছোট আগে" } },
 ];
 
 export default function Home({
-  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, dedication, onDedication, light, onLight,
+  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, dedication, onDedication, signed, onSign, onUnsign, setDone, onAddSet, onCart, light, onLight,
 }: {
   selected: string;
   order: string[];
@@ -38,6 +38,12 @@ export default function Home({
   onLight: (l: Light | null) => void;
   dedication: Dedication; // for the signed copy further down
   onDedication: (d: Dedication) => void;
+  signed: (slug: string) => number; // signed copies of it in the cart
+  onSign: (slug: string) => void;
+  onUnsign: (slug: string) => void;
+  setDone: boolean; // the horror set is in the cart
+  onAddSet: () => void;
+  onCart: () => void;
 }) {
   const { lang, L, pick } = useLang();
   const b = bookBySlug(selected);
@@ -67,12 +73,12 @@ export default function Home({
             </div>
             <div className="shelf-pair">
               <Buy price={canSell(b) ? b.listPrice : undefined} label={L("See the book", "বইটা দেখুন")} onClick={() => onViewBook(selected)} />
-              <button className="link-u bar min-h-11" onClick={() => onOpenBook(selected)}>{L("Look inside", "খুলে দেখুন")}</button>
+              <button className="act" onClick={() => onOpenBook(selected)}>{L("Look inside", "খুলে দেখুন")}</button>
             </div>
           </div>
         )}
         <div className="shelf-tools bar">
-          {canUnflat && <button className="link min-h-11" onClick={() => onFlat(!flat)}>{flat ? L("Back to the shelf", "তাকে ফিরুন") : L("See as a list", "তালিকায় দেখুন")}</button>}
+          {canUnflat && <button className="act" onClick={() => onFlat(!flat)}>{flat ? L("Back to the shelf", "তাকে ফিরুন") : L("See as a list", "তালিকায় দেখুন")}</button>}
           <Select value={arrange} onValueChange={(v) => onArrange(v as Arrange)}>
             <SelectTrigger className="ml-auto" aria-label={L("Arrange the shelf", "তাক সাজান")}><SelectValue /></SelectTrigger>
             <SelectContent align="end" side="top" position="popper" sideOffset={2}>
@@ -86,8 +92,8 @@ export default function Home({
       <Start onBook={onViewBook} />
       <Listen onBook={onViewBook} />
       <TonightTeaser />
-      <Signed key={lang} value={dedication} onChange={onDedication} onOpenBook={onOpenBook} onGo={onGo} />
-      <Plate onBook={onViewBook} />
+      <Signed key={lang} value={dedication} onChange={onDedication} qty={signed("kuashar-phool")} onAdd={onSign} onLess={onUnsign} onOpenBook={onOpenBook} onGo={onGo} />
+      <Set done={setDone} onBook={onViewBook} onAdd={onAddSet} onCart={onCart} />
       <About onBook={onViewBook} onGo={onGo} />
       <Footer light={light} onLight={onLight} />
     </main>

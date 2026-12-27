@@ -23,6 +23,8 @@ export const isOnAir = () => {
 };
 export const msToTen = () => (OPENS * HOUR - ofDay(Date.now() + offset) + DAY) % DAY;
 
+export const msToFive = () => (CLOSES * HOUR - ofDay(Date.now() + offset) + DAY) % DAY;
+
 /** The time in Kolkata, as "22:05". */
 export const timeThere = () => {
   const t = ofDay(Date.now() + offset);

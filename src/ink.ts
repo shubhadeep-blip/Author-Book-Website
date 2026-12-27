@@ -20,7 +20,7 @@ const DARK = "#04060c";
 /** The colours as they are by day, or with the lights down. A pale poster turns inside out. */
 export function lit(p: Ink, night: boolean): Ink {
   if (!night) return { bg: p.bg, ink: p.ink, pop: p.pop };
-  return isPale(p) ? { bg: mix(p.pop, DARK, 0.76), ink: p.bg, pop: p.bg } : { bg: mix(p.bg, DARK, 0.6), ink: p.ink, pop: p.pop };
+  return isPale(p) ? { bg: mix(p.pop, DARK, 0.76), ink: mix(p.bg, "#ffffff", 0.6), pop: p.bg } : { bg: mix(p.bg, DARK, 0.6), ink: p.ink, pop: p.pop };
 }
 /** For the style of anything that wears its own ink. */
 export const wear = (p: Ink) => ({ "--bg": p.bg, "--ink": p.ink, "--accent": p.pop }) as CSSProperties;
@@ -30,8 +30,9 @@ export const SECTIONS = {
   start: { bg: "#DDE5E2", ink: "#10241F", pop: "#2C6A5B" }, // morning mist over water
   tonight: { bg: "#10173F", ink: "#F3EBDA", pop: "#F5C878" }, // ten o'clock, always night
   signed: { bg: "#7A0D20", ink: "#FFF1EA", pop: "#FFFFFF" }, // alta, the red dye
-  plate: { bg: "#39231F", ink: "#F7E2CC", pop: "#F7E2CC" }, // the dark of the painting that hangs there
+  set: { bg: "#E9B44E", ink: "#241300", pop: "#6A1019" }, // marigold: the three dark covers stand out on it
   about: { bg: "#E4E6E1", ink: "#191D1B", pop: "#3A4B45" }, // newsprint
+  desk: { bg: "#AC3614", ink: "#FFF0DC", pop: "#FFF0DC" }, // a brick wall, with him in front of it
   end: { bg: "#EAE3D5", ink: "#241C14", pop: "#54341B" }, // paper by a lamp
   footer: { bg: "#16211D", ink: "#ECEFE8", pop: "#ECEFE8" },
 } satisfies Record<string, Ink>;

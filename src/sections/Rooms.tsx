@@ -20,9 +20,9 @@ const WIDE: Record<number, Slot[]> = {
   4: [{ x: 13, y: -8, size: 1, pace: 1.1 }, { x: 87, y: 8, size: 1, pace: 1.4 }, { x: 24, y: 31, size: 0.66, pace: 1.75 }, { x: 76, y: -31, size: 0.66, pace: 0.85 }],
 };
 const TALL: Record<number, Slot[]> = {
-  1: [{ x: 50, y: -26.5, size: 1.4, pace: 1 }],
-  3: [{ x: 27, y: -26, size: 1.2, pace: 1.1 }, { x: 73, y: -26, size: 1.2, pace: 1.3 }, { x: 50, y: 22.5, size: 1.2, pace: 1.6 }],
-  4: [{ x: 27, y: -26, size: 1.2, pace: 1.1 }, { x: 73, y: 22.5, size: 1.2, pace: 1.4 }, { x: 73, y: -26, size: 1, pace: 1.7 }, { x: 27, y: 22.5, size: 1, pace: 0.9 }],
+  1: [{ x: 50, y: -25.5, size: 1.2, pace: 1 }],
+  3: [{ x: 27, y: -25, size: 1.08, pace: 1.1 }, { x: 73, y: -25, size: 1.08, pace: 1.3 }, { x: 50, y: 22.5, size: 1.08, pace: 1.6 }],
+  4: [{ x: 27, y: -25, size: 1.08, pace: 1.1 }, { x: 73, y: 22.5, size: 1.08, pace: 1.4 }, { x: 73, y: -25, size: 0.92, pace: 1.7 }, { x: 27, y: 22.5, size: 0.92, pace: 0.9 }],
 };
 const slotOf = (wide: boolean, n: number, j: number): Slot => {
   const all = (wide ? WIDE : TALL)[inRoom(ROOMS[n].id).length] ?? (wide ? WIDE : TALL)[4], slot = all[j % all.length];
@@ -31,7 +31,7 @@ const slotOf = (wide: boolean, n: number, j: number): Slot => {
 const SMALL = 0.72; // the name before or after, beside the one in the middle
 
 /**
- * The six rooms his books are kept in. Their names pass the middle of the window one after
+ * The six kinds of book he writes (`ROOMS`). Their names pass the middle of the window one after
  * another, each growing as it arrives; the room's covers rise past it, all at speeds of their
  * own, and the page takes the room's colour.
  */
@@ -81,12 +81,13 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
   const count = (n: number) => L(`${n} ${n === 1 ? "book" : "books"}`, `${num(n)}টি বই`);
 
   if (still) return (
-    <section ref={wrap} id="rooms" data-ground="room:horror" className="sec" data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
+    <section ref={wrap} id="rooms" data-ground="room:horror" className="sec" data-block>
+      <h2 className="side-title mb-16">{L("Browse by genre", "কোন ধরনের বই চান?")}</h2>
       <ul className="grid gap-24">
         {ROOMS.map((r) => (
           <li key={r.id}>
-            <h2 className="title-1">{pick(r.name)}</h2>
-            <p className="label mt-2">{pick(r.light)}</p>
+            <h3 className="title-1">{pick(r.name)}</h3>
+            <p className="label mt-2">{pick(r.about)}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-6">
               {inRoom(r.id).map((b) => <button key={b.slug} className="link" onClick={() => onBook(b.slug)} aria-label={pick(b.title)}><Cover book={b} className="aspect-[0.68] w-[132px]" /></button>)}
             </div>
@@ -98,8 +99,9 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
 
   const room = ROOMS[at], lone = inRoom(room.id).length === 1;
   return (
-    <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-block aria-label={L("Six rooms", "ছ’টা ঘর")}>
+    <section ref={wrap} id="rooms" data-ground={`room:${room.id}`} className="relative z-30" style={{ height: `${(LAST_ROOM * STEP + 1) * 100}svh` }} data-block>
       <div ref={drum} className="stage rooms">
+        <h2 className="title-2 rooms-head">{L("Browse by genre", "কোন ধরনের বই চান?")}</h2>
         <ol className="rooms-names">
           {ROOMS.map((r, n) => (
             <li key={r.id} ref={(el) => { names.current[n] = el; }}>
@@ -123,9 +125,9 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
           </button>
         )))}
         <div key={String(lone)} className={`rooms-foot ${lone ? "swap" : ""}`} data-lone={lone || undefined}>
-          <p key={room.id} className="lead swap">{pick(room.light)}</p>
-          <button className="link-u bar min-h-11" onClick={() => onShow(inRoom(room.id)[0].slug)}>
-            {L(inRoom(room.id).length === 1 ? "See it on the shelf" : `See all ${count(inRoom(room.id).length)}`, `তাকে দেখুন: ${count(inRoom(room.id).length)}`)}
+          <p key={room.id} className="lead swap">{pick(room.about)}</p>
+          <button className="act" onClick={() => onShow(inRoom(room.id)[0].slug)}>
+            {L(inRoom(room.id).length === 1 ? "See it on the shelf" : `See ${count(inRoom(room.id).length)} on the shelf`, `তাকে দেখুন: ${count(inRoom(room.id).length)}`)}
           </button>
         </div>
       </div>

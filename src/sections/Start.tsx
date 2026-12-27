@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import { Select as Choice } from "radix-ui";
 import { bookBySlug, canSell } from "../site.config";
 import { useLang, type Bi } from "../i18n";
 import { EASE_OUT } from "../providers";
 import { Buy, LitCover } from "../components/Paper";
-import { usePart } from "../components/Reveal";
+import { Lines, usePart } from "../components/Reveal";
+import { Select, SelectContent, SelectItem } from "../components/ui/select";
 
 type Size = "novel" | "story" | "page";
 const SIZES: { id: Size; name: Bi }[] = [
@@ -12,38 +15,50 @@ const SIZES: { id: Size; name: Bi }[] = [
   { id: "story", name: { en: "one story tonight", bn: "আজ রাতে একটা গল্পের" } },
   { id: "page", name: { en: "just a page or two", bn: "শুধু দু-এক পাতার" } },
 ];
-const MOODS: { id: string; name: Bi; story: string; novel: string }[] = [
-  { id: "fear", name: { en: "frightened", bn: "ভয় পেতে" }, story: "noyti-raktakto-rabibar", novel: "hawar-raat" },
+type Mood = "fear" | "puzzle" | "away" | "heart";
+const MOODS: { id: Mood; name: Bi; story: string; novel: string }[] = [
+  { id: "fear", name: { en: "scared", bn: "ভয় পেতে" }, story: "noyti-raktakto-rabibar", novel: "hawar-raat" },
   { id: "puzzle", name: { en: "puzzled", bn: "ধাঁধায় পড়তে" }, story: "ghumatechhe", novel: "tar-chokher-taray" },
   { id: "away", name: { en: "somewhere else", bn: "অন্য কোথাও যেতে" }, story: "mrito-pechader-gaan", novel: "ghumghat" },
   { id: "heart", name: { en: "a little heartbroken", bn: "একটু মন ভাঙতে" }, story: "bhalobesechhilo-jara", novel: "bhasanbari" },
 ];
 
-/** Where to start: one sentence with two words to change. It parts around the book it leads to. */
+/** Where to start: one sentence with two words to choose, each from a short list that can be seen
+    whole. It parts around the book it leads to. */
 export default function Start({ onBook }: { onBook: (slug: string) => void }) {
-  const { L, pick } = useLang();
+  const { lang, L, pick } = useLang();
   const wrap = useRef<HTMLElement>(null), spread = useRef<HTMLDivElement>(null);
   usePart(wrap, spread);
-  const [size, setSize] = useState(0), [mood, setMood] = useState(0);
-  const long = SIZES[size].id, feel = MOODS[mood];
-  const b = bookBySlug(long === "page" ? "sayaknama" : feel[long]);
-  /** A word that turns to the next choice. Its comma or full stop goes with it. */
-  const turn = (word: Bi, stop: string, next: () => void, label: string) => (
-    <button className="turn" onClick={next} aria-label={`${label}: ${pick(word)}. ${L("Change", "বদলান")}`}>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={word.en} initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }} transition={{ duration: 0.5, ease: EASE_OUT }}>
-          <span className="turn-word">{pick(word)}</span>{stop}
-        </motion.span>
-      </AnimatePresence>
-    </button>
-  );
-  const sizes = turn(SIZES[size].name, ",", () => setSize((v) => (v + 1) % SIZES.length), L("Time", "সময়"));
-  const moods = turn(feel.name, L(".", "।"), () => setMood((v) => (v + 1) % MOODS.length), L("Mood", "মেজাজ"));
+  const [size, setSize] = useState<Size>("novel"), [mood, setMood] = useState<Mood>("fear");
+  const feel = MOODS.find((m) => m.id === mood)!;
+  const b = bookBySlug(size === "page" ? "sayaknama" : feel[size]);
+  /** A word that opens the list it is chosen from. Its comma or full stop goes with it. */
+  const word = <T extends string>(all: { id: T; name: Bi }[], now: T, set: (v: T) => void, stop: string, label: string) => {
+    const said = pick(all.find((x) => x.id === now)!.name);
+    return (
+      <Select value={now} onValueChange={(v) => set(v as T)}>
+        <Choice.Trigger className="turn" aria-label={`${label}: ${said}`}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span key={now} initial={{ y: "60%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-60%", opacity: 0 }} transition={{ duration: 0.45, ease: EASE_OUT }}>
+              <span className="turn-word">{said}</span>{stop}
+            </motion.span>
+          </AnimatePresence>
+          <ChevronDown className="turn-mark" strokeWidth={1.75} aria-hidden />
+        </Choice.Trigger>
+        <SelectContent align="center" position="popper" sideOffset={8}>
+          {all.map((x) => <SelectItem key={x.id} value={x.id}>{pick(x.name)}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    );
+  };
   return (
     <section ref={wrap} id="start" data-ground="start" className="sec one" data-block>
-      <h2 className="sr-only">{L("Where to start", "কোথা থেকে শুরু করবেন")}</h2>
+      <div className="start-head">
+        <Lines className="side-title" lines={[L("Not sure where to start?", "কোথা থেকে শুরু করবেন?")]} />
+        <p className="lead">{L("Choose the underlined words, and we’ll pick a book for you.", "দাগ দেওয়া কথাগুলো বেছে নিন, আমরা একটা বই বলে দেব।")}</p>
+      </div>
       <div ref={spread} className="around">
-        <p className="sentence">{L("I have time for ", "হাতে সময় আছে ")}<span className="held">{sizes}</span></p>
+        <p className="sentence" lang={lang}>{L("I have time for", "হাতে সময় আছে")} <span className="held">{word(SIZES, size, setSize, ",", L("Time", "সময়"))}</span></p>
         <div className="start-book">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.button
@@ -55,8 +70,8 @@ export default function Start({ onBook }: { onBook: (slug: string) => void }) {
             </motion.button>
           </AnimatePresence>
         </div>
-        <p className="sentence">
-          {long === "page" ? L("and that will do.", "আর সেটুকুই যথেষ্ট।") : <>{L("and I’d like to be ", "আর আমি চাই ")}<span className="held">{moods}</span></>}
+        <p className="sentence" lang={lang}>
+          {size === "page" ? L("and that will do.", "আর সেটুকুই যথেষ্ট।") : <>{L("and I’d like to be", "আর আমি চাই")} <span className="held">{word(MOODS, mood, setMood, L(".", "।"), L("Mood", "মেজাজ"))}</span></>}
         </p>
         <div className="around-foot">
           <div key={b.slug} className="swap caption" role="status">
@@ -64,7 +79,6 @@ export default function Start({ onBook }: { onBook: (slug: string) => void }) {
             <p className="hook">{pick(b.hook)}</p>
             <div><Buy price={canSell(b) ? b.listPrice : undefined} label={L("See the book", "বইটা দেখুন")} onClick={() => onBook(b.slug)} /></div>
           </div>
-          <p className="label">{L("Choose an underlined word to change it.", "দাগ দেওয়া কথায় টিপলে বদলে যাবে।")}</p>
         </div>
       </div>
     </section>

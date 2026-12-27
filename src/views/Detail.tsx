@@ -3,7 +3,7 @@ import { BOOKS, STORIES, canSell, inRoom, priceFor, roomById, type Book, type Fo
 import { DECK, SIDES_AT } from "../motion";
 import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
-import { Kind, LitCover, Price } from "../components/Paper";
+import { Kind, LitCover, Price, Way } from "../components/Paper";
 import { Lines, useScrub } from "../components/Reveal";
 import Modal from "../components/Modal";
 import DedicationForm, { written, type Dedication } from "../components/DedicationForm";
@@ -52,7 +52,7 @@ export default function Detail({
 
   const heard = STORIES.filter((s) => s.book === book.slug);
   const sold = canSell(book);
-  const link = (p: { name: string; url: string }, label: string) => <a className="link-u bar inline-flex min-h-11 items-center" href={p.url} target="_blank" rel="noreferrer">{label}</a>;
+  const link = (p: { name: string; url: string }, label: string) => <a className="act" href={p.url} target="_blank" rel="noreferrer">{label}</a>;
   const print = {
     qty: inCart(book.slug, "print"), price: priceFor(book, "print"), solid: true,
     label: L("Add to cart", "কার্টে রাখুন"), held: (n: number) => L(`${n} in the cart`, `কার্টে ${num(n)}টি`),
@@ -63,7 +63,7 @@ export default function Detail({
     label: L("Get it signed", "সই করা কপি নিন"), held: (n: number) => L(`${n} signed`, `সই করা ${num(n)}টি`),
     onAdd: () => (inCart(book.slug, "signed") ? onAdd(book.slug, "signed") : setSigning(true)), onLess: () => onRemoveOne(book.slug, "signed"),
   };
-  const inside = <button className={sold ? "link-u bar min-h-11" : "pill pill-ink"} onClick={() => onOpenBook(book.slug)}>{L("Look inside", "খুলে দেখুন")}</button>;
+  const inside = <button className={sold ? "act" : "pill pill-ink"} onClick={() => onOpenBook(book.slug)}>{L("Look inside", "খুলে দেখুন")}</button>;
 
   return (
     <main className="book-page view" data-turning={turning || undefined}>
@@ -88,7 +88,7 @@ export default function Detail({
               <p className="reading">{pick(book.synopsis)}</p>
               {book.contentNote && (
                 <details className="mt-5">
-                  <summary className="link-u bar min-h-11 w-fit cursor-pointer content-center">{L("Content note", "পড়ার আগে")}</summary>
+                  <summary className="act w-fit cursor-pointer">{L("Content warning", "পড়ার আগে জেনে রাখুন")}</summary>
                   <p className="bar mt-1">{pick(book.contentNote)}</p>
                 </details>
               )}
@@ -110,7 +110,7 @@ export default function Detail({
       </section>
 
       <div ref={(el) => { DECK.foot = el; }} className="foot bar" data-block>
-        <button className="link min-h-11" onClick={onShelf}>{L(`All ${BOOKS.length} books`, `সব ${num(BOOKS.length)}টা বই`)}</button>
+        <button className="act" onClick={onShelf}>{L(`All ${BOOKS.length} books`, `সব ${num(BOOKS.length)}টা বই`)}</button>
         {turning && (
           <div className="sides" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
             {SIDES.map((s, i) => (
@@ -124,7 +124,7 @@ export default function Detail({
 
       {heard.length > 0 && (
         <section id="hear" className="sec !pt-0" data-block>
-          <Lines className="side-title" lines={[L("Hear it", "শুনুন")]} />
+          <Lines className="side-title" lines={[L("Hear it on YouTube", "ইউটিউবে শুনুন")]} />
           <ul className="heard">
             {heard.map((s) => (
               <li key={s.id}>
@@ -157,42 +157,16 @@ export default function Detail({
 
       {signing && (
         <Modal label={L("Get it signed", "সই করা কপি নিন")} onClose={() => setSigning(false)} className="max-w-[560px] p-7 sm:p-11">
-          <h2 className="title-1">{L("Signed by him", "ওঁর হাতের সই")}</h2>
-          <p className="mt-3">{L("He copies this in by hand, signs it, and the book leaves within seven days.", "উনি নিজের হাতে এটা লিখে সই করে দেবেন, সাত দিনের মধ্যে বই রওনা দেবে।")}</p>
+          <h2 className="title-1">{L("Signed by Sayak", "সায়কের হাতের সই")}</h2>
+          <p className="mt-3">{L("Type a name. Sayak writes it in the book by hand, signs it, and it is sent within seven days.", "একটা নাম লিখুন। সায়ক নিজের হাতে সেটা বইয়ে লিখে সই করবেন, সাত দিনের মধ্যে বই পাঠানো হবে।")}</p>
           <DedicationForm id={book.slug} value={dedication} onChange={onDedication} />
           <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2">
             <button className="pill pill-ink" onClick={() => { onAdd(book.slug, "signed", written(dedication) || undefined); setSigning(false); }}>{L("Add to cart", "কার্টে রাখুন")}<Price of={signed.price} /></button>
-            <button className="link-u bar min-h-11" onClick={() => onOpenBook(book.slug)} disabled={!written(dedication)}>{L("See it on the title page", "প্রথম পাতায় দেখুন")}</button>
+            <button className="act" onClick={() => onOpenBook(book.slug)} disabled={!written(dedication)}>{L("See it in the book", "বইয়ে দেখুন")}</button>
           </div>
         </Modal>
       )}
     </main>
-  );
-}
-
-/** One way to buy it. Once it is in the cart, the same button counts the copies. */
-function Way({ solid = false, label, held, price, qty, onAdd, onLess }: {
-  solid?: boolean;
-  label: string;
-  held: (n: number) => string;
-  price: number;
-  qty: number;
-  onAdd: () => void;
-  onLess: () => void;
-}) {
-  const { L } = useLang();
-  const next = useRef<HTMLButtonElement>(null), pressed = useRef(false);
-  // whoever pressed it keeps their place when one button gives way to another
-  useEffect(() => { if (pressed.current) next.current?.focus({ preventScroll: true }); pressed.current = false; }, [qty > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const press = (fn: () => void) => () => { pressed.current = true; fn(); };
-  return qty ? (
-    <div className={`pill stepper ${solid ? "pill-ink" : ""}`}>
-      <button onClick={press(onLess)} aria-label={L(`Remove one: ${label}`, `একটা কমান: ${label}`)}>−</button>
-      <span aria-live="polite">{held(qty)}</span>
-      <button ref={next} onClick={onAdd} aria-label={L(`Add one more: ${label}`, `আরও একটা: ${label}`)}>+</button>
-    </div>
-  ) : (
-    <button ref={next} className={`pill ${solid ? "pill-ink" : "pill-quiet"}`} onClick={press(onAdd)}>{label} <Price of={price} /></button>
   );
 }
 
@@ -216,10 +190,10 @@ function Inside({ book, inscription, onOpen }: { book: Book; inscription: string
   return (
     <section ref={wrap} id="pages" className="sec" data-block>
       <Lines className="side-title" lines={[L("The first pages", "প্রথম কয়েক পাতা")]} />
-      <button ref={spread} className="spread" onClick={onOpen} aria-label={L("Open the book", "বইটা খুলুন")}>
+      <button ref={spread} className="spread" onClick={onOpen} aria-label={L("Look inside", "খুলে দেখুন")}>
         {FIRST_PAGES.map((i, k) => <span key={i} className="spread-page">{pages[k] && <img src={pages[k]} alt="" className="fade" draggable={false} />}</span>)}
       </button>
-      <button className="pill" onClick={onOpen}>{L("Open the book", "বইটা খুলুন")}</button>
+      <button className="pill" onClick={onOpen}>{L("Look inside", "খুলে দেখুন")}</button>
     </section>
   );
 }
@@ -229,9 +203,9 @@ function nextBooks(b: Book): { book: Book; why: Bi }[] {
   const room = roomById(b.room);
   const same = inRoom(b.room), mate = same.length > 1 ? same[(same.indexOf(b) + 1) % same.length] : null;
   const near = BOOKS.filter((x) => x.room !== b.room).sort((x, y) => Math.abs(x.pages - b.pages) - Math.abs(y.pages - b.pages));
-  const other = (x: Book) => ({ book: x, why: { en: `About as long, but the light is different: ${roomById(x.room).name.en.toLowerCase()}.`, bn: `মোটামুটি একই দৈর্ঘ্যের, তবে আলোটা আলাদা: ${roomById(x.room).name.bn}।` } });
+  const other = (x: Book) => ({ book: x, why: { en: `Something different: ${roomById(x.room).name.en.toLowerCase()}, about as long.`, bn: `একটু অন্যরকম: ${roomById(x.room).name.bn}, প্রায় একই দৈর্ঘ্যের।` } });
   return mate
-    ? [{ book: mate, why: { en: `From the same room: ${room.name.en.toLowerCase()}.`, bn: `একই ঘরের বই: ${room.name.bn}।` } }, other(near[0])]
+    ? [{ book: mate, why: { en: `More ${room.name.en.toLowerCase()}.`, bn: `একই ধরনের: ${room.name.bn}।` } }, other(near[0])]
     : [other(near[0]), other(near.find((x) => x.room !== near[0].room)!)];
 }
 

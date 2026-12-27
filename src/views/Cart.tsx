@@ -19,21 +19,22 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
   const subtotal = items.reduce((a, i) => a + priceFor(bookBySlug(i.slug), i.format) * i.qty, 0);
   const missing = SET.slugs.filter((slug) => !items.some((i) => i.slug === slug));
   const complete = missing.length === 0;
-  // 10% off one copy of each book in the set, the cheapest chosen
+  // money off one copy of each book in the set, the cheapest chosen
   const off = complete
-    ? Math.round(0.1 * SET.slugs.reduce((a, slug) => a + Math.min(...items.filter((i) => i.slug === slug).map((i) => priceFor(bookBySlug(slug), i.format))), 0))
+    ? Math.round(SET.off * SET.slugs.reduce((a, slug) => a + Math.min(...items.filter((i) => i.slug === slug).map((i) => priceFor(bookBySlug(slug), i.format))), 0))
     : 0;
   const goods = subtotal - off;
-  const delivery = goods >= SITE.freeFrom ? 0 : SITE.delivery;
+  const delivery = subtotal >= SITE.freeFrom ? 0 : SITE.delivery; // money off never costs anybody their free delivery
 
-  const line = (k: string, v: ReactNode) => <div className="cart-line"><dt>{k}</dt><dd>{v}</dd></div>;
+  const percent = Math.round(SET.off * 100);
+  const line = (k: ReactNode, v: ReactNode) => <div className="cart-line"><dt>{k}</dt><dd>{v}</dd></div>;
 
   return (
     <main className="cart view" data-empty={!items.length || undefined}>
       <h1 className="sr-only">{L("Cart", "কার্ট")}</h1>
       {items.length === 0 ? (
         <div className="cart-none" data-block>
-          <p className="lead">{L("Nothing here yet.", "এখানে এখনও কিছু নেই।")}</p>
+          <p className="lead">{L("Your cart is empty.", "আপনার কার্ট এখন খালি।")}</p>
           <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
         </div>
       ) : (
@@ -46,7 +47,7 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
                   <button className="link" onClick={() => onBook(b.slug)} aria-label={name}><Cover book={b} /></button>
                   <div>
                     <p className="title-3">{name}</p>
-                    <p className="label">{i.format === "signed" ? L("Signed by him", "ওঁর সই করা") : L("Printed copy", "ছাপা বই")}</p>
+                    <p className="label">{i.format === "signed" ? L("Signed by Sayak", "সায়কের সই করা") : L("Printed copy", "ছাপা বই")}</p>
                     {i.inscription && <p className="reading cart-words">{i.inscription}</p>}
                     <button className="link-u label min-h-11 min-w-11 text-left" onClick={() => onRemove(i.key)} aria-label={L(`Remove ${name}`, `${name} সরান`)}>{L("Remove", "সরান")}</button>
                   </div>
@@ -64,14 +65,14 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
           {(complete || missing.length === 1) && (
             <p className="hook cart-set">
               {complete
-                ? L(`${SET.name.en} is complete: it comes in a slipcase, with 10% off the set.`, `‘${SET.name.bn}’ সম্পূর্ণ: একটা বাক্সে আসবে, সেটের উপর ${num(10)}% ছাড়।`)
-                : <>{L("One more completes ", "আর একটা হলেই সম্পূর্ণ ")}{L(SET.name.en, `‘${SET.name.bn}’`)}: <button className="link-u min-h-11" onClick={() => onBook(missing[0])}>{pick(bookBySlug(missing[0]).title)}</button></>}
+                ? L(`You have all three of ${SET.name.en.toLowerCase()}. They come in one box, with ${percent}% off.`, `‘${SET.name.bn}’-এর তিনটেই আছে। একটা বাক্সে আসবে, সঙ্গে ${num(percent)}% ছাড়।`)
+                : <>{L(`Add one more and save ${percent}% on ${SET.name.en.toLowerCase()}: `, `আর একটা নিলেই ‘${SET.name.bn}’-এ ${num(percent)}% ছাড়: `)}<button className="link-u min-h-11" onClick={() => onBook(missing[0])}>{pick(bookBySlug(missing[0]).title)}</button></>}
             </p>
           )}
 
           <dl className="cart-sum">
             {line(L("Books", "বই"), <Price of={subtotal} size="s" />)}
-            {off > 0 && line(L(`${SET.name.en}, 10% off`, `${SET.name.bn}, ${num(10)}% ছাড়`), <Price of={off} size="s" minus />)}
+            {off > 0 && line(<span className="save">{L(`${SET.name.en}, ${percent}% off`, `${SET.name.bn}, ${num(percent)}% ছাড়`)}</span>, <span className="save"><Price of={off} size="s" minus /></span>)}
             {line(
               delivery ? L(`Delivery in India, free from ${money(SITE.freeFrom)}`, `ভারতের মধ্যে ডেলিভারি, ${money(SITE.freeFrom)} থেকে বিনামূল্যে`) : L("Delivery in India", "ভারতের মধ্যে ডেলিভারি"),
               delivery ? <Price of={delivery} size="s" /> : L("Free", "বিনামূল্যে")
@@ -80,7 +81,7 @@ export default function Cart({ items, onQty, onRemove, onBook, onBack }: {
 
           {/* always in view, however many books there are */}
           <div className="cart-pay">
-            <p><span className="label">{L("Total", "মোট")}</span> <Price of={goods + delivery} size="l" /></p>
+            <p><span className="label">{L("Total", "মোট")}</span> <span><Price of={goods + delivery} was={off ? subtotal + delivery : undefined} size="l" /></span></p>
             <button className="pill pill-ink" onClick={() => setCheckout(true)}>{L("Go to checkout", "কেনাকাটা শেষ করুন")}</button>
           </div>
         </div>

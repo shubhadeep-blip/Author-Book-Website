@@ -154,6 +154,7 @@ export const DECK = {
   win: null as HTMLElement | null,
   pin: null as HTMLElement | null, // one screen high; measures the home page's scroll length
   shelfUI: null as HTMLElement | null, // buttons laid over the shelf
+  edges: null as HTMLElement | null, // where its row of books goes out of the light, at both sides
   shelfBar: null as HTMLElement | null,
   turns: null as HTMLElement | null, // the length of a book's own page over which it turns
   head: null as HTMLElement | null, // the row of the header
@@ -309,6 +310,7 @@ let seen = 0; // where the page was a frame ago
 
 /** On a book's own page: whether its poster has arrived. What is said of the book waits for that. */
 let here = 1;
+let edged = 0; // how far the edges of the shelf are in place
 const panelSnap = new Map<string, number | null>(); // offsets when the view changed
 const panelNow = new Map<string, number | null>();
 
@@ -429,6 +431,16 @@ export function tick(at?: number) {
     put(DECK.shelfUI, "opacity", a.toFixed(3));
     put(DECK.shelfUI, "visibility", a > 0.02 ? "visible" : "hidden");
     put(DECK.shelfUI, "translate", release ? `0 ${-release}px` : "none");
+  }
+
+  if (DECK.edges) {
+    // they belong to the wall of the shelf: they come up with it, and are there before the first book is
+    const on = S.mode === "home" && !S.flatShelf && M.navK > 0.55 ? 1 : 0;
+    edged += (on - edged) * (S.reduced ? 1 : follow(9, dt));
+    const a = M.shelf > 0 || S.mode !== "home" ? edged : 0;
+    put(DECK.edges, "opacity", a.toFixed(3));
+    put(DECK.edges, "visibility", a > 0.01 && gone < 1 ? "visible" : "hidden");
+    put(DECK.edges, "translate", `0 ${whole((S.mode === "home" ? 1 - M.shelf : 0) * (DECK.rect.height || pinHeight()) * 1.26 - release)}px`); // its upper edge is soft and stands above the window: it starts from right below it
   }
 
   if (DECK.steps) {

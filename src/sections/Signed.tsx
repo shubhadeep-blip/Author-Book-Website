@@ -1,23 +1,27 @@
 import { useRef, type CSSProperties } from "react";
-import { SITE, bookBySlug } from "../site.config";
+import { SITE, bookBySlug, priceFor } from "../site.config";
 import { SCENES } from "../scenes";
 import { smoother } from "../motion";
 import { useLang } from "../i18n";
 import type { Dedication } from "../components/DedicationForm";
+import { Way } from "../components/Paper";
 import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
 
 /**
- * A signed copy. The book lies closed in the middle of the page and opens as it is scrolled,
+ * A signed copy. The book stands closed and straight in the middle of the page and opens as it is scrolled,
  * and the words to either side move apart to make room for it. On its title page are two empty
  * lines, and what the reader types there is what he will write.
  */
-export default function Signed({ value, onChange, onOpenBook, onGo }: {
+export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook, onGo }: {
   value: Dedication;
   onChange: (d: Dedication) => void;
+  qty: number; // signed copies of it in the cart
+  onAdd: (slug: string) => void;
+  onLess: (slug: string) => void;
   onOpenBook: (slug: string) => void;
   onGo: (y: number) => void;
 }) {
-  const { lang, L, num } = useLang();
+  const { lang, L, num, money } = useLang();
   const still = useStill();
   const wrap = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
   const b = bookBySlug("kuashar-phool");
@@ -36,11 +40,20 @@ export default function Signed({ value, onChange, onOpenBook, onGo }: {
   return (
     <section ref={wrap} id="signed" data-ground="signed" data-rest={still ? undefined : 0.9} className="relative z-30" style={{ height: still ? undefined : "230svh" }} data-block>
       <div ref={stage} className="stage signed">
-        <Lines className="side-title signed-title" lines={lang === "bn" ? ["ওঁর", "হাতের সই"] : ["Signed", "by him"]} />
+        <Lines className="side-title signed-title" lines={lang === "bn" ? ["সায়কের", "হাতের সই"] : ["Signed", "by Sayak"]} />
         <div className="signed-words">
-          <p className="lead">{L("Write who the book is for. He copies it in by hand, signs it, and it leaves within seven days.", "বইটা কার জন্য, এখানেই লিখুন। উনি নিজের হাতে লিখে সই করে দেবেন, সাত দিনের মধ্যে বই রওনা দেবে।")}</p>
-          <button className="pill pill-ink" onClick={() => onOpenBook(b.slug)}>{L("See it in the book", "বইয়ে দেখুন")}</button>
-          <p className="label">{L("Sayak will write this by hand, so it will look different. He may shorten it.", "সায়ক এটা নিজের হাতে লিখবেন, তাই দেখতে অন্যরকম হবে। একটু ছোটও করে নিতে পারেন।")}</p>
+          <p className="lead">{L(
+            `Type a name on the page. Sayak writes it in your book by hand and signs it. ${money(SITE.signedExtra)} more than a plain copy, sent within seven days.`,
+            `পাতায় একটা নাম লিখুন। সায়ক সেটা নিজের হাতে আপনার বইয়ে লিখে সই করবেন। সাধারণ কপির চেয়ে ${money(SITE.signedExtra)} বেশি, সাত দিনের মধ্যে পাঠানো হবে।`
+          )}</p>
+          <div className="signed-act">
+            <Way
+              solid qty={qty} price={priceFor(b, "signed")} label={L("Add to cart", "কার্টে রাখুন")} held={(n) => L(`${n} signed`, `সই করা ${num(n)}টি`)}
+              onAdd={() => onAdd(b.slug)} onLess={() => onLess(b.slug)}
+            />
+            <button className="act" onClick={() => onOpenBook(b.slug)}>{L("See it in the book", "বইয়ে দেখুন")}</button>
+          </div>
+          <p className="label">{L("His own handwriting will look different, and he may shorten a long message.", "ওঁর নিজের হাতের লেখা দেখতে অন্যরকম হবে, লম্বা কথা একটু ছোটও করে নিতে পারেন।")}</p>
         </div>
 
         <div className="folio" style={{ "--cloth": b.cloth } as CSSProperties}>

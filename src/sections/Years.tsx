@@ -26,7 +26,7 @@ const WHEELS = [0, 1, 2, 3].map((place) => {
 });
 
 type Ways = { onBook: (slug: string) => void; onGo: (y: number) => void };
-const TITLE = { en: "His books by year", bn: "সাল ধরে ওঁর বই" };
+const TITLE = { en: "Books by year", bn: "সাল অনুযায়ী বই" };
 const TURN = 0.3, WHEEL = 0.26; // how long a book, and a figure, takes to come round: about twice this, in seconds
 
 export default function Years(ways: Ways) {
@@ -191,7 +191,7 @@ function Shelf({ onBook, onGo }: Ways) {
     <section ref={wrap} id="years" data-ground="about" className="years-scene relative z-30" data-single={single || undefined} data-block aria-label={pick(TITLE)}>
       <div className="stage years" style={{ "--fullest": FULLEST } as CSSProperties}>
         <p className="sr-only" aria-live="polite">{num(year)}</p>
-        <Number drums={drums} />
+        <div className="years-head"><h2 className="title-2">{pick(TITLE)}</h2><Number drums={drums} /></div>
         <ol ref={row} className="years-row" data-over={over !== null || undefined} onPointerLeave={() => setOver(null)}>
           {ROW.map((book, i) => {
             const out = facing.includes(i);
@@ -211,7 +211,7 @@ function Shelf({ onBook, onGo }: Ways) {
             );
           })}
         </ol>
-        <button className="years-skip link-u bar" onClick={skip}>{L("Skip the years", "সালগুলো পেরিয়ে যান")}<Skip /></button>
+        <button className="years-skip act" onClick={skip}>{L("Skip the years", "সালগুলো পেরিয়ে যান")}<Skip /></button>
       </div>
     </section>
   );
@@ -222,6 +222,7 @@ function Still({ onBook }: Ways) {
   const { pick, num } = useLang();
   return (
     <section id="years" data-ground="about" className="sec" data-block aria-label={pick(TITLE)}>
+      <h2 className="side-title mb-16">{pick(TITLE)}</h2>
       <ol className="years-still">
         {YEARS.map((year) => (
           <li key={year}>

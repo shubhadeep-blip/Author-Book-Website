@@ -17,7 +17,7 @@ export default function Footer(lamp: Lamp) {
   const version = useVersion("footer");
   if (version === 5) return <Suspense fallback={<footer id="footer" data-ground="footer" className="sec min-h-svh" data-block />}><BigName /></Suspense>;
   return (
-    <footer id="footer" data-ground="end" className="sec foot-page" data-version={version} data-block>
+    <footer id="footer" data-ground={version === 1 ? "desk" : "end"} className="sec foot-page" data-version={version} data-block>
       <Suspense fallback={<div className="min-h-[70svh]" />}>
         {version === 2 ? <Postcard /> : version === 3 ? <LastPage /> : version === 4 ? <DayLine {...lamp} /> : <Desk {...lamp} />}
       </Suspense>
