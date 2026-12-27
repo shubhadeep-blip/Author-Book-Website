@@ -1,6 +1,6 @@
 # Sayak Aman: website PRD
 
-Version 1, 25 December 2026. Written for whoever designs and builds the site.
+Version 1, 25 December 2026; last changed 27 December 2026. Written for whoever designs and builds the site. **Where the work stands now, and what comes next, is in [HANDOVER.md](HANDOVER.md).**
 
 **Status: this is a pitch.** Sayak Aman has not agreed to the site yet. Everything about him here comes from public pages, listed in section 19. Items marked **[Ask him]** need his answer before launch, and section 16 collects them in one list.
 
@@ -85,7 +85,7 @@ Most will be on phones, and many inside Facebook's or Instagram's own browser. *
 | Accounts | Buyers get one during checkout. Free readers give only an email, and the story arrives in their inbox. |
 | Signature idea | The site changes at 10 PM. |
 | Who runs it | He handles stock and orders by phone. Your team handles design and new book pages. |
-| Demo | Real titles and covers on a private link. |
+| Demo | Real titles and covers, open to anyone with the link and hidden from search engines. |
 
 ---
 
@@ -95,7 +95,7 @@ Most will be on phones, and many inside Facebook's or Instagram's own browser. *
 
 The Kolkata Book Fair runs from 22 January to 3 February 2027. Show him **before 18 January**. During the fair he will be too busy.
 
-Must have, in build order:
+**All twelve are built and live.** They were, in build order:
 
 1. His name, titles, covers and synopses in place of the Ila Devrai content
 2. Correct Bengali on covers, spines and pages (section 11)
@@ -109,8 +109,6 @@ Must have, in build order:
 10. The Bengali switch, on the home page and those five book pages
 11. "Where to start", with the new answers
 12. Tonight's story page, with a countdown and placeholder text
-
-If time runs short, drop items from the bottom.
 
 Rules for the demo: open to anyone who has the link (the password was taken off on 27 December 2026), hidden from search engines, takes no money or personal details, and says "Concept, not an official site" in the footer. Take it down if he says no.
 
@@ -230,6 +228,8 @@ For the demo, use the first two rows, plus Sheesh, Sur and Kuyo shown as "Book t
 
 ### 7.5 Reading in the 3D book (P0)
 
+**In the demo** the pages carry Rabindranath Tagore's "Kshudhita Pashan", which is out of copyright, and name him on every page.
+
 Keep the page-turning book, the highlighter and the bookmark. Change these:
 
 - **Sample length:** the first 8 to 12 pages, supplied by him. It ends mid-scene, then offers "Keep reading: add to cart".
@@ -288,7 +288,7 @@ Select a sentence in a sample and make a picture of it for Instagram or Facebook
 
 Keep it. Books drop into a pile as they are added, in front of the word "Cart". The pile never hides so much of the word that it can't be read, and both scroll away with the page. Replace the "Estuary Trilogy" slipcase with sets that you define in the admin.
 
-Suggested first set: "Three for the dark": হাওয়ার রাত, নয়টি রক্তাক্ত রবিবার, মিডনাইট হরর.
+First set: "Three for the dark": হাওয়ার রাত, নয়টি রক্তাক্ত রবিবার, কুয়াশার ফুল. (মিডনাইট হরর was meant to be the third, but we have no price for it.)
 
 ---
 
@@ -535,7 +535,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 ### Rules for Bengali
 
-The current site will break Bengali in several places. These are requirements.
+The site this one grew from broke Bengali in several places. All of these are met except the last, which waits for a fluent reader. Keep them so: where a rule names a class or a file, it describes the old code.
 
 1. **No negative letter spacing on Bengali.** It breaks the line that joins the letters. `.title-1`, `.title-2`, `.display-title`, `.statement` and the canvas code all use it now.
 2. **No slanted Bengali.** Show inactive titles by fading them, not with italics.
@@ -548,7 +548,7 @@ The current site will break Bengali in several places. These are requirements.
 
 ### Pictures
 
-The current paintings are European orchards, seas and interiors. They are well done and from the wrong world. Replace them with Bengal: ponds, fog, old mansions, tram wires, hill roads, single lit windows.
+**As built:** every painting is by Gaganendranath or Abanindranath Tagore, in the public domain, from Wikimedia Commons. They are listed in `src/scenes.ts` and credited in the footer. For new ones: Bengal, with its ponds, fog, old mansions, tram wires, hill roads and single lit windows.
 
 - **First choice:** public-domain work by Gaganendranath Tagore (1867 to 1938), whose dark interiors and night scenes suit these books. Check the rights on each image.
 - **Second choice:** a commissioned illustrator, one style for the whole set.
@@ -651,7 +651,9 @@ interface Book {
 
 The site must refuse to show a sample, sell a format or publish a cover when its right is not `"yes"`. The demo has one setting that relaxes this for covers only.
 
-### Changes to the current code
+### Changes to the first demo's code
+
+**All done, except real addresses:** the site still uses `#`, which has to change before the shop opens (Phase 1), so that a shared book shows its own preview.
 
 | File | Change |
 |---|---|
@@ -666,7 +668,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 | `src/scenes.ts` | New scenes and credits |
 | `src/index.css` | New colours, fonts and Bengali rules |
 | `src/sections/` | One file for each section of the home page |
-| `package.json` | Update Vite to 7.3.8 (security fix, still outstanding). Drop the single-file plugin |
+| `package.json` | Update Vite to 7.3.8 (a security fix). Drop the single-file plugin |
 
 ### Speed
 
@@ -715,16 +717,16 @@ Track: room entered, finder search (including searches with no result), sample o
 
 ## 15. Ready when
 
-**Demo**
+**Demo** (ticked on 27 December 2026; the two left need people, not code)
 
-- [ ] No trace of Ila Devrai, the Estuary books or ORCHARD10 anywhere
+- [x] No trace of Ila Devrai, the Estuary books or ORCHARD10 anywhere on the site
 - [ ] All 17 titles are correct on cover, spine, list and page heading, checked by a fluent reader
-- [ ] Nothing on the site pretends to be written or said by him
-- [ ] The shelf works by drag, swipe, click and arrow keys
-- [ ] You can switch to 10 PM and back in front of him
-- [ ] Searching "kuasha", "Kuashar Ful" and "কুয়াশার" all find the book
+- [x] Nothing on the site pretends to be written or said by him
+- [x] The shelf works by drag, swipe, click and arrow keys
+- [x] You can switch to 10 PM and back in front of him
+- [x] Searching "kuasha", "Kuashar Ful" and "কুয়াশার" all find the book
 - [ ] Full run-through on a real Android phone, on mobile data, and inside Facebook's browser
-- [ ] The link opens without a password, search engines are blocked, footer says "Concept, not an official site"
+- [x] The link opens without a password, search engines are blocked, footer says "Concept, not an official site"
 
 **Shop**
 

@@ -1,0 +1,147 @@
+# Hand-over: start here
+
+Last updated 27 December 2026. Update this file whenever you stop, so the next person can pick it up.
+
+[`PRD.md`](PRD.md) says what the site is and why it works as it does. This file says where the work stands, what has been settled, and what comes next.
+
+**This repository is public.** Never put passwords, email addresses, phone numbers or private messages in it, commit messages included.
+
+---
+
+## 1. Where it stands
+
+A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**. Ready by 10 January 2027, shown to him **before 18 January**, because the Kolkata Book Fair starts on the 22nd.
+
+- **Live:** https://sayakaman.vercel.app. Anyone with the link can open it. Search engines are told to stay away.
+- **All twelve parts of the demo are built** (PRD, section 5), in English and Bengali, by day and by night, on desktop, tablet and phone.
+- **Just finished:** the lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer.
+
+### Waiting for an answer
+
+- **Which footer stays.** The lamp is live. The one before it, with his name large, is kept in case the team prefers it.
+  - Look at it: https://sayakaman.vercel.app/?footer=5
+  - Compare all of them: https://sayakaman.vercel.app/?try
+  - Bring it back for everyone: in `src/site.config.ts`, change `SHOWN = { footer: 1, … }` to `footer: 5`.
+  - Once it is final, delete `src/try.tsx`, `SHOWN`, and the versions not chosen in `src/sections/footers/` and `src/sections/Years.tsx`, with their styles and pictures.
+
+## 2. Run it
+
+Needs Node 22.
+
+```bash
+npm ci
+```
+
+```bash
+npm run dev
+```
+
+Before every commit, check the types and the build:
+
+```bash
+npx tsc --noEmit -p . && npm run build
+```
+
+**Anything pushed to `main` goes live** within a minute or so, by itself (Vercel). Work on a branch: every branch gets its own preview from Vercel, which may ask for a login to the team there.
+
+## 3. Next, in this order
+
+1. **Try it on a real Android phone**, on mobile data and inside Facebook's browser. Nobody has yet. Every measurement so far comes from a simulated phone.
+2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They have been measured, never listened to.
+3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
+4. **Settle the footer** (above), then clean up.
+5. **Rehearse the pitch** (PRD, section 18). Menu → "For the meeting" sets the clock to ten seconds before ten, so the light goes down in front of him.
+
+### Only after the team says yes
+
+Each of these was thought of and put aside. Ask before starting one.
+
+- Other Bengali fonts
+- A README
+- A design system document (`stripe-press-analysis.md` was measured for it)
+- A better picture of the *Bhasanbari* cover: the one here is small and soft
+- Photographed spines and backs. Only *Hawar Raat* has a real spine; the others are drawn from the cover's colours
+
+## 4. Rules that must not be broken
+
+He has not agreed to anything, so these matter more than any design point.
+
+- **Never write prose, quotes, dedications or notes and present them as his.** The sample pages use Rabindranath Tagore's "Kshudhita Pashan", which is out of copyright, and must keep naming him (`src/standIn.ts`).
+- **No payments and no personal details.** The checkout is a pretend one, and the email forms send nothing.
+- **Hidden from search engines** (`index.html` and `vercel.json`).
+- **The footer always says "Concept, not an official site."** Every version of it.
+- Covers belong to the publishers. If he says no, take the site down.
+
+## 5. Settled: please don't reopen
+
+| | |
+|---|---|
+| English font | **Geist**, nothing bolder than medium (500) |
+| Bengali font | **Anek Bangla**, titles at weight 800 and 75% width. Weight, width and size are not to be changed |
+| Poster titles | All four in one size, whole and centred above the book, by day and by night |
+| Scrolling | **On the four posters and the shelf, one scroll is one step**, however hard the flick. Everything below scrolls freely |
+| Order of the books | One order everywhere: `SHELF` in `src/site.config.ts` |
+| Timeline rail and radio dial | Taken out: they made the middle feel tight |
+| Password | Taken off on purpose |
+
+## 6. How it should look and feel
+
+- **Editorial and minimal.** Few pieces to a screen, one filled button, plenty of air. Generous space below the shelf, none on the shelf itself.
+- **Books and pages like real print.** Never low-end 3D.
+- **Calm movement.** It starts quickly and comes to rest slowly. Nothing bounces, nothing is sudden.
+- **Controls that are a pleasure to use:** the lamp's string can be pulled, the years turn like a counter.
+- **The footer must not look like a company's.**
+- **Bengali** never gets tightened letters, slanted letters, capitals or letter-by-letter movement, and needs more height between its lines than English does.
+- Words on the site are short, dry and warm (PRD, section 12).
+
+## 7. Where things are
+
+React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Motion and Lenis. There is no server and no database.
+
+| To change | Look in |
+|---|---|
+| Books, prices, rooms, stories, order, which footer shows | `src/site.config.ts` |
+| Colours of each book, room and section | `src/ink.ts` |
+| Paintings and their credits | `src/scenes.ts`, `src/assets/scenes/` |
+| Sections of the home page | `src/sections/` (order in `src/views/Home.tsx`) |
+| Footers | `src/sections/footers/` |
+| A book's page, the cart, tonight's story | `src/views/` |
+| Header, menu, lamp button | `src/components/Chrome.tsx` |
+| Posters and their titles | `src/components/Deck.tsx`, `src/components/Lettering.tsx` |
+| 3D: the scene, one book, where each stands | `src/components/Stage.tsx`, `src/components/Book.tsx`, `src/poses.ts` |
+| Printed pages and covers in the 3D books | `src/textures.ts`, `src/binding.ts`, `src/matter.ts` |
+| One scroll, one book | `src/turner.ts` |
+| Everything that moves with the scroll | `src/motion.ts`, `src/scrub.ts` |
+| Ten o'clock, Kolkata time | `src/clock.ts` |
+| Light at the pointer by night | `src/lamplight.ts` |
+| Sounds, all made in code | `src/audio.ts` |
+| English and Bengali | `src/i18n.tsx`; words sit beside each other as `L("English", "বাংলা")` |
+
+Left over from earlier, and no longer describing the site: `arena-prompt.md` (the brief for the first demo, about an invented author), `docs/font-options.html` and `docs/font-try-on.html` (the fonts that were considered).
+
+## 8. Things that cost us time
+
+**When changing code**
+
+- **One clock moves everything:** `tick` in `src/motion.ts`. Don't start a second animation loop. Write styles through `put()`, which skips a write that changes nothing.
+- **No blend modes or filters on anything that fills the window.** They made every frame late.
+- **The front book loads first**, the others afterwards, a little in each frame. Words and buttons never wait for the 3D. If the 3D can't load, flat covers take its place.
+- **After changing a picture in `src/assets/scenes/`,** run `python3 scripts/ink.py` (needs Pillow). The posters use the baked copies in `scenes/ink/`.
+- **A new drawing on a book's page** must wait for the fonts, or it is kept in the wrong typeface.
+- **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
+- **A sign under a Bengali letter must never hide behind the book:** ফুল (flower) then reads as ফল (fruit). `Deck.tsx` measures for it.
+- Some installed packages are not used by the site (react-query, react-form, react-router, zod, drei). They were left on purpose and are not sent to visitors.
+
+**When testing**
+
+- There are no automated tests in the repository. Changes were checked with browser scripts and by looking at pictures: 1440 × 860, 1920 × 1080, 768 × 1024, 844 × 390 and 390 × 844, in both languages, by day and by night, and with reduced motion.
+- Without a graphics card the 3D is slow. Wait 10 seconds or more before a screenshot, or the book will still be on its way and seem to cover the words.
+- Run anything that measures scrolling or speed by itself. Several 3D pages at once give false failures.
+- To start in a given state: `localStorage["sa-lang"] = '"bn"'` for Bengali, `sessionStorage["sa-light"] = "night"` or `"day"` for the light.
+- Many quick automatic visits to the live site set off Vercel's bot check, and some files come back as 403. It is not a fault in the site; test a local build instead.
+
+## 9. Working together
+
+- Commit with GitHub's no-reply address, not a personal one: this repository is public.
+- Pull before you start. Ask the others before pushing to `main`, since that publishes.
+- When something in the PRD changes, change the PRD in the same commit.
