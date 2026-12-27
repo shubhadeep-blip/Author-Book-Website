@@ -23,6 +23,12 @@ export const isOnAir = () => {
 };
 export const msToTen = () => (OPENS * HOUR - ofDay(Date.now() + offset) + DAY) % DAY;
 
+/** The time in Kolkata, as "22:05". */
+export const timeThere = () => {
+  const t = ofDay(Date.now() + offset);
+  return `${Math.floor(t / HOUR)}:${Math.floor((t % HOUR) / 6e4)}`;
+};
+
 export type Pretend = "real" | "nearly-ten" | "afternoon";
 export function pretend(kind: Pretend) {
   const want = kind === "nearly-ten" ? OPENS * HOUR - 10_000 : 15 * HOUR;

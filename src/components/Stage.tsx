@@ -25,7 +25,9 @@ interface Light { amb: number; key: number; fill: number; lamp: number; shade: n
 const light = (amb: number, key: number, fill: number, lamp: number, shade: number, tint: string, room = 0.3): Light =>
   ({ amb: amb * 0.58, key, fill, lamp, shade, tint: new THREE.Color(tint), room });
 const DAY = light(1.05, 1.95, 0.55, 0, 0.3, "#fffaf2");
-const NIGHT = light(0.8, 1.15, 0.3, 0.55, 0.4, "#fff1e2", 0.16); // dimmer, but a cover keeps its own colours
+const NIGHT = light(0.7, 0.92, 0.46, 1.05, 0.52, "#ffeede", 0.15); // dimmer, but a cover keeps its own colours
+// what light there is besides the lamp comes from the sky: plain by day, blue by night
+const SKY = new THREE.Color("#dfe4f2"), MOON = new THREE.Color("#8fa8ff");
 const FROM = new THREE.Vector3(-15, 11, 34), FROM_SIDE = new THREE.Vector3(-21, 14, 31);
 /** Each room on the shelf is lit in its own way. */
 const ROOM_LIGHT: Record<RoomId, Light> = {
@@ -80,6 +82,7 @@ function Lights() {
     } else if (S.mode === "cart") words.value.set(S.size.h - under, S.size.h - under + 150).multiplyScalar(gl.getPixelRatio()); // clear of the list
     else words.value.set(-2, -1);
     key.current.color.lerp(to.tint, k);
+    fill.current.color.lerp(S.night ? MOON : SKY, k);
     // on the shelf a cover faces the reader squarely: light from further round, so that its blacks stay black
     key.current.position.lerpVectors(FROM, FROM_SIDE, S.mode === "home" ? M.shelf : 0);
     scene.environmentIntensity += (to.room - scene.environmentIntensity) * k;
@@ -120,7 +123,7 @@ function Lights() {
         shadow-bias={-0.0008}
         shadow-normalBias={0.03}
       />
-      <directionalLight ref={fill} position={[14, 20, 16]} intensity={DAY.fill} color="#dfe4f2" />
+      <directionalLight ref={fill} position={[14, 20, 16]} intensity={DAY.fill} color={SKY} />
       <ambientLight ref={amb} intensity={DAY.amb} />
       <spotLight ref={lamp} position={[0, 13, 26]} angle={0.42} penumbra={1} decay={0} color="#ffdcb8" intensity={0} />
       <mesh ref={wall} position={[0, 0, -5.4]} receiveShadow>

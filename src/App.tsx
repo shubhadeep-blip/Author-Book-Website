@@ -7,6 +7,7 @@ import { DECK, LAST, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, t
 import { onePerScroll, type Turner } from "./turner";
 import { FOLIOS, SPREADS, TITLE_PAGE, bookTextures, loadCovers, loadFonts, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
+import { Try } from "./try";
 import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light } from "./clock";
 import { LangContext, digits, type Lang } from "./i18n";
 import { sound } from "./audio";
@@ -106,7 +107,7 @@ function groundInk(name: string, night: boolean): Ink | null {
   return kind === "tonight" || kind === "plate" ? own : lit(own, night); // the hour there is their own
 }
 /** Which entry of the menu a part of the page belongs to. */
-const placeOf = (ground: string): SectionId => (ground.startsWith("room") ? "rooms" : ground.startsWith("book") ? "listen" : ground === "plate" ? "about" : (ground as SectionId));
+const placeOf = (ground: string): SectionId => (ground.startsWith("room") ? "rooms" : ground.startsWith("book") ? "listen" : ground === "plate" ? "about" : ground === "end" ? "footer" : (ground as SectionId));
 
 /** The light on the page: the clock's, unless the lamp has been switched by hand. */
 function useLight() {
@@ -641,13 +642,10 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           <Suspense><Stage onReady={() => setStageReady(true)} /></Suspense>
         </div>
       )}
-      {night && (
-        <div
-          ref={(el) => { DECK.lamp = el; }}
-          className="lamp fade"
-          aria-hidden
-        />
-      )}
+      <div className="dark" data-on={night || undefined} aria-hidden>
+        <div ref={(el) => { DECK.lamp = el; }} className="lamp" />
+        <div ref={(el) => { DECK.glow = el; }} className="lamp lamp-near" />
+      </div>
 
       {mode === "home" && (
         <Home
@@ -661,6 +659,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onOpenBook={openBook}
           onViewBook={viewBook}
           onShow={showOnShelf}
+          light={light}
+          onLight={choose}
           onGo={(y) => scrollTo(y, true)}
           dedication={dedications["kuashar-phool"] ?? NO_DEDICATION}
           onDedication={(d) => dedicate("kuashar-phool", d)}
@@ -720,6 +720,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       {route.name === "tonight" && <Tonight />}
       {route.name === "lost" && <NotFound />}
 
+      <Try />
       {searching && <Search onClose={() => setSearching(false)} onPick={(slug) => { setSearching(false); viewBook(slug); }} />}
     </>
   );

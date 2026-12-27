@@ -158,8 +158,10 @@ export const DECK = {
   foot: null as HTMLElement | null, // what stands in the two lower corners
   steps: null as HTMLElement | null, // the way to the book before and the one after
   stage: null as HTMLElement | null, // the canvas the books are drawn on
-  lamp: null as HTMLElement | null, // the light that follows the pointer by night
+  lamp: null as HTMLElement | null, // the light that follows the pointer by night: a wide pool,
+  glow: null as HTMLElement | null, // and the bright middle of it, which gets there first
   titles: new Map<string, Parts>(),
+  drop: new Map<string, number>(), // how much lower than the others a book stands on its poster, in px, for a title with signs under it
   panels: new Map<string, HTMLElement>(),
   spot: null as HTMLElement | null, // the part of the picture kept free for the book
   rest: null as HTMLElement | null, // the same as it is on a poster, whatever the view: titles are set around it
@@ -190,7 +192,7 @@ export const M = {
 };
 
 /** Where the lamp hangs, in px: it swings after the pointer, and back to the middle when that is gone. */
-const lamp = { x: -1, y: 0 };
+const lamp = { x: -1, y: 0, nx: 0, ny: 0 };
 
 /** The header, and the words at the foot, step aside while a poster's title and book pass them.
     If the posters stop there, they come back. */
@@ -387,12 +389,17 @@ export function tick(at?: number) {
   M.side += (side - M.side) * (S.reduced ? 1 : follow(16, dt)); // eased once more, for when another book takes its place
   M.open += ((S.mode === "open" ? 1 : 0) - M.open) * (S.reduced ? 1 : follow(6, dt));
 
-  if (DECK.lamp) {
+  if (DECK.lamp && DECK.glow && S.night) {
     const x = S.pointer.on ? S.pointer.x : window.innerWidth / 2, y = S.pointer.on ? S.pointer.y : window.innerHeight * 0.44;
-    const f = S.reduced || lamp.x < 0 ? 1 : follow(6, dt);
-    lamp.x += (x - lamp.x) * f;
-    lamp.y += (y - lamp.y) * f;
-    DECK.lamp.style.transform = `translate3d(${lamp.x.toFixed(1)}px, ${lamp.y.toFixed(1)}px, 0)`;
+    const first = S.reduced || lamp.x < 0, far = first ? 1 : follow(4.5, dt), near = first ? 1 : follow(10, dt);
+    lamp.x += (x - lamp.x) * far;
+    lamp.y += (y - lamp.y) * far;
+    lamp.nx += (x - lamp.nx) * near;
+    lamp.ny += (y - lamp.ny) * near;
+    const s = now / 1000, breath = S.reduced ? 1 : 0.95 + 0.03 * Math.sin(s * 1.7) + 0.02 * Math.sin(s * 4.3 + Math.sin(s * 0.9) * 2); // a flame is never quite still
+    put(DECK.lamp, "transform", `translate3d(${lamp.x.toFixed(1)}px, ${lamp.y.toFixed(1)}px, 0)`);
+    put(DECK.glow, "transform", `translate3d(${lamp.nx.toFixed(1)}px, ${lamp.ny.toFixed(1)}px, 0)`);
+    put(DECK.glow, "opacity", breath.toFixed(2));
   }
 
   gone = release / (DECK.rect.height || 1);

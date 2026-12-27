@@ -35,12 +35,12 @@ const sideQ = (side: number) => {
   return _side.slerpQuaternions(SIDES[i], SIDES[i + 1], clamp01(side - i));
 };
 /** While it turns, the words stand to either side of it instead of below: it comes to the middle of the window, a little nearer. */
-function toMiddle(side: number, out: Pose) {
+function toMiddle(slug: string, side: number, out: Pose) {
   const { top, height } = DECK.rect, room = DECK.room, k = clamp01(side);
   if (!k) return;
   const tall = Math.min(height * TURNED.h, room.width * TURNED.w) * lerp(1, 0.95, clamp01(side - 1)); // edge-on it comes nearer, and must still fit
   out.s = lerp(out.s, (tall * unit()) / BOOK_H, k);
-  out.p.y += (worldY(top + height * 0.5) - worldY(middle(room.top, room.height))) * k;
+  out.p.y += (worldY(top + height * 0.5) - worldY(middle(room.top, room.height) + (DECK.drop.get(slug) ?? 0))) * k;
 }
 /** How tall it is then, as shares of the window: as `--book` in the stylesheet. */
 const TURNED = { h: 0.68, w: 0.42 };
@@ -77,14 +77,14 @@ function heroScale() {
 }
 
 /**
- * `d` panels away from rest. Identical for every book. It travels a little less than its poster,
+ * `d` panels away from rest. The same for every book, but for its `drop`. It travels a little less than its poster,
  * so it seems nearer and is in view for longer, but never so little that it shows at the foot of
  * the poster before its own.
  */
-function onPanel(d: number, rest: THREE.Quaternion, out: Pose) {
+function onPanel(slug: string, d: number, rest: THREE.Quaternion, out: Pose) {
   const { left, top, width, height } = DECK.room, { top: from, height: tall } = DECK.rect;
   const e = d - heroPose(d, rest, out.q);
-  const at = middle(top, height), clear = bookPx(width, height) * 0.62;
+  const at = middle(top, height) + (DECK.drop.get(slug) ?? 0), clear = bookPx(width, height) * 0.62;
   out.s = heroScale();
   out.p.set(worldX(left + width / 2), worldY(at + e * (e > 0 ? from + tall + clear - at : at - from + clear)), 0);
   out.lean = 1;
@@ -290,8 +290,8 @@ export function placeBook(book: Book, out: Pose) {
     const d = deckOffset(book.slug);
     if (d === null) return;
     const side = sideOf(book.slug);
-    onPanel(d, sideQ(side), out);
-    toMiddle(side, out);
+    onPanel(book.slug, d, sideQ(side), out);
+    toMiddle(book.slug, side, out);
     return;
   }
   // home
@@ -300,7 +300,7 @@ export function placeBook(book: Book, out: Pose) {
     // the last featured book turns once, to face the reader, while the row gathers around it
     onShelf(book, out);
     if (M.shelf < 1) {
-      onPanel(0, Q_REST, _hero);
+      onPanel(book.slug, 0, Q_REST, _hero);
       const e = smoother(0.04, 0.8, M.shelf);
       out.lean = lerp(1, out.lean, e);
       out.p.lerpVectors(_hero.p, out.p, e);
@@ -311,6 +311,6 @@ export function placeBook(book: Book, out: Pose) {
     return;
   }
   const d = deckOffset(book.slug);
-  if (d !== null) onPanel(d, Q_REST, out);
+  if (d !== null) onPanel(book.slug, d, Q_REST, out);
   else if (M.shelf > 0.28) onShelf(book, out);
 }

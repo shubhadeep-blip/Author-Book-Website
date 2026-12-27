@@ -1,6 +1,7 @@
 import { bookBySlug, canSell, roomById, type Arrange } from "../site.config";
 import { DECK, PINNED, SECTION } from "../motion";
 import { useLang, type Bi } from "../i18n";
+import type { Light } from "../clock";
 import type { Dedication } from "../components/DedicationForm";
 import { Buy, Kind, Price } from "../components/Paper";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
@@ -20,7 +21,7 @@ const KINDS: { id: Arrange; name: Bi }[] = [
 ];
 
 export default function Home({
-  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, dedication, onDedication,
+  selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, dedication, onDedication, light, onLight,
 }: {
   selected: string;
   order: string[];
@@ -33,6 +34,8 @@ export default function Home({
   onViewBook: (slug: string) => void;
   onShow: (slug: string) => void; // pick a book out on the shelf
   onGo: (y: number) => void; // glide to a place on the page
+  light: Light;
+  onLight: (l: Light) => void;
   dedication: Dedication; // for the signed copy further down
   onDedication: (d: Dedication) => void;
 }) {
@@ -86,7 +89,7 @@ export default function Home({
       <Signed key={lang} value={dedication} onChange={onDedication} onOpenBook={onOpenBook} onGo={onGo} />
       <Plate onBook={onViewBook} />
       <About onBook={onViewBook} onGo={onGo} />
-      <Footer />
+      <Footer light={light} onLight={onLight} />
     </main>
   );
 }

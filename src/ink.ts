@@ -32,5 +32,6 @@ export const SECTIONS = {
   signed: { bg: "#7A0D20", ink: "#FFF1EA", pop: "#FFFFFF" }, // alta, the red dye
   plate: { bg: "#39231F", ink: "#F7E2CC", pop: "#F7E2CC" }, // the dark of the painting that hangs there
   about: { bg: "#E4E6E1", ink: "#191D1B", pop: "#3A4B45" }, // newsprint
+  end: { bg: "#EAE3D5", ink: "#241C14", pop: "#54341B" }, // paper by a lamp
   footer: { bg: "#16211D", ink: "#ECEFE8", pop: "#ECEFE8" },
 } satisfies Record<string, Ink>;

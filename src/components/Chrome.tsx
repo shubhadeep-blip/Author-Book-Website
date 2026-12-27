@@ -5,10 +5,43 @@ import { matches, useLang, type Lang } from "../i18n";
 import { holdPage } from "../hold";
 import { DECK } from "../motion";
 import Modal from "./Modal";
-import { Cross, LampIcon } from "./Icons";
+import { sound } from "../audio";
+import { Cross, LampIcon, SoundIcon } from "./Icons";
 import { Roll } from "./Reveal";
 
 export type SectionId = "top" | "shelf" | "rooms" | "start" | "listen" | "tonight" | "signed" | "about" | "footer";
+
+/** The lamp is switched by its string, which the button draws when it is pressed. The light follows the pull. */
+const PULL_MS = 170;
+export function LampSwitch({ light, onLight, className, children }: { light: Light; onLight: (l: Light) => void; className: string; children?: ReactNode }) {
+  const { L } = useLang();
+  const [pull, setPull] = useState(0);
+  const to = useRef(light), wait = useRef(0);
+  useEffect(() => { to.current = light; }, [light]);
+  useEffect(() => () => window.clearTimeout(wait.current), []);
+  const press = () => {
+    to.current = to.current === "night" ? "day" : "night";
+    sound.string();
+    setPull((n) => n + 1);
+    window.clearTimeout(wait.current);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    wait.current = window.setTimeout(() => onLight(to.current), still ? 0 : PULL_MS);
+  };
+  const name = L("Night light", "রাতের আলো");
+  return (
+    <button className={className} onClick={press} aria-pressed={light === "night"} aria-label={name} title={children ? undefined : name}>
+      <LampIcon light={light} pull={pull} />{children}
+    </button>
+  );
+}
+function SoundSwitch({ on, set, className, children }: { on: boolean; set: (v: boolean) => void; className: string; children?: ReactNode }) {
+  const { L } = useLang();
+  return (
+    <button className={className} onClick={() => set(!on)} aria-pressed={on} aria-label={L("Sound", "শব্দ")} title={children ? undefined : on ? L("Sound on", "শব্দ চালু") : L("Sound off", "শব্দ বন্ধ")}>
+      <SoundIcon on={on} />{children}
+    </button>
+  );
+}
 
 // ─── Header ─────────────────────────────────────────────────────────────────
 /** His name in the middle, where to go on the left, the tools on the right. */
@@ -74,11 +107,6 @@ export function Header({
     <button className={`nav-link ${className}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? L("Close", "বন্ধ") : L("Menu", "মেনু")}</button>
   );
   const language = <button className="nav-link" lang={other} onClick={() => onLang(other)}>{other === "bn" ? "বাংলা" : "English"}</button>;
-  const lamp = (
-    <button className="nav-link" onClick={() => onLight(light === "night" ? "day" : "night")} aria-pressed={light === "night"} aria-label={L("Night light", "রাতের আলো")} title={L("Night light", "রাতের আলো")}>
-      <LampIcon light={light} />
-    </button>
-  );
   let n = 0; // the rows of the menu come in one after another
   const row = (label: string, fn: () => void, extra?: ReactNode) => (
     <button key={label} className="menu-place" style={{ "--i": n++ } as CSSProperties} onClick={then(fn)}>
@@ -106,7 +134,10 @@ export function Header({
           {pick(SITE.author)}
         </a>
         <div className="head-side head-tools">
-          <span className="contents max-md:hidden">{language}{lamp}</span>
+          <span className="contents max-md:hidden">{language}
+            <LampSwitch className="nav-link nav-icon" light={light} onLight={onLight} />
+            <SoundSwitch className="nav-link nav-icon" on={soundOn} set={setSoundOn} />
+          </span>
           <button className="nav-link" onClick={then(onCart)} aria-label={L(`Cart, ${cartCount} ${cartCount === 1 ? "book" : "books"}`, `কার্ট, ${num(cartCount)}টি বই`)}>
             {L("Cart", "কার্ট")}{cartCount > 0 && <span key={cartCount} className="count"><span>{num(cartCount)}</span></span>}
           </button>
@@ -127,9 +158,11 @@ export function Header({
               {row(L("About him", "ওঁর কথা"), () => onSection("about"))}
               <div className="menu-tools" style={{ "--i": n } as CSSProperties}>
                 <button className="link-u min-h-11" onClick={then(onSearch)}>{L("Search", "খুঁজুন")}</button>
-                <button className="link-u min-h-11" onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn}>{soundOn ? L("Sound on", "শব্দ চালু") : L("Sound off", "শব্দ বন্ধ")}</button>
                 <button className="link-u min-h-11 md:hidden" lang={other} onClick={() => onLang(other)}>{other === "bn" ? "বাংলা" : "English"}</button>
-                <button className="link-u min-h-11 md:hidden" onClick={() => onLight(light === "night" ? "day" : "night")} aria-pressed={light === "night"}>{light === "night" ? L("Night light on", "রাতের আলো চালু") : L("Night light off", "রাতের আলো বন্ধ")}</button>
+                <span className="menu-switches md:hidden">
+                  <LampSwitch className="nav-icon" light={light} onLight={onLight}>{L("Night light", "রাতের আলো")}</LampSwitch>
+                  <SoundSwitch className="nav-icon" on={soundOn} set={setSoundOn}>{L("Sound", "শব্দ")}</SoundSwitch>
+                </span>
               </div>
             </div>
             <div>

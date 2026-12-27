@@ -126,10 +126,21 @@ const MAKE = {
     lay(out, fall, sr, 0.55, () => 0);
     return out;
   },
+  /** The string of the lamp: its beads run out of the shade, the switch gives, and it springs back. */
+  string(sr: number): Take {
+    const out = blank(sr, 0.62), beads = mono(sr, 0.62), click = mono(sr, 0.62), at = rnd(0.12, 0.14), back = at + rnd(0.13, 0.16);
+    crackle(beads, sr, (t) => 210 * hump(t, 0, 0.05, at) + 130 * hump(t, at + 0.05, back, back + 0.12), () => 0.4, 2600, 7200);
+    knock(click, sr, at, rnd(900, 1050), 0.006, 0.75, 1, 0.7);
+    knock(click, sr, at + 0.006, rnd(300, 340), 0.016, 0.6, 0.3, 0.3); // the lamp itself, on its table
+    knock(click, sr, back, rnd(1500, 1700), 0.004, 0.22, 0.3, 0.7);
+    lay(out, beads, sr, 0.3, () => 0.3);
+    lay(out, click, sr, 0.6, () => 0.24);
+    return out;
+  },
 };
 type Name = keyof typeof MAKE;
 /** How loud each is at its loudest: a page is close to the ear, a shelf across the room. */
-const LEVEL: Record<Name, number> = { page: 0.3, open: 0.42, close: 0.46, shelf: 0.17, lift: 0.12, laid: 0.36 };
+const LEVEL: Record<Name, number> = { page: 0.3, open: 0.42, close: 0.46, shelf: 0.17, lift: 0.12, laid: 0.36, string: 0.24 };
 const TAKES = 4;
 
 let ctx: AudioContext | null = null, out: AudioNode | null = null;
@@ -220,4 +231,5 @@ export const sound = {
   shelf: (dir: number) => { const now = performance.now(); if (now - slid < 90) return; slid = now; play("shelf", { mirror: dir < 0 }); },
   lift: () => play("lift"),
   laid: () => play("laid"),
+  string: () => play("string"),
 };

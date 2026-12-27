@@ -184,7 +184,8 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 | Tonight's story | Closed, or have it emailed | Open to everyone |
 
 - If someone has the page open at exactly 10 PM, the light goes down over 8 seconds. The featured books change only on the next visit, so nothing jumps while they read.
-- A lamp switch in the header changes the light by hand at any hour. It changes the look, not the story's hours. We remember the choice for that visit.
+- A lamp in the header changes the light by hand at any hour. Pressed, its string is drawn, the lamp tips, the bulb catches or cools, and the string swings to rest. It changes the look, not the story's hours. We remember the choice for that visit. The sound button stands next to it; on phones both are in the menu.
+- By night the corners of the window fall away and a warm light follows the pointer: a wide pool, and a brighter middle that gets there first. It lights the wall behind the books and the words, and never changes the colour of a title. No blend modes: they made every frame late.
 - With reduced motion turned on, the change is a simple fade.
 - The last book in each list becomes the centre of the shelf, and its painting melts into the shelf's wall.
 
@@ -295,7 +296,7 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 
 ### 8.1 Home
 
-1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
+1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
 3. **Six rooms**, one at a time.
 4. **Where to start.** One sentence that parts around a cover.
@@ -303,13 +304,14 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
 6. **Tonight's story.** A window that opens as you arrive. Countdown by day, first paragraph by night.
 7. **Signed by him.** The book opens to its title page and the words draw apart to make room. Later, one real photo or short clip of him signing.
 8. **A painting**, whole and uncropped, with its caption and the book it belongs to. It is the pause in the page.
-9. **About him.** 60 words that light up as they are read, then his years, sideways. One year fills
-   the screen at a time: its number and its books, with the years on either side faded out, so no
-   number is ever cut off by an edge. The number clicks over by itself, so wherever
-   the page stops it shows a whole year. A year he published
-   nothing in is left out rather than shown empty. A faded year can still be reached by keyboard,
-   and tabbing to it brings the page to it.
-10. **Footer.** Email sign-up, help, YouTube, Facebook, Instagram, legal links, picture credits, and his name rising behind them.
+9. **About him.** 60 words that light up as they are read, then his years. A number clicks from year
+   to year over one row of covers, which starts with a single book and ends with all of them: the
+   year's own books are laid open, and the older ones close up behind. A book in the row opens when it
+   is pointed at, and the two ends of the row stay where they are. A year he published nothing in is
+   left out. Every book can be reached by keyboard.
+10. **Footer.** Email sign-up, YouTube, picture credits and the concept line, by a lamp whose string works. His name is not repeated large: that is how a company ends a page.
+
+**To be chosen:** the years and the footer each exist in four versions. Open the site with `?try` to switch between them. Once one of each is chosen, delete `src/try.tsx` and the others.
 
 ### 8.2 A book
 
@@ -516,7 +518,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
+- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); a book stands slightly lower where its title has signs under it. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned. Only short lines are centred.
 - The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a margin of its own, 4.5% of the window, so it never reaches the edges.

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BOOKS, FEATURED, canSell, type Book } from "../site.config";
+import { BOOKS, FEATURED, bookBySlug, canSell, type Book } from "../site.config";
 import { SCENES } from "../scenes";
 import { DECK, type Parts } from "../motion";
 import { outlineAt, pileTop } from "../poses";
@@ -97,40 +97,57 @@ function CartWord({ pile }: { pile: string }) {
   );
 }
 
-type Setting = { size: number; lines: string[]; from: [number, number][]; to: [number, number][] };
+type Setting = { size: number; lines: string[]; from: [number, number][]; to: [number, number][]; drop: number };
 const LINE = 1.02; // from one line of a title to the next, or more where signs would touch
 const FOOT = 0.315; // from the middle of a line down to the foot of its letters
-const TUCK = 0.14; // how much of its letters may stand behind the book: their feet
-const MOST = { h: 0.238, w: 0.31 }; // no title is larger than these shares of the window, so that short ones and long ones stay alike
+const TUCK = 0.13; // how much of a title may stand behind the book: the feet of its letters, or of the signs under them
+const DROP = 0.09; // how much lower than the others a book may stand to make room for those signs, as a share of its place
+const MOST = { h: 0.236, w: 0.31 }; // the size of every title, as a share of the window: whichever is smaller
+const ALIKE = (w: number) => (w < 768 ? 1.25 : 1); // on a phone a long title may be this much smaller than the rest; elsewhere they are all one size
+
+const placeOf = () => ({ top: DECK.rest!.offsetTop, height: DECK.rest!.offsetHeight, w: DECK.rest!.offsetWidth, h: DECK.win!.offsetHeight }); // not `innerWidth`: a phone may report another while the page loads
+type Place = ReturnType<typeof placeOf>;
 
 /**
- * How a title stands on its poster: whole, in the middle, with an even space between its words.
- * The book stands in front of its last line, over the feet of the letters but not over the signs
- * under them, or it would read as another word. It is as large as every other title, unless it is
- * too long or its signs need the room; it breaks into lines only where that makes it larger.
+ * The largest a title can stand on its poster, up to `most` px: whole, in the middle, with an
+ * even space between its words. The book stands in front of its last line. It breaks into lines
+ * only where that makes it larger.
  */
-function arrange(book: Book): Setting {
-  const spot = { top: DECK.rest!.offsetTop, height: DECK.rest!.offsetHeight }, w = DECK.rest!.offsetWidth, h = DECK.win!.offsetHeight; // not `innerWidth`: a phone may report another while the page loads
-  const side = Math.max(w < 768 ? 18 : 40, w * 0.045); // a wide margin of its own: on a large window it stops well short of the edges
-  const edge = outlineAt(book, { width: w, height: h }, spot), centre = spot.top + spot.height / 2;
+function fit(book: Book, { top, height, w, h }: Place, most: number) {
+  const side = Math.max(w < 768 ? 18 : 40, w * 0.028);
+  const edge = outlineAt(book, { width: w, height: h }, { top, height });
   // it keeps under the header, but a tall stroke may rise in the empty space to either side of the site's name
-  const ceiling = (x: number) => (w >= 1024 && Math.abs(x) > 104 && Math.abs(x) < w / 2 - 350 ? headPx() * 0.7 : headPx() + 4);
-  const words = book.title.bn.split(" "), wide = (t: string) => widthOf(t, "bn");
-  let best = { size: 0, line: LINE, foot: 0, lines: [book.title.bn] };
+  const ceiling = (x: number) => (w >= 1024 && Math.abs(x) > 104 && Math.abs(x) < w / 2 - 400 ? headPx() * 0.7 : headPx() + 4);
+  const words = book.title.bn.split(" ");
+  let best = { size: 0, line: LINE, foot: 0, drop: 0, lines: [book.title.bn] };
   for (let cuts = 0; cuts < 1 << (words.length - 1); cuts++) {
     const lines = [words[0]];
     words.slice(1).forEach((x, i) => { if (cuts & (1 << i)) lines.push(x); else lines[lines.length - 1] += ` ${x}`; });
     const line = Math.max(LINE, ...lines.slice(1).map((l, i) => clearanceOf(lines[i], l)));
     const { heads } = outlineOf(lines[0]), { feet } = outlineOf(lines[lines.length - 1]);
-    for (let size = Math.min((w - side * 2) / Math.max(...lines.map(wide)), h * MOST.h, w * MOST.w); size > best.size; size *= 0.98) {
-      const foot = Math.min(spot.top + spot.height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (low > 0.03 ? low : -TUCK) * size));
-      if (heads.every(({ x, high }) => foot - ((lines.length - 1) * line + high) * size >= ceiling(x * size))) best = { size, line, foot, lines };
+    for (let size = Math.min((w - side * 2) / Math.max(...lines.map((l) => widthOf(l, "bn"))), most); size > best.size; size *= 0.985) {
+      const foot = Math.min(top + height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (Math.max(low, 0) - TUCK) * size));
+      const need = Math.max(...heads.map(({ x, high }) => ceiling(x * size) - foot + ((lines.length - 1) * line + high) * size));
+      if (need <= height * DROP) best = { size, line, foot: foot + Math.max(0, need), drop: Math.max(0, need), lines };
     }
   }
-  const { size, line, foot, lines } = best, last = foot - FOOT * size - centre;
+  return best;
+}
+
+/** The featured titles are read one after another, so they are all of one size, and no other title is larger. */
+let known = { key: "", size: 0 };
+function standard(at: Place) {
+  const most = Math.min(at.h * MOST.h, at.w * MOST.w), key = Object.values(at).join() + FEATURED.map((s) => widthOf(bookBySlug(s).title.bn, "bn")).join();
+  if (known.key !== key) known = { key, size: Math.min(most, ALIKE(at.w) * Math.min(...FEATURED.map((s) => fit(bookBySlug(s), at, most).size))) };
+  return known.size;
+}
+
+/** How a title stands on its poster. */
+function arrange(book: Book): Setting {
+  const at = placeOf(), { size, line, foot, lines, drop } = fit(book, at, standard(at)), last = foot - FOOT * size - at.top - at.height / 2;
   // centred by what is seen of it, not by its box
   const to = lines.map((l, i): [number, number] => [-outlineOf(l).middle * size, last - (lines.length - 1 - i) * line * size]);
-  return { size, lines, from: to.map(([x, y]) => [x, y + size * 0.4]), to };
+  return { size, lines, from: to.map(([x, y]) => [x, y + size * 0.4]), to, drop };
 }
 
 /** What a poster says: the title behind the book and, on the home page, its caption and the way in. */
@@ -142,7 +159,7 @@ function Poster({ book, caption, hidden, onView }: {
 }) {
   const { lang, L, pick } = useLang();
   const root = useRef<HTMLDivElement>(null);
-  const [now, setNow] = useState<Setting>({ size: 0, lines: [book.title.bn], from: [[0, 0]], to: [[0, 0]] });
+  const [now, setNow] = useState<Setting>({ size: 0, lines: [book.title.bn], from: [[0, 0]], to: [[0, 0]], drop: 0 });
   useLayoutEffect(() => {
     const measure = () => DECK.rest?.offsetHeight && setNow((v) => {
       const next = arrange(book);
@@ -161,6 +178,7 @@ function Poster({ book, caption, hidden, onView }: {
       img: el.parentElement!.firstElementChild as HTMLElement,
     };
     DECK.titles.set(book.slug, parts);
+    DECK.drop.set(book.slug, now.drop);
     return () => { DECK.titles.delete(book.slug); if (parts.img) parts.img.style.transform = ""; };
   }, [book.slug, now, lang, caption]);
   return (

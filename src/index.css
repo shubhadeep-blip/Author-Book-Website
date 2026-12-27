@@ -208,6 +208,36 @@ main:focus, dialog:focus { outline: none; }
 .nav-link::after { content: ""; position: absolute; inset: auto 14px 9px; height: 1px; background: currentColor; scale: 0 1; transform-origin: 0 50%; transition: scale 450ms var(--ease-out); }
 .nav-link:hover::after, .nav-link[aria-current]::after { scale: 1 1; }
 .nav-link:has(> svg)::after { display: none; }
+.nav-icon + .nav-icon { margin-left: -6px; }
+
+/* the lamp: pressed, its string is drawn; let go, it springs back and the light follows. `LampSwitch` */
+.lamp-icon { width: 27px; height: 27px; overflow: visible; margin-top: -1px; }
+.lamp-icon :is(.lamp-lit, .lamp-shade) { opacity: 0; transition: opacity 420ms ease-out; pointer-events: none; }
+.lamp-icon[data-lit] :is(.lamp-lit, .lamp-shade) { opacity: 1; }
+.lamp-icon[data-lit][data-pulled] :is(.lamp-lit, .lamp-shade) { animation: catch 620ms linear; }
+.lamp-body { transform-origin: 14px 24.4px; }
+.lamp-string { transform-origin: 19px 12.6px; }
+.lamp-draw { transition: translate 110ms ease-out; }
+.nav-icon:active .lamp-draw { translate: 0 3px; }
+.lamp-icon[data-pulled] .lamp-draw { animation: draw 900ms linear; }
+.lamp-icon[data-pulled] .lamp-string { animation: swing 1700ms ease-in-out; }
+.lamp-icon[data-pulled] .lamp-body { animation: tug 800ms ease-out; }
+@media (hover: hover) { .nav-icon:hover .lamp-icon:not([data-pulled]) .lamp-string { animation: sway 1500ms ease-in-out; } }
+@keyframes draw { 0% { translate: 0 2px; } 14%, 19% { translate: 0 5.6px; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); } 33% { translate: 0 -1.7px; } 46% { translate: 0 0.9px; } 60% { translate: 0 -0.4px; } 74%, 100% { translate: 0 0; } }
+@keyframes swing { 0%, 12% { rotate: 0deg; } 26% { rotate: 17deg; } 42% { rotate: -13deg; } 58% { rotate: 8deg; } 73% { rotate: -4.5deg; } 87% { rotate: 2deg; } 100% { rotate: 0deg; } }
+@keyframes sway { 0% { rotate: 0deg; } 22% { rotate: 9deg; } 47% { rotate: -7deg; } 70% { rotate: 3.5deg; } 100% { rotate: 0deg; } }
+@keyframes tug { 0% { rotate: 0deg; } 18% { rotate: 3.2deg; } 40% { rotate: -1.6deg; } 62% { rotate: 0.7deg; } 100% { rotate: 0deg; } }
+@keyframes catch { 0% { opacity: 0; } 8% { opacity: 0.85; } 15% { opacity: 0.2; } 27% { opacity: 0.95; } 36% { opacity: 0.5; } 60%, 100% { opacity: 1; } }
+
+.sound-icon { width: 21px; height: 21px; overflow: visible; }
+.sound-wave, .sound-off { stroke-dasharray: 1 1.4; transition: stroke-dashoffset 380ms var(--ease-out), opacity 160ms ease; }
+.sound-wave { stroke-dashoffset: 1.02; opacity: 0; }
+.sound-icon[data-on] .sound-wave { stroke-dashoffset: 0; opacity: 1; transition-delay: 120ms; }
+.sound-icon[data-on] .sound-wave + .sound-wave { transition-delay: 220ms; }
+.sound-off + .sound-off { transition-delay: 90ms; }
+.sound-icon[data-on] .sound-off { stroke-dashoffset: 1.02; opacity: 0; transition-delay: 0ms; }
+.menu-switches { display: flex; flex-basis: 100%; gap: 30px; }
+.menu-switches > .nav-icon { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; margin: 0; }
 @media (max-width: 1023px) { .nav-main { display: none; } }
 @media (max-width: 767px) { .head-side { margin-left: -10px; } .head-tools { margin: 0 -10px 0 0; } .nav-link { padding: 0 10px; } .nav-link::after { inset-inline: 10px; } }
 
@@ -305,10 +335,19 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 /* on a small screen the caption keeps a little of that air, without crowding the book */
 @media (max-width: 767px) { .poster-words { gap: 5px; } .poster-words > .pill { margin-top: 18px; } }
 
-/* by night a lamp follows the pointer: it lights the wall, behind the books and the words */
-.lamp { position: fixed; z-index: 12; left: 0; top: 0; width: 110vmax; height: 110vmax; margin: -55vmax 0 0 -55vmax; pointer-events: none; will-change: transform; transform: translate3d(50vw, 45vh, 0); background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 6%, transparent) 26%, color-mix(in srgb, var(--ink) 2.4%, transparent) 58%, transparent); }
+/* By night the corners of the room fall away, and a lamp follows the pointer: a wide pool, and a warmer middle
+   that gets there first. They light the wall, behind the books and the words. The grain keeps the dark from
+   breaking into rings. Plain transparency only: a blend mode here made every frame of the night late. */
+.dark { position: fixed; z-index: 12; inset: 0; overflow: clip; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--dusk) ease, visibility 0s linear var(--dusk); }
+.dark[data-on] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.dark::after { content: ""; position: absolute; inset: 0; will-change: transform; background: url("./assets/night/grain.webp") 0 0 / 160px, radial-gradient(ellipse 76% 86% at 50% 46%, transparent 44%, rgba(2, 3, 9, 0.24) 76%, rgba(2, 3, 9, 0.52)); }
+.lamp { --size: 116vmax; --warm: color-mix(in srgb, var(--ink) 55%, #ffb765); position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); will-change: transform; transform: translate3d(50vw, 45vh, 0); background: radial-gradient(closest-side, color-mix(in srgb, var(--warm) 12%, transparent), color-mix(in srgb, var(--warm) 9%, transparent) 20%, color-mix(in srgb, var(--warm) 4.4%, transparent) 48%, color-mix(in srgb, var(--warm) 1.2%, transparent) 78%, transparent); }
+.lamp-near { --size: 48vmax; --warm: #ffae58; will-change: transform, opacity; background: radial-gradient(closest-side, color-mix(in srgb, var(--warm) 11%, transparent), color-mix(in srgb, var(--warm) 8%, transparent) 20%, color-mix(in srgb, var(--warm) 3%, transparent) 54%, transparent); }
 
 .tab { background: var(--bg); color: var(--ink); border-radius: 999px; }
+.try { position: fixed; z-index: 60; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 22px; padding: 4px 10px 4px 18px; border-radius: 999px; background: #000; color: #fff; font-size: 14px; white-space: nowrap; }
+.try button { min-width: 34px; min-height: 36px; opacity: 0.55; }
+.try button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 5px; }
 
 /* ── a book's own page ──
    The poster it opens on lies in the deck; what stands here lets presses through to the book. */
@@ -671,12 +710,79 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 
 @media (max-width: 767px) { .years { --year: 84vw; --tall: min(37vw, 28svh); } .years-number:lang(bn) { font-size: min(31.5vw, 36svh); } .years-books { gap: 14px; } }
 
+/* one row that grows, and a strip: the versions of `Years` */
+.years-grow { height: calc(100svh + 7 * 46svh); }
+.years-grow .years { --tall: clamp(180px, min(20vw, 39svh), 380px); grid-template-rows: auto var(--tall) auto; gap: clamp(18px, 3.6svh, 40px); padding-top: calc(var(--head) * 0.4); }
+.years-grow .years-number { font-size: min(calc(var(--year) * 0.34), 26svh); }
+.years-row { position: relative; margin-inline: var(--side); }
+.years-row > li { position: absolute; left: 0; top: 0; width: calc(var(--tall) * 0.672); will-change: transform; pointer-events: none; }
+.years-row > li > button { display: block; width: 100%; translate: var(--x, 0px) 0; transition: translate 520ms var(--ease-out); }
+.years-row > li > button[data-over] { translate: var(--x, 0px) -12px; }
+.years-row .cover { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 16px -8px rgba(0, 0, 0, 0.5); } /* there are many, one over another: they do not tip with the scroll, which would redraw them all */
+.years-strip .cover { rotate: calc(var(--lean, 0) * var(--way, 1) * 7deg); }
+.years-said { display: grid; min-height: 3em; padding-inline: var(--side); justify-content: center; text-align: center; text-wrap: balance; color: var(--soft); }
+.years-strip { display: flex; width: max-content; margin-left: 50%; will-change: transform; }
+.years-strip > li { flex: none; padding-inline: clamp(26px, 4.2vw, 74px); }
+.years-index > ol { width: 100%; text-align: left; }
+.years-index > ol > li { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); align-items: baseline; border-top: 1px solid var(--line); padding: 1.5svh 0; }
+.years-index > ol > li:last-child { border-bottom: 1px solid var(--line); }
+.years-titles { display: flex; flex-wrap: wrap; gap: 0 1.7em; }
+.years-titles > button { min-height: 44px; text-align: left; transition: opacity 250ms ease; }
+.years-index > ol:has(button:hover) button:not(:hover) { opacity: 0.45; }
+.years-shown { display: none; }
+@media (min-width: 1024px) {
+  .years-index { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(56px, 7vw, 130px); }
+  .years-shown { display: grid; width: min(24vw, 42svh); }
+  .years-shown > span { grid-area: 1 / 1; opacity: 0; scale: 0.97; transition: opacity 350ms ease, scale 500ms var(--ease-out); }
+  .years-shown > span[data-over] { opacity: 1; scale: 1; }
+}
+@media (max-width: 767px) { .years-grow .years { --tall: min(52vw, 32svh); } .years-index > ol > li { grid-template-columns: 4em minmax(0, 1fr); } }
+
 /* the last page */
-.footer-name { margin-top: 10svh; overflow: clip; }
-.footer-name .lettering { text-align: center; }
-.footer-notes { display: grid; gap: 34px 80px; margin-top: 9svh; max-width: 46em; text-align: left; }
-.footer-notes li { padding: 3px 0; }
-@media (min-width: 1024px) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
+.foot-page { display: grid; justify-items: center; gap: clamp(64px, 12svh, 120px); padding-block: clamp(88px, 15svh, 150px) 40px; }
+.foot-notes { display: grid; gap: 22px 80px; width: 100%; max-width: 46em; text-align: left; }
+.foot-notes li, .colophon-notes li { padding: 3px 0; }
+@media (min-width: 1024px) { .foot-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
+
+/* 1: the lamp on the last table. The light it throws is as wide as the letter below it. */
+.foot-lamp { position: relative; display: grid; justify-items: center; width: min(100%, 620px); }
+.foot-lamp::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 84px; width: min(150vw, 940px); height: calc(100% + 40px); translate: -50% 0; background: radial-gradient(ellipse 50% 100% at 50% 0, rgb(255 211 145 / 0.16), rgb(255 205 135 / 0.08) 48%, transparent 78%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity 700ms ease; }
+.foot-lamp[data-lit]::before { opacity: 1; }
+.lamp-large { display: block; padding: 0 24px; }
+.lamp-large > .lamp-icon { width: 178px; height: 178px; margin: 0; stroke-width: 0.26; }
+.lamp-large .lamp-draw > path { stroke-width: 0.2; }
+.lamp-large .lamp-draw > circle { r: 0.62px; }
+.lamp-large .lamp-lit > path { display: none; }
+.lamp-large:active .lamp-draw { translate: 0 1.6px; }
+.foot-lamp > .label { margin-top: 18px; }
+.foot-lamp > .letter { width: 100%; margin-top: clamp(40px, 7svh, 70px); }
+
+/* 2: the postcard */
+.card { --bg: #f1eadb; --ink: #2a2520; --accent: #2a2520; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(100%, 760px); aspect-ratio: 1.55; padding: clamp(24px, 3vw, 44px); background: var(--bg) url("./assets/night/grain.webp"); color: var(--ink); border-radius: 3px; text-align: left; rotate: -1.4deg; box-shadow: 0 1px 1px rgb(0 0 0 / 0.2), 0 30px 60px -24px rgb(0 0 0 / 0.55); }
+.card-says { align-self: center; max-width: 8em; padding-right: 1em; }
+.card-to { position: relative; display: grid; align-content: end; gap: 6px; padding-left: clamp(20px, 3vw, 44px); border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.card-to > .pill { justify-self: start; margin-top: 18px; }
+.card-to > [role="status"] { min-height: 3em; margin-top: 4px; }
+.card-stamp { position: absolute; right: 0; top: 0; width: clamp(84px, 11vw, 128px); padding: 7px; background: #fffaf0; aspect-ratio: 0.8; mask: radial-gradient(circle, transparent 2.6px, #000 3.1px) -5px -5px / 10px 10px round, linear-gradient(#000 0 0) 50% / calc(100% - 9px) calc(100% - 9px) no-repeat; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+.card-stamp > img { width: 100%; height: 100%; object-fit: cover; }
+.card-mark { position: absolute; right: clamp(56px, 8vw, 96px); top: clamp(26px, 4vw, 52px); width: clamp(92px, 11vw, 128px); color: #7a0d20; opacity: 0; rotate: -14deg; scale: 1.5; font: 500 12.5px var(--plain); letter-spacing: 0.08em; mix-blend-mode: multiply; }
+.card-mark:lang(bn) { letter-spacing: 0; font-size: 15px; }
+.card-hour { font-size: 17px; }
+.card[data-sent] .card-mark { opacity: 0.82; scale: 1; transition: scale 260ms cubic-bezier(0.5, 0, 0.9, 0.6), opacity 120ms ease 90ms; }
+@media (max-width: 767px) { .card { grid-template-columns: minmax(0, 1fr); aspect-ratio: auto; gap: 24px; rotate: -0.8deg; } .card-says { max-width: none; padding: 0 116px 0 0; min-height: 124px; } .card-to { position: static; padding: 18px 0 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); } .card-stamp { right: 24px; top: 24px; } .card-mark { right: 74px; top: 66px; } }
+
+/* 3: a narrow page, as at the end of a book */
+.colophon { display: grid; justify-items: center; gap: 22px; width: min(100%, 27em); }
+.colophon > .letter { width: 100%; }
+.colophon-rule { width: 1px; height: clamp(56px, 10svh, 96px); margin: 26px 0; background: currentColor; opacity: 0.5; }
+.colophon > .hook { text-wrap: balance; }
+.colophon-notes { display: grid; justify-items: center; gap: 4px; margin-top: 30px; text-align: center; text-wrap: balance; }
+.colophon-notes summary { margin-inline: auto; }
+.colophon-notes > p { margin-top: 22px; }
+
+/* 4: one line, and the time there */
+.foot-hour { display: grid; justify-items: center; gap: 14px; }
+.foot-page[data-version="4"] { gap: clamp(48px, 9svh, 90px); }
 
 /* ── a low window ──
    The book has the middle to itself: its name in the left corner, the way in on the right. */
