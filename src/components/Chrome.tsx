@@ -129,7 +129,7 @@ export function Header({
         <a
           href="#/" className="name" lang={lang}
           onClick={(e) => { e.preventDefault(); then(onHome)(); }}
-          aria-label={`${SITE.author.en}, ${L("home", "প্রথম পাতা")}`}
+          aria-label={`${pick(SITE.author)}, ${L("home", "প্রথম পাতা")}`}
         >
           {pick(SITE.author)}
         </a>
@@ -138,8 +138,8 @@ export function Header({
             <LampSwitch className="nav-link nav-icon" light={light} onLight={onLight} />
             <SoundSwitch className="nav-link nav-icon" on={soundOn} set={setSoundOn} />
           </span>
-          <button className="nav-link" onClick={then(onCart)} aria-label={L(`Cart, ${cartCount} ${cartCount === 1 ? "book" : "books"}`, `কার্ট, ${num(cartCount)}টি বই`)}>
-            {L("Cart", "কার্ট")}{cartCount > 0 && <span key={cartCount} className="count"><span>{num(cartCount)}</span></span>}
+          <button className="nav-link" onClick={then(onCart)}>
+            {L("Cart", "কার্ট")}{cartCount > 0 && <>{" "}<span key={cartCount} className="count"><span>{num(cartCount)}</span></span><span className="sr-only">{L(cartCount === 1 ? " book" : " books", "টি বই")}</span></>}
           </button>
           {menu("max-lg:hidden")}
         </div>
@@ -211,19 +211,20 @@ export function OnAir() {
 
 // ─── An email field that sends nothing ──────────────────────────────────────
 /** The concept takes no personal details: what is typed is checked, then thrown away. */
-export function EmailForm({ id, label, button, done, quiet = false }: { id: string; label: string; button: string; done: string; quiet?: boolean }) {
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
+export function EmailForm({ id, label, button, done, quiet = false, large = false }: { id: string; label: string; button: string; done: string; quiet?: boolean; large?: boolean }) {
   const { L } = useLang();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "bad" | "ok">("idle");
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+    const ok = isEmail(email);
     setState(ok ? "ok" : "bad");
     if (ok) setEmail("");
   };
   return (
-    <form onSubmit={submit} noValidate className="letter">
-      <label htmlFor={id} className={quiet ? "sr-only" : "lead"}>{label}</label>
+    <form onSubmit={submit} noValidate className="letter" data-large={large || undefined}>
+      <label htmlFor={id} className={quiet ? "sr-only" : large ? "title-1" : "lead"}>{label}</label>
       <div className="letter-row">
         <input
           id={id} type="email" autoComplete="off" className="field" placeholder={L("name@example.com", "name@example.com")}

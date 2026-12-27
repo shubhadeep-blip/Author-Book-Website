@@ -4,6 +4,7 @@ import sky from "../assets/night/sky.webp";
 import star from "../assets/night/star.webp";
 import trees from "../assets/night/trees.webp";
 import { put, smoother } from "../motion";
+import { clamp01 } from "../stageState";
 import { useLang } from "../i18n";
 import { Countdown, EmailForm } from "../components/Chrome";
 import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
@@ -31,9 +32,9 @@ export default function TonightTeaser() {
     el.style.setProperty("--open", open.toFixed(4));
     el.style.setProperty("--said", said.toFixed(4));
     el.toggleAttribute("data-said", said > 0.02);
-    // the star rises out of the trees and crosses to its place, steeply at first and then hardly at all
-    const up = still ? 1 : smoother(0.06, 0.74, p), short = 1 - up;
-    put(star.current, "transform", short ? `translate3d(${(-short * 34).toFixed(2)}vw, ${(short * short * 52).toFixed(2)}svh, 0) rotate(${(-short * 200).toFixed(1)}deg) scale(${(0.5 + 0.5 * up).toFixed(3)})` : "none");
+    // the star rises out of the trees beside the words, and only once it is above them crosses to its place
+    const up = still ? 1 : clamp01((p - 0.06) / 0.72), rise = 1 - smoother(0, 0.74, up), cross = 1 - smoother(0.46, 1, up);
+    put(star.current, "transform", cross ? `translate3d(${(-cross * 40).toFixed(2)}vw, ${(rise * 52).toFixed(2)}svh, 0) rotate(${(-cross * 200).toFixed(1)}deg) scale(${(1 - 0.5 * cross).toFixed(3)})` : "none");
     put(star.current, "opacity", (still ? 1 : smoother(0.08, 0.24, p)).toFixed(3));
   });
   return (

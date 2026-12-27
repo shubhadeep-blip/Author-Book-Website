@@ -1,0 +1,137 @@
+import { useEffect, useRef, type PointerEvent } from "react";
+import { animate, useInView, useMotionValue, useReducedMotion } from "motion/react";
+import { sound } from "../../audio";
+import { useLang } from "../../i18n";
+import { EmailForm } from "../../components/Chrome";
+import type { Lamp } from "../Footer";
+import { useLetter } from "./shared";
+
+const HANG = 62; // how far the string hangs below the shade, in the drawing
+const LENGTH = 34, CLICKS = 20; // the most it can be drawn, and how far before the switch gives
+const PLEATS = Array.from({ length: 11 }, (_, i) => (i + 1) / 12);
+
+/**
+ * A lamp on a desk, with a string that can be taken hold of. Drawn far enough, the switch gives and
+ * the whole site changes its light; let go, the string runs back and swings until it is still.
+ */
+export default function Desk({ light, onLight }: Lamp) {
+  const { L } = useLang();
+  const still = useReducedMotion();
+  const drawn = useMotionValue(0), angle = useMotionValue(0);
+  const string = useRef<SVGGElement>(null), lamp = useRef<SVGGElement>(null), svg = useRef<SVGSVGElement>(null);
+  const held = useRef<{ x: number; y: number; moved: boolean; ready: boolean } | null>(null), busy = useRef(false), swallowed = useRef(false);
+  const night = light === "night", now = useRef(night);
+  useEffect(() => { now.current = night; }, [night]);
+
+  useEffect(() => {
+    const place = () => {
+      const d = drawn.get(), a = angle.get();
+      string.current?.setAttribute("transform", `rotate(${a.toFixed(2)} 246 170) translate(0 ${d.toFixed(2)})`);
+      lamp.current?.setAttribute("transform", `rotate(${(d * 0.045 - a * 0.012).toFixed(3)} 200 330)`); // it gives a little towards the hand
+    };
+    place();
+    const off = [drawn.on("change", place), angle.on("change", place)];
+    return () => off.forEach((f) => f());
+  }, [drawn, angle]);
+
+  const click = () => {
+    sound.string();
+    now.current = !now.current;
+    onLight(now.current ? "night" : "day");
+  };
+  const release = () => {
+    animate(drawn, 0, { type: "spring", stiffness: 520, damping: 15 });
+    animate(angle, 0, { type: "spring", stiffness: 46, damping: 1.9, restDelta: 0.05 });
+  };
+  /** Pressed without being drawn, or from the keyboard: it is drawn for you. */
+  const pull = async () => {
+    if (busy.current) return;
+    if (still) { click(); return; }
+    busy.current = true;
+    await animate(drawn, LENGTH * 0.8, { duration: 0.15, ease: "easeOut" });
+    click();
+    angle.set(angle.get() + 0.01);
+    animate(angle, 9, { duration: 0.12, ease: "easeOut" }).then(release);
+    busy.current = false;
+  };
+
+  // the first time it is seen the string is still swinging a little: it can be touched
+  const seen = useInView(svg, { once: true, amount: 0.7 });
+  useEffect(() => {
+    if (!seen || still) return;
+    const c = animate(angle, 7, { duration: 0.5, ease: "easeInOut", delay: 0.5 });
+    c.then(() => { if (!held.current) release(); });
+    return () => c.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen, still]);
+
+  const down = (e: PointerEvent<SVGElement>) => {
+    if (still || busy.current || e.button) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drawn.stop(); angle.stop();
+    held.current = { x: e.clientX, y: e.clientY, moved: false, ready: true };
+  };
+  const move = (e: PointerEvent<SVGElement>) => {
+    const h = held.current;
+    if (!h) return;
+    const k = 400 / (svg.current?.clientWidth || 400), dx = (e.clientX - h.x) * k, dy = (e.clientY - h.y) * k;
+    if (Math.hypot(dx, dy) > 4) h.moved = true;
+    if (!h.moved) return;
+    const far = LENGTH * (1 - Math.exp(-Math.max(0, Math.hypot(dx * 0.5, HANG + dy) - HANG) / LENGTH)); // it draws harder the further it is out
+    drawn.set(far);
+    angle.set(Math.max(-38, Math.min(38, (Math.atan2(-dx, HANG + Math.max(-20, dy)) * 180) / Math.PI)));
+    if (h.ready && far > CLICKS) { h.ready = false; click(); }
+    if (far < CLICKS * 0.5) h.ready = true;
+  };
+  const up = () => {
+    const h = held.current;
+    held.current = null;
+    if (!h?.moved) return; // a press: the button hears it
+    swallowed.current = true;
+    window.setTimeout(() => { swallowed.current = false; }, 0);
+    release();
+  };
+
+  const letter = useLetter();
+  return (
+    <div className="desk" data-lit={night || undefined}>
+      <div className="desk-lamp">
+        <button className="desk-switch" onClick={() => { if (!swallowed.current) void pull(); }} aria-pressed={night} aria-label={L("Night light", "রাতের আলো")}>
+          <svg ref={svg} viewBox="0 0 400 340" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <defs>
+              <radialGradient id="desk-down" gradientUnits="userSpaceOnUse" cx="200" cy="158" r="330"><stop offset="0" stopColor="#ffdca6" stopOpacity="0.62" /><stop offset="0.16" stopColor="#ffd59a" stopOpacity="0.4" /><stop offset="0.36" stopColor="#ffcc8a" stopOpacity="0.2" /><stop offset="0.62" stopColor="#ffc47c" stopOpacity="0.07" /><stop offset="1" stopColor="#ffbe70" stopOpacity="0" /></radialGradient>
+              <radialGradient id="desk-up" gradientUnits="userSpaceOnUse" cx="200" cy="66" r="250"><stop offset="0" stopColor="#ffdca6" stopOpacity="0.44" /><stop offset="0.25" stopColor="#ffd294" stopOpacity="0.2" /><stop offset="0.6" stopColor="#ffc67e" stopOpacity="0.055" /><stop offset="1" stopColor="#ffbe70" stopOpacity="0" /></radialGradient>
+              <radialGradient id="desk-round"><stop offset="0" stopColor="#ffd8a0" stopOpacity="0.32" /><stop offset="0.3" stopColor="#ffd090" stopOpacity="0.17" /><stop offset="0.62" stopColor="#ffc67e" stopOpacity="0.045" /><stop offset="1" stopColor="#ffbe70" stopOpacity="0" /></radialGradient>
+              <linearGradient id="desk-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e9bf82" /><stop offset="0.55" stopColor="#f8dcae" /><stop offset="1" stopColor="#fff2d8" /></linearGradient>
+              <filter id="desk-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11" /></filter>
+              <clipPath id="desk-under"><rect x="60" y="170" width="380" height="240" /></clipPath>
+            </defs>
+            <g className="desk-light" stroke="none">
+              <circle cx="200" cy="130" r="300" fill="url(#desk-round)" />
+              <path d="M166 62 C140 -10 96 -90 40 -190 H360 C304 -90 260 -10 234 62 Z" fill="url(#desk-up)" filter="url(#desk-soft)" />
+              <path d="M126 170 C96 228 30 300 -60 372 H460 C370 300 304 228 274 170 Z" fill="url(#desk-down)" filter="url(#desk-soft)" />
+            </g>
+            <g ref={lamp}>
+              <path d="M200 170 V322" strokeWidth="2.6" />
+              <path d="M160 330 C162 324 176 321 200 321 C224 321 238 324 240 330 Z" fill="currentColor" strokeWidth="1" />
+              <path className="desk-paper" d="M164 62 Q200 57 236 62 L284 166 Q200 177 116 166 Z" />
+              <path className="desk-glow" d="M164 62 Q200 57 236 62 L284 166 Q200 177 116 166 Z" fill="url(#desk-shade)" stroke="none" />
+              <g className="desk-pleats" strokeWidth="0.8">{PLEATS.map((k) => <path key={k} d={`M${(164 + 72 * k).toFixed(1)} ${(62 - 2.5 * Math.sin(Math.PI * k)).toFixed(1)} L${(116 + 168 * k).toFixed(1)} ${(166 + 5.5 * Math.sin(Math.PI * k)).toFixed(1)}`} />)}</g>
+              <path d="M164 62 Q200 57 236 62 L284 166 Q200 177 116 166 Z" strokeWidth="1.8" />
+              <g clipPath="url(#desk-under)">
+                <g ref={string}>
+                  <path d={`M246 120 V${170 + HANG}`} strokeWidth="0.9" opacity="0.7" />
+                  <path d={`M246 120 V${170 + HANG - 6}`} strokeWidth="2.7" strokeDasharray="0 5.2" />
+                  <path d={`M246 ${170 + HANG - 4} C241.5 ${170 + HANG + 4} 240 ${170 + HANG + 10} 246 ${170 + HANG + 12} C252 ${170 + HANG + 10} 250.5 ${170 + HANG + 4} 246 ${170 + HANG - 4} Z`} fill="currentColor" strokeWidth="1.2" />
+                </g>
+              </g>
+            </g>
+            <rect className="desk-hold" x="222" y="168" width="58" height="104" fill="transparent" stroke="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+          </svg>
+        </button>
+        <p className="desk-says label" aria-hidden>{night ? L("Pull the string, and it’s day again.", "দড়িটা টানলেই আবার দিন।") : L("Pull the string, and it’s night.", "দড়িটা টানলেই রাত।")}</p>
+      </div>
+      <div className="desk-top"><EmailForm id="news" large {...letter} /></div>
+    </div>
+  );
+}

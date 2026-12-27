@@ -43,7 +43,7 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
   useScrub(wrap, PINNED_SCENE, (p) => {
     if (still) return;
     const t = p * LAST_ROOM, i = Math.min(LAST_ROOM, Math.floor(t)), x = i + turned(t - i);
-    const h = window.innerHeight, slots = window.innerWidth / h > 0.95 ? WIDE : TALL;
+    const h = window.innerHeight, wide = window.innerWidth / h > 0.95, slots = wide ? WIDE : TALL;
     names.current.forEach((el, n) => {
       if (!el) return;
       const d = n - x, far = Math.abs(d);
@@ -54,11 +54,13 @@ export default function Rooms({ onShow, onBook, onGo }: { onShow: (slug: string)
     });
     covers.current.forEach((room, n) => room.forEach((el, j) => {
       if (!el) return;
-      const slot = slots[j], d = (n - x) * 0.55 + (n - t) * 0.45, y = slot.y / 100 + d * slot.pace;
-      const out = Math.abs(y) > 0.95;
+      // in a tall window there is no room beside the names: the books come in from the sides, over and under them
+      const slot = slots[j], d = (n - x) * 0.55 + (n - t) * 0.45, y = slot.y / 100 + d * slot.pace * (wide ? 1 : 0.1);
+      const aside = wide ? 0 : (slot.x < 50 ? -88 : 88) * Math.abs(d) ** 1.2;
+      const out = Math.abs(y) > 0.95 || Math.abs(aside) > 48;
       put(el, "visibility", out ? "hidden" : "visible");
       if (out) return;
-      put(el, "left", `${slot.x}%`);
+      put(el, "left", `${(slot.x + aside).toFixed(2)}%`);
       put(el, "--size", String(slot.size));
       put(el, "transform", `translate(-50%, -50%) translate3d(0, ${(y * h).toFixed(1)}px, 0)`);
       lightAt(el, 0.5 - y * 0.62);

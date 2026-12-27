@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BOOKS, FORMS, SITE, roomById, thickness, type Book } from "./site.config";
+import { FORMS, SITE, roomById, thickness, type Book } from "./site.config";
 import { digits } from "./i18n";
 import { BOOK_H, isNarrow, type Stroke } from "./stageState";
 import { COVERS, SWATCH, pulp, weave } from "./matter";
@@ -40,9 +40,9 @@ export function loadFonts(): Promise<unknown> {
 }
 
 const images = new Map<string, HTMLImageElement>();
-/** Loads the printed covers, so they can be drawn onto the books. */
-export const loadCovers = () =>
-  Promise.all(BOOKS.flatMap((b) => [b.cover.front, b.cover.spine]).filter((u): u is string => !!u).map(async (url) => {
+/** Loads a book's printed cover, so it can be drawn onto the book. */
+export const loadCover = (b: Book) =>
+  Promise.all([b.cover.front, b.cover.spine].filter((u): u is string => !!u).map(async (url) => {
     const img = new Image();
     img.src = url;
     try { await img.decode(); images.set(url, img); } catch { /* a designed cover stands in */ }
@@ -354,7 +354,7 @@ function print(ctx: Ctx, book: Book, side: Side, inscription: string) {
     ctx.textAlign = "center";
     ctx.font = title(88);
     let y = wrapText(ctx, book.title.bn, PW / 2, 230, PW - 150, 100, 3);
-    ctx.font = title(38);
+    ctx.font = `500 36px ${TEXT_EN}`;
     y = wrapText(ctx, book.title.en, PW / 2, y - 22, PW - 150, 42, 2);
     ctx.font = `400 30px ${PLAIN}`;
     ctx.fillText(SITE.author.bn, PW / 2, y + 36);
@@ -493,10 +493,11 @@ export const bandTexture = (b: Book) => cached("bnd" + b.slug, () => bandCanvas(
 /** The spine is a print of the real one, not cloth and foil. */
 export const printedSpine = (b: Book) => !!b.cover.spine && images.has(b.cover.spine);
 export const endpaperTexture = (b: Book) => cached("end" + (isCloth(b) ? b.slug : b.room), () => endpaperCanvas(b));
-export const bookTextures = (b: Book) => [
-  coverTexture(b), spineTexture(b), backTexture(b), endpaperTexture(b),
-  ...(isCloth(b) ? [backFoil(b), bandTexture(b), ...(printedSpine(b) ? [] : [spineFoil(b)])] : []),
-];
+/** All that is drawn for a book, a piece to a call. Its printed cover has to be loaded first. */
+export const artOf = (b: Book) => [
+  coverTexture, spineTexture, backTexture, endpaperTexture,
+  ...(isCloth(b) ? [backFoil, bandTexture, ...(printedSpine(b) ? [] : [spineFoil])] : []),
+].map((draw) => () => draw(b));
 
 /** Draws a book's pages a little at a time, so that turning them never has to wait. */
 export function printAhead(b: Book): () => void {

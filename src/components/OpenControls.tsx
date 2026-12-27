@@ -35,12 +35,12 @@ export default function OpenControls({
   const pens = { pink: L("Pink highlighter", "গোলাপি হাইলাইটার"), yellow: L("Yellow highlighter", "হলুদ হাইলাইটার") };
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-3 z-30 flex justify-center">
+    <div className="pointer-events-none fixed inset-x-4 bottom-3 z-30 flex justify-center" role="region" aria-label={L("The open book", "খোলা বই")}>
       <div className="tab bar pointer-events-auto flex flex-wrap items-center justify-center px-1 py-1.5 !rounded-[28px] sm:gap-x-4 sm:px-4" role="toolbar" aria-label={L("Reading tools", "পড়ার সরঞ্জাম")}>
         <span className="flex items-center">
           <button className="hit link" onClick={() => onTurn(-1)} disabled={one ? page <= 1 : spread <= 0} aria-label={L("Previous page", "আগের পাতা")}><Arrow dir="left" /></button>
-          <button className="link h-11 w-[58px] text-center sm:w-[104px]" onClick={async () => setCopied(await onCopyLink())} aria-label={L("Copy a link to this page", "এই পাতার লিঙ্ক কপি করুন")}>
-            {copied ? (one ? L("Copied", "কপি হল") : L("Link copied", "লিঙ্ক কপি হয়েছে")) : `${num(one ? page : `${spread * 2 + 1}–${spread * 2 + 2}`)} / ${num(FOLIOS)}`}
+          <button className="link h-11 w-[58px] text-center sm:w-[104px]" onClick={async () => setCopied(await onCopyLink())} title={L("Copy a link to this page", "এই পাতার লিঙ্ক কপি করুন")}>
+            <span className="sr-only">{L("Pages", "পাতা")} </span>{copied ? (one ? L("Copied", "কপি হল") : L("Link copied", "লিঙ্ক কপি হয়েছে")) : `${num(one ? page : `${spread * 2 + 1}–${spread * 2 + 2}`)} / ${num(FOLIOS)}`}
           </button>
           <button className="hit link" onClick={() => onTurn(1)} disabled={last} aria-label={L("Next page", "পরের পাতা")}><Arrow dir="right" /></button>
         </span>
@@ -63,9 +63,10 @@ export default function OpenControls({
 
 /** The open pages lying flat, for browsers that cannot show the 3D book. In a low window, where a whole page would be too small to read, one is laid over the book as wide as a column of text and scrolled. */
 export function FlatPages({ book, page }: { book: Book; page: number }) {
-  const [, ready] = useState(false);
-  useEffect(() => { void loadFonts().then(() => ready(true)); }, []);
+  const [ready, setReady] = useState(false); // a page is drawn once and kept, so not before its typefaces are here
+  useEffect(() => { void loadFonts().then(() => setReady(true)); }, []);
   const first = ((page - 1) >> 1) * 2, low = useLow();
+  if (!ready) return null;
   if (low) return (
     <div key={page} className="page-low fade" data-block><img src={pageDataURL(book, page - 1, S.inscription)} alt="" draggable={false} /></div>
   );

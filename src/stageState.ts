@@ -45,7 +45,8 @@ export const S = {
   flatShelf: false, // index table instead of the shelf
   reduced: false,
 
-  live: false, // artwork is on the graphics card; books may appear
+  live: false, // the first book is ready, or its flat cover: the page can begin
+  ready: new Set<string>(), // books whose artwork is on the graphics card: each may appear once it is
   idle: false, // nothing of the posters or the books is in sight: neither is drawn
   staged: false, // the 3D stage is up and runs the clock
   size: { w: 1, h: 1 }, // stage canvas, css px

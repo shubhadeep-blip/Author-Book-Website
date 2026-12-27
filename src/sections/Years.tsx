@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
 import { BOOKS, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
 import { clamp01, lerp } from "../stageState";
+import { onFonts, widthOf } from "../components/Lettering";
 import { Cover, lightAt } from "../components/Paper";
 import { put, smoother, turned } from "../motion";
 import { PINNED_SCENE, useLean, useScrub, useStill } from "../components/Reveal";
@@ -21,17 +22,27 @@ const WHEELS = [0, 1, 2, 3].map((place) => {
 /** The books in the order they came out, each with the place of its year and its own place in that year. */
 const ROW = YEARS.flatMap(({ year, books }, k) => books.map((book, j) => ({ book, year, k, j })));
 
-type Wheel = HTMLSpanElement | null;
+type Dial = { els: (HTMLSpanElement | null)[]; x: number };
 type Ways = { onBook: (slug: string) => void; onGo: (y: number) => void };
 
 /** The number clicks over by itself, halfway: wherever the page stops, it shows a whole year. */
-const turn = (wheels: Wheel[], x: number) =>
-  WHEELS.forEach(({ turnsAt }, i) => put(wheels[i], "transform", `translate3d(0, ${(-1.1 * turnsAt.filter((at) => x - at >= 0.5).length).toFixed(1)}em, 0)`));
-function Wheels({ at }: { at: RefObject<Wheel[]> }) {
+const turn = (dial: Dial, x: number) => {
+  dial.x = x;
+  WHEELS.forEach(({ turnsAt }, i) => {
+    const el = dial.els[i], n = turnsAt.filter((at) => x - at >= 0.5).length;
+    if (!el) return;
+    put(el, "transform", `translate3d(0, ${(-1.1 * n).toFixed(1)}em, 0)`);
+    put(el.parentElement, "width", (el.children[n] as HTMLElement).dataset.wide!); // each place as wide as the figure in it, so all stand evenly
+  });
+};
+function Wheels({ at }: { at: RefObject<Dial> }) {
   const { lang } = useLang();
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => onFonts(again), []);
+  useLayoutEffect(() => turn(at.current, at.current.x)); // in another language, or typeface, they have other widths
   return (
     <p className="years-number years-wheels" aria-hidden>
-      {WHEELS.map(({ figures }, i) => <span key={i}><span ref={(el) => { at.current[i] = el; }}>{figures.map((f, j) => <span key={j}>{digits(f, lang)}</span>)}</span></span>)}
+      {WHEELS.map(({ figures }, i) => <span key={i}><span ref={(el) => { at.current.els[i] = el; }}>{figures.map((f, j) => <span key={j} data-wide={`${widthOf(digits(f, lang), lang).toFixed(3)}em`}>{digits(f, lang)}</span>)}</span></span>)}
     </p>
   );
 }
@@ -59,7 +70,7 @@ const TITLE = { en: "His books by year", bn: "সাল ধরে ওঁর ব�
 /** One row, which starts with a single book and ends with all of them. Those of the year are laid open; the older ones close up behind. */
 function Growing({ onBook, onGo }: Ways) {
   const { pick, num } = useLang();
-  const wrap = useRef<HTMLElement>(null), row = useRef<HTMLOListElement>(null), wheels = useRef<Wheel[]>([]);
+  const wrap = useRef<HTMLElement>(null), row = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 });
   const size = useRef({ w: 0, all: 0, tight: 0, open: [] as number[] });
   const [year, setYear] = useState(0), [over, setOver] = useState<number | null>(null);
   useScrub(wrap, PINNED_SCENE, (p) => {
@@ -135,7 +146,7 @@ function Growing({ onBook, onGo }: Ways) {
 /** All his covers in one long strip, the year in the middle lit and the others waiting beside it. */
 function Strip({ onBook, onGo }: Ways) {
   const { pick, num } = useLang();
-  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Wheel[]>([]), middles = useRef<number[]>([]);
+  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 }), middles = useRef<number[]>([]);
   const [year, setYear] = useState(0);
   useScrub(wrap, PINNED_SCENE, (p) => {
     const el = track.current, m = middles.current;
@@ -225,7 +236,7 @@ function Still({ onBook }: Ways) {
 function AsItWas({ onBook, onGo }: Ways) {
   const { L, pick, num } = useLang();
   const still = useReducedMotion();
-  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Wheel[]>([]);
+  const wrap = useRef<HTMLElement>(null), track = useRef<HTMLOListElement>(null), wheels = useRef<Dial>({ els: [], x: 0 });
   const col = useRef(0);
   const place = useRef((_: number) => {});
   place.current = (p) => {

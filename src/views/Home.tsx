@@ -35,7 +35,7 @@ export default function Home({
   onShow: (slug: string) => void; // pick a book out on the shelf
   onGo: (y: number) => void; // glide to a place on the page
   light: Light;
-  onLight: (l: Light) => void;
+  onLight: (l: Light | null) => void;
   dedication: Dedication; // for the signed copy further down
   onDedication: (d: Dedication) => void;
 }) {

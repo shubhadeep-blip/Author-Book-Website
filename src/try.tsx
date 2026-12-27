@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 
 export const TRY = {
   years: ["Row that grows", "Strip", "Index", "As it was"],
-  footer: ["Lamp", "Postcard", "Last page", "One line"],
+  footer: ["Lamp", "Postcard", "Last page", "Line of the day"],
 } as const;
 type Part = keyof typeof TRY;
 

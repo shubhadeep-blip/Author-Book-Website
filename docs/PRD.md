@@ -185,7 +185,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 - If someone has the page open at exactly 10 PM, the light goes down over 8 seconds. The featured books change only on the next visit, so nothing jumps while they read.
 - A lamp in the header changes the light by hand at any hour. Pressed, its string is drawn, the lamp tips, the bulb catches or cools, and the string swings to rest. It changes the look, not the story's hours. We remember the choice for that visit. The sound button stands next to it; on phones both are in the menu.
-- By night the corners of the window fall away and a warm light follows the pointer: a wide pool, and a brighter middle that gets there first. It lights the wall behind the books and the words, and never changes the colour of a title. No blend modes: they made every frame late.
+- By night the corners of the window fall away and a warm light follows the pointer: a wide pool, and a brighter middle that gets there first. It lights the wall behind the books and the words, and never changes the colour of a title. No blend modes: they made every frame late. The light is drawn once as a picture with fine noise in it (`src/lamplight.ts`), since a plain gradient this dark shows rings.
 - With reduced motion turned on, the change is a simple fade.
 - The last book in each list becomes the centre of the shelf, and its painting melts into the shelf's wall.
 
@@ -193,7 +193,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 ### 7.3 Six rooms (P0)
 
-The shelf is one row with a gap between groups. Under it, the names of the six rooms turn like a wheel as you scroll: one at full strength, its neighbours dimmed but still readable, that room's covers staggered around it, and the whole page in its colours.
+The shelf is one row with a gap between groups. Under it, the names of the six rooms turn like a wheel as you scroll: one at full strength, its neighbours dimmed but still readable, that room's covers staggered around it, and the whole page in its colours. In a tall window the covers come in from the sides, so none ever crosses a room's name.
 
 | Room | Bengali | Light | Sound (P1, off until tapped) |
 |---|---|---|---|
@@ -309,7 +309,11 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
    year's own books are laid open, and the older ones close up behind. A book in the row opens when it
    is pointed at, and the two ends of the row stay where they are. A year he published nothing in is
    left out. Every book can be reached by keyboard.
-10. **Footer.** Email sign-up, YouTube, picture credits and the concept line, by a lamp whose string works. His name is not repeated large: that is how a company ends a page.
+10. **Footer.** Email sign-up, YouTube, picture credits and the concept line. His name is not repeated large: that is how a company ends a page. Four versions, in `src/sections/footers/`:
+    1. **Lamp.** A pleated lamp on a desk. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
+    2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
+    3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
+    4. **Line of the day.** Twenty-four hours in Kolkata as a row of ticks. Dragged past ten, the whole site turns to night.
 
 **To be chosen:** the years and the footer each exist in four versions. Open the site with `?try` to switch between them. Once one of each is chosen, delete `src/try.tsx` and the others.
 
@@ -518,9 +522,10 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); a book stands slightly lower where its title has signs under it. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book.
+- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); a book stands slightly lower where its title has signs under it. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book: a sign may lose a twenty-fifth of the letter's size at most, or ফুল (flower) would read as ফল (fruit).
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
-- Long passages are left-aligned. Only short lines are centred.
+- Long passages are left-aligned, in a column that stands in the middle. Only short lines are centred.
+- Figures that turn are each given the width of the figure shown, so a number is always evenly spaced.
 - The page margin is 40px, 20px on phones, and the header, posters and sections share it. A poster's title keeps a margin of its own, 4.5% of the window, so it never reaches the edges.
 - Space is the main material. Each spread below the shelf is one whole window with its words in the very middle, a poster's caption sits about 50px below the book on a desktop, and the words of a spread are 6.5vw apart. Nothing is pushed up against anything else.
 - One filled button to a screen. Every other way on is a quiet underlined link beside it.
@@ -559,11 +564,12 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
   each book's colour inside one element, so the browser never runs a full-screen filter or blend
   while the page moves. Every style is written only when it changes, so a still frame costs nothing.
 - Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`).
-- Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises out of the trees and crosses the sky. The years turn like the counter of an old radio.
+- Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises beside the words and crosses the sky above them. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Each section has one movement of its own: a sentence, a window, an opening book, a painting. No section simply fades up.
 - When the page changes, the book travels first and the words follow. Two captions are never on screen together.
 - Only digits roll. Bengali words move whole.
+- The page's colour fades frame by frame, but the inks and grounds of everything on it follow in fifteen steps: each step restyles the whole page.
 - With reduced motion turned on, there is no tumble and no weight to the scrolling: books fade between positions, and scenes are laid out open.
 
 ---
@@ -663,7 +669,8 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 
 ### Speed
 
-- Useful content in under 2.5 seconds on a mid-range Android phone on 4G. The flat cover appears first and the 3D fades in after. The 3D books load beside the page, and if they fail the flat covers stay. **Not yet measured on a real phone.**
+- Useful content in under 2.5 seconds on a mid-range Android phone on 4G. The words and the way in never wait for the 3D. The book in front is fetched, drawn and shown first; the others follow a little in every frame, between the visitor's own moves. If the 3D cannot load, or the graphics card is taken away for good, flat covers take its place. On a simulated phone (8 Mb/s, no graphics card) the words and the first book both come in at about 3 seconds; before, both took over 9. **Not yet measured on a real phone.**
+- A reload, or the way back from another site, returns to the same place (`src/place.ts`).
 - Each drawn book now takes about 17MB of memory, so 17 books would take about 290MB before the graphics card's copy. Load full-size covers only for the current book and its two neighbours, and small ones for the rest.
 - No 3D on Listen, Tonight, Checkout or Help.
 - Turn 3D off automatically on weak phones and when data saver is on.

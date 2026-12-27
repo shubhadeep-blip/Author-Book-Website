@@ -117,6 +117,8 @@ export interface Parts { title: HTMLElement[]; from: [number, number][]; to: [nu
 /** Seconds since the first book appeared, by the clock the books move by. The first title
     rises into its place as that book comes up. */
 let since = 0;
+/** And since its caption could be read: that waits for the book, but not for long. */
+let said = 0;
 
 /**
  * The words of a poster `d` panels from rest, `away` of it scrolled off with the page. The title
@@ -139,7 +141,7 @@ function setWords({ title, from, to, lines, img }: Parts, d: number, away: numbe
     put(el, "visibility", seen < 0.004 ? "hidden" : "inherit");
   });
   lines.forEach((el, i) => {
-    const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, since - 0.13 * i);
+    const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, said - 0.13 * i);
     // going, the first line leads: they never run into each other, and are gone before the book is over them
     put(el, "transform", still ? "" : `translate3d(0, ${(d > 0 ? 16 * (1 - o) - d * h : d * h * (0.07 + 0.09 * (lines.length - 1 - i))).toFixed(2)}px, 0)`);
     put(el, "opacity", o.toFixed(3));
@@ -319,11 +321,12 @@ const speed: Damped = { v: 0, vel: 0 };
 export function tick(at?: number) {
   const now = at || performance.now();
   S.glide?.(now); // the page itself first, so everything below reads the same scroll
-  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  const was = now - last, dt = Math.min(0.05, Math.max(0.001, was / 1000));
   last = now;
   M.now = now;
   M.dt = dt;
   if (S.live) since += dt;
+  if (S.live || now > 700) said += Math.min(0.2, was / 1000); // `now` counts from when the page was asked for
 
   if (navSeen !== S.nav) {
     navStart = navSeen ? now : -1e9; // the first painting is simply there

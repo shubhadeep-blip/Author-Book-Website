@@ -102,7 +102,7 @@ export default function BookModel({ book }: { book: Book }) {
   }).current;
 
   useFrame(() => {
-    if (!S.live) return;
+    if (!S.ready.has(book.slug)) return;
     const g = root.current;
     const { to, from } = st;
     const dt = M.dt;

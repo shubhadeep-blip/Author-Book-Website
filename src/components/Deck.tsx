@@ -21,6 +21,7 @@ export default function Deck({ mode, night, flat, past, pile, near, onView }: {
   near: string; // the books that may be opened next
   onView: (slug: string) => void;
 }) {
+  const { L } = useLang();
   // a painting is fetched and decoded before it is hung, and only when its book is near
   const [hung, setHung] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function Deck({ mode, night, flat, past, pile, near, onView }: {
     return () => { gone = true; };
   }, [near, mode]);
   return (
-    <div ref={(el) => { DECK.win = el; }} className="deck fade" data-mode={mode}>
+    <div ref={(el) => { DECK.win = el; }} className="deck fade" data-mode={mode} role="region" aria-label={L("The books", "বইগুলো")}>
       {BOOKS.map((b) => {
         const scene = SCENES[b.slug], follow = past && b.slug === FEATURED[FEATURED.length - 1]; // it turns with the wall of the shelf
         return (
@@ -51,7 +52,7 @@ export default function Deck({ mode, night, flat, past, pile, near, onView }: {
             style={{ ...(follow ? null : wear(lit(b, night))), visibility: "hidden" }}
           >
             <div className="art" data-hung={hung.has(scene.src) || undefined} style={{ backgroundImage: hung.has(scene.src) ? `url(${scene.src})` : undefined, backgroundPosition: scene.focus }} />
-            <Poster book={b} caption={mode === "home" && FEATURED.includes(b.slug)} hidden={mode === "page"} onView={onView} />
+            <Poster book={b} caption={mode === "home" && FEATURED.includes(b.slug)} soon={near.includes(b.slug) || (mode === "home" && FEATURED.includes(b.slug))} hidden={mode === "page"} onView={onView} />
             {flat && (mode === "home" || mode === "detail") && (
               <span className="spot ![visibility:inherit] flex items-center justify-center">
                 <img src={b.cover.front} alt={`${b.title.bn} (${b.title.en})`} className="flat-cover" draggable={false} />
@@ -100,7 +101,8 @@ function CartWord({ pile }: { pile: string }) {
 type Setting = { size: number; lines: string[]; from: [number, number][]; to: [number, number][]; drop: number };
 const LINE = 1.02; // from one line of a title to the next, or more where signs would touch
 const FOOT = 0.315; // from the middle of a line down to the foot of its letters
-const TUCK = 0.13; // how much of a title may stand behind the book: the feet of its letters, or of the signs under them
+const TUCK = 0.13; // how much of a title may stand behind the book: the feet of its letters
+const SIGN = 0.04; // and of a sign: without its foot, a flower (ফুল) would read as a fruit (ফল)
 const DROP = 0.09; // how much lower than the others a book may stand to make room for those signs, as a share of its place
 const MOST = { h: 0.236, w: 0.31 }; // the size of every title, as a share of the window: whichever is smaller
 const ALIKE = (w: number) => (w < 768 ? 1.25 : 1); // on a phone a long title may be this much smaller than the rest; elsewhere they are all one size
@@ -126,7 +128,7 @@ function fit(book: Book, { top, height, w, h }: Place, most: number) {
     const line = Math.max(LINE, ...lines.slice(1).map((l, i) => clearanceOf(lines[i], l)));
     const { heads } = outlineOf(lines[0]), { feet } = outlineOf(lines[lines.length - 1]);
     for (let size = Math.min((w - side * 2) / Math.max(...lines.map((l) => widthOf(l, "bn"))), most); size > best.size; size *= 0.985) {
-      const foot = Math.min(top + height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (Math.max(low, 0) - TUCK) * size));
+      const foot = Math.min(top + height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (low > SIGN ? low - SIGN : -TUCK) * size));
       const need = Math.max(...heads.map(({ x, high }) => ceiling(x * size) - foot + ((lines.length - 1) * line + high) * size));
       if (need <= height * DROP) best = { size, line, foot: foot + Math.max(0, need), drop: Math.max(0, need), lines };
     }
@@ -150,10 +152,15 @@ function arrange(book: Book): Setting {
   return { size, lines, from: to.map(([x, y]) => [x, y + size * 0.4]), to, drop };
 }
 
+// Safari has no word for an idle moment
+const whenIdle: (f: () => void) => number = window.requestIdleCallback ? (f) => window.requestIdleCallback(f) : (f) => window.setTimeout(f, 400);
+const notNow = (id: number) => (window.cancelIdleCallback ?? clearTimeout)(id);
+
 /** What a poster says: the title behind the book and, on the home page, its caption and the way in. */
-function Poster({ book, caption, hidden, onView }: {
+function Poster({ book, caption, soon, hidden, onView }: {
   book: Book;
   caption: boolean;
+  soon: boolean; // it is in sight, or may be next
   hidden: boolean; // there is nothing to measure while the deck is away
   onView: (slug: string) => void;
 }) {
@@ -165,12 +172,14 @@ function Poster({ book, caption, hidden, onView }: {
       const next = arrange(book);
       return JSON.stringify(v) === JSON.stringify(next) ? v : next;
     });
-    measure();
-    window.addEventListener("resize", measure);
-    const off = onFonts(measure);
-    void document.fonts?.load(titleFace(40), book.title.bn).then(measure, () => {});
-    return () => { window.removeEventListener("resize", measure); off(); };
-  }, [book, hidden]);
+    let idle = 0;
+    const ask = soon ? measure : () => { notNow(idle); idle = whenIdle(measure); }; // it takes a moment, so what is out of sight waits for a quiet one
+    ask();
+    window.addEventListener("resize", ask);
+    const off = onFonts(ask);
+    void document.fonts?.load(titleFace(40), book.title.bn).then(ask, () => {});
+    return () => { window.removeEventListener("resize", ask); off(); notNow(idle); };
+  }, [book, soon, hidden]);
   useLayoutEffect(() => {
     const el = root.current!, all = (s: string) => [...el.querySelectorAll<HTMLElement>(s)];
     const parts: Parts = {

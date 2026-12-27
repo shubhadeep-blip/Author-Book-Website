@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, addEffect, useFrame, useThree } from "@react-three/fiber";
-import { BOOKS, SET, type RoomId } from "../site.config";
-import { bookTextures } from "../textures";
+import { FEATURED, SET, bookBySlug, type Book, type RoomId } from "../site.config";
+import { artOf, loadCover, loadFonts } from "../textures";
 import { readingRoom, repeat } from "../matter";
 import { S, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, lerp, type PageSide } from "../stageState";
 import { DECK, M, PINNED, follow, sectionPx, smoother, tick } from "../motion";
@@ -144,7 +144,7 @@ function Slipcase() {
   useFrame(() => {
     const inner = slipcasePose(pose.current);
     const p = pose.current;
-    p.on &&= S.live; // not before its books
+    p.on &&= SET.slugs.every((s) => S.ready.has(s)); // not before its books
     g.current.visible = p.on;
     if (!p.on) { age.current = 0; return; }
     age.current += M.dt;
@@ -269,22 +269,79 @@ function Clock() {
   return null;
 }
 
-/** Moves all artwork to the graphics card before anything is shown, a few pieces a frame. */
-function Warm({ onReady }: { onReady: () => void }) {
-  const todo = useMemo(() => BOOKS.flatMap(bookTextures), []);
-  useFrame(({ gl, scene, camera }) => {
-    if (S.live) return;
-    const next = todo.splice(0, 4);
-    next.forEach((t) => gl.initTexture(t));
-    if (next.length) return;
-    gl.compile(scene, camera);
-    S.live = true;
-    onReady();
-  });
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+
+/**
+ * Brings the books in one after another, the one in front first. Each is fetched, drawn and moved to
+ * the graphics card before it appears; after the first that is done a little in every frame, and
+ * between the visitor's own moves. So the first book is there at once, and the page never stutters
+ * for the rest.
+ */
+function Books({ onReady }: { onReady: () => void }) {
+  const [here, setHere] = useState<Book[]>([]);
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      const first = S.front ?? S.slug;
+      const todo = new Set([first, ...(S.mode === "cart" ? S.cart : []), ...FEATURED, ...S.order]);
+      // wherever the visitor has got to: the book in front and, on the shelf, those around it
+      const far = (slug: string) => Math.abs(S.order.indexOf(slug) - S.order.indexOf(S.selected ?? first));
+      const next = () => (M.shelf > 0 ? [...todo].sort((a, b) => far(a) - far(b))[0] : S.front && todo.has(S.front) ? S.front : [...todo][0]);
+      const covers = new Map<string, Promise<unknown>>();
+      const cover = (slug: string) => {
+        if (!covers.has(slug)) covers.set(slug, loadCover(bookBySlug(slug)));
+        return covers.get(slug);
+      };
+      await Promise.all([loadFonts(), cover(first)]);
+      todo.forEach(cover);
+      while (todo.size && !gone) {
+        const slug = next(), b = bookBySlug(slug);
+        todo.delete(slug);
+        await cover(slug);
+        for (const wait = performance.now(); S.live && M.speed && performance.now() - wait < 500;) await frame(); // till the page is at rest, though never for long
+        let began = performance.now();
+        for (const draw of artOf(b)) {
+          if (S.live && performance.now() - began > 8) { await frame(); began = performance.now(); }
+          if (gone) return;
+          gl.initTexture(draw());
+        }
+        setHere((had) => [...had, b]);
+        await frame(); // it is on the stage now, not yet to be seen
+        if (gone) return;
+        await gl.compileAsync(scene, camera);
+        S.ready.add(slug);
+        if (S.live) continue;
+        S.live = true;
+        onReady();
+      }
+    })();
+    return () => { gone = true; };
+  }, [gl, scene, camera, onReady]);
+  return here.map((b) => <BookModel key={b.slug} book={b} />);
+}
+
+/** A phone may take the graphics card away from a page left in the background, and give it back. If it does not, the flat covers stand in. */
+function Loss({ onBack, onFail }: { onBack: () => void; onFail: () => void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    let t = 0;
+    const lost = () => { t = window.setTimeout(onFail, 4000); };
+    const back = () => { clearTimeout(t); onBack(); };
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", back);
+    return () => {
+      clearTimeout(t);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", back);
+    };
+  }, [canvas, onBack, onFail]);
   return null;
 }
 
-export default function Stage({ onReady }: { onReady: () => void }) {
+export default function Stage({ onReady, onFail }: { onReady: () => void; onFail: () => void }) {
+  const [card, setCard] = useState(0); // counts up when the graphics card is given back
+  const back = useCallback(() => setCard((n) => n + 1), []);
   return (
     <Canvas
       shadows="percentage"
@@ -298,10 +355,10 @@ export default function Stage({ onReady }: { onReady: () => void }) {
         S.size.h = size.height;
       }}
     >
-      <Clock />
-      <Warm onReady={onReady} />
-      <Lights />
-      {BOOKS.map((b) => <BookModel key={b.slug} book={b} />)}
+      <Clock key={`clock ${card}`} />
+      <Lights key={`lights ${card}`} />
+      <Books onReady={onReady} />
+      <Loss onBack={back} onFail={onFail} />
       <Slipcase />
       <Pointing />
     </Canvas>

@@ -29,6 +29,12 @@ export const timeThere = () => {
   return `${Math.floor(t / HOUR)}:${Math.floor((t % HOUR) / 6e4)}`;
 };
 
+/** The date in Kolkata; months count from 0. */
+export const dateThere = () => {
+  const d = new Date(Date.now() + offset + IST);
+  return { day: d.getUTCDate(), month: d.getUTCMonth(), year: d.getUTCFullYear() };
+};
+
 export type Pretend = "real" | "nearly-ten" | "afternoon";
 export function pretend(kind: Pretend) {
   const want = kind === "nearly-ten" ? OPENS * HOUR - 10_000 : 15 * HOUR;
