@@ -103,7 +103,8 @@ const LINE = 1.02; // from one line of a title to the next, or more where signs 
 const FOOT = 0.315; // from the middle of a line down to the foot of its letters
 const TUCK = 0.13; // how much of a title may stand behind the book: the feet of its letters
 const SIGN = 0.04; // and of a sign: without its foot, a flower (ফুল) would read as a fruit (ফল)
-const DROP = 0.09; // how much lower than the others a book may stand to make room for those signs, as a share of its place
+const DEEP = 0.2; // under a short window the title may go this much further in, so that every book stands in the same place on its poster
+const DROP = 0.09; // only where that is not enough may a book stand lower than the others, by this share of its place
 const MOST = { h: 0.236, w: 0.31 }; // the size of every title, as a share of the window: whichever is smaller
 const ALIKE = (w: number) => (w < 768 ? 1.25 : 1); // on a phone a long title may be this much smaller than the rest; elsewhere they are all one size
 
@@ -130,7 +131,7 @@ function fit(book: Book, { top, height, w, h }: Place, most: number) {
     for (let size = Math.min((w - side * 2) / Math.max(...lines.map((l) => widthOf(l, "bn"))), most); size > best.size; size *= 0.985) {
       const foot = Math.min(top + height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (low > SIGN ? low - SIGN : -TUCK) * size));
       const need = Math.max(...heads.map(({ x, high }) => ceiling(x * size) - foot + ((lines.length - 1) * line + high) * size));
-      if (need <= height * DROP) best = { size, line, foot: foot + Math.max(0, need), drop: Math.max(0, need), lines };
+      if (need <= height * DROP) best = { size, line, foot: foot + Math.max(0, need), drop: Math.max(0, need - DEEP * size), lines };
     }
   }
   return best;
