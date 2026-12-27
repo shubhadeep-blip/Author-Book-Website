@@ -8,6 +8,13 @@ import type { Bi } from "./i18n";
 const COVERS = import.meta.glob("./assets/covers/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const art = (name: string) => COVERS[`./assets/covers/${name}.webp`];
 
+/**
+ * Which version of these two parts visitors see; the others are kept, and can be gone back to here.
+ * Footer: 1 lamp, 2 postcard, 3 last page, 4 line of the day, 5 the big name it had before.
+ * Years: 1 row that grows, 2 strip, 3 index, 4 as it was before.
+ */
+export const SHOWN = { footer: 1, years: 1 };
+
 export const SITE = {
   author: { en: "Sayak Aman", bn: "সায়ক আমান" } as Bi,
   youtube: "https://www.youtube.com/@mhstation",

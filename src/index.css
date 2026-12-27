@@ -752,6 +752,15 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
    Paper by day; by night the same table with one light on. */
 .foot-page { display: grid; justify-items: center; align-content: space-between; gap: clamp(56px, 11svh, 116px); min-height: 100svh; padding-block: clamp(104px, 16svh, 168px) 36px; }
 .foot-page:is([data-version="2"], [data-version="3"]) { gap: clamp(36px, 6svh, 64px); padding-top: clamp(100px, 13svh, 132px); }
+/* the footer as it was, with his name large */
+.footer-name { margin-top: 10svh; overflow: clip; }
+.footer-name .lettering { text-align: center; }
+.footer-notes { display: grid; gap: 34px 80px; margin-top: 9svh; max-width: 46em; text-align: left; }
+.footer-notes li { padding: 3px 0; }
+.footer-notes ul { margin-top: 8px; }
+.footer-notes details > p { margin-top: 12px; }
+@media (min-width: 1024px) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
+
 .foot-notes { display: grid; gap: 8px 72px; width: 100%; padding-top: 26px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); text-align: left; }
 .foot-notes li { padding: 3px 0; }
 .foot-paintings[open] > summary { margin-bottom: 8px; }

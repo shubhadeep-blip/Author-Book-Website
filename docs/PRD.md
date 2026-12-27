@@ -309,13 +309,14 @@ Suggested first set: "Three for the dark": হাওয়ার রাত, ন�
    year's own books are laid open, and the older ones close up behind. A book in the row opens when it
    is pointed at, and the two ends of the row stay where they are. A year he published nothing in is
    left out. Every book can be reached by keyboard.
-10. **Footer.** Email sign-up, YouTube, picture credits and the concept line. His name is not repeated large: that is how a company ends a page. Four versions, in `src/sections/footers/`:
+10. **Footer.** Email sign-up, YouTube, picture credits and the concept line. His name is not repeated large: that is how a company ends a page. The first is shown; five are kept, in `src/sections/footers/`:
     1. **Lamp.** A pleated lamp on a desk. Its string can be held and drawn, and gives at a certain pull; it swings back, the bulb flickers on, and the whole site turns to night.
     2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
     3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
     4. **Line of the day.** Twenty-four hours in Kolkata as a row of ticks. Dragged past ten, the whole site turns to night.
+    5. **Big name.** As it was before: the letter, his name as wide as the window, the small print.
 
-**To be chosen:** the years and the footer each exist in four versions. Open the site with `?try` to switch between them. Once one of each is chosen, delete `src/try.tsx` and the others.
+**Chosen on 27 December 2026:** the lamp footer and the growing row of years. The others are kept in case of second thoughts, the big-name footer the site had before among them. `SHOWN` in `src/site.config.ts` says which one visitors see (`footer: 5` brings the big name back). `?try` in the address shows buttons to compare them, and `?footer=5` shows one by itself; neither changes what other people see. A footer that is not shown is not downloaded.
 
 ### 8.2 A book
 

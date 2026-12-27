@@ -1,16 +1,18 @@
-// ─── Temporary: versions to choose between ──────────────────────────────────
-// Two parts of the page exist in several versions until one of each is chosen. Add `?try` to the
-// address to switch between them on the page. Then delete this file and the versions not chosen.
+// ─── Versions kept to choose between ────────────────────────────────────────
+// Two parts of the page exist in several versions. `SHOWN` in site.config.ts says which one visitors
+// see. `?try` in the address shows buttons to switch between them, and `?footer=5` shows one without
+// the buttons; neither changes what anybody else sees.
 import { useSyncExternalStore } from "react";
+import { SHOWN } from "./site.config";
 
 export const TRY = {
   years: ["Row that grows", "Strip", "Index", "As it was"],
-  footer: ["Lamp", "Postcard", "Last page", "Line of the day"],
+  footer: ["Lamp", "Postcard", "Last page", "Line of the day", "Big name, as it was"],
 } as const;
 type Part = keyof typeof TRY;
 
 const asked = new URLSearchParams(window.location.search);
-const now: Record<Part, number> = { years: Math.max(1, Number(asked.get("years")) || 1), footer: Math.max(1, Number(asked.get("footer")) || 1) };
+const now: Record<Part, number> = { years: Number(asked.get("years")) || SHOWN.years, footer: Number(asked.get("footer")) || SHOWN.footer };
 const heard = new Set<() => void>();
 const hear = (on: () => void) => { heard.add(on); return () => { heard.delete(on); }; };
 
