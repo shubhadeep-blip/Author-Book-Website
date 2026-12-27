@@ -112,7 +112,7 @@ Must have, in build order:
 
 If time runs short, drop items from the bottom.
 
-Rules for the demo: private link with a password, hidden from search engines, takes no money or personal details, and says "Concept, not an official site" in the footer. Take it down if he says no.
+Rules for the demo: open to anyone who has the link (the password was taken off on 27 December 2026), hidden from search engines, takes no money or personal details, and says "Concept, not an official site" in the footer. Take it down if he says no.
 
 **Never write prose, quotes, dedications or notes and present them as his.** Where a sample page or voice clip is missing, print "Your first page goes here". It is honest, and it shows him exactly what he would add.
 
@@ -714,7 +714,7 @@ Track: room entered, finder search (including searches with no result), sample o
 - [ ] You can switch to 10 PM and back in front of him
 - [ ] Searching "kuasha", "Kuashar Ful" and "কুয়াশার" all find the book
 - [ ] Full run-through on a real Android phone, on mobile data, and inside Facebook's browser
-- [ ] Password works, search engines are blocked, footer says "Concept, not an official site"
+- [ ] The link opens without a password, search engines are blocked, footer says "Concept, not an official site"
 
 **Shop**
 
