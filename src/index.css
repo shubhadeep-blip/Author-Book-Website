@@ -217,6 +217,13 @@ main:focus, dialog:focus { outline: none; }
 @media (hover: hover) { .nav-link:hover::after { scale: 1 1; } }
 .nav-link:has(> svg)::after { display: none; }
 .nav-icon + .nav-icon { margin-left: -6px; }
+/* the way back, on every page but the first: it stands where the home page has its three places, which are then in the menu */
+.nav-back { justify-content: flex-start; gap: 10px; min-width: 0; }
+.nav-back > svg { flex: none; transition: translate 400ms var(--ease-out); }
+.nav-back > span { overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .nav-back:hover > svg { translate: -4px 0; } }
+.nav-main[data-away] { display: none; }
+@media (max-width: 1023px) { .nav-back > span { display: none; } .nav-back + .nav-link { margin-left: -8px; } }
 
 /* the lamp: pressed, its string is drawn; let go, it springs back and the light follows. `LampSwitch` */
 .lamp-icon { width: 27px; height: 27px; overflow: visible; margin-top: -1px; }

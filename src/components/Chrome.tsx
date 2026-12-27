@@ -6,7 +6,7 @@ import { holdPage } from "../hold";
 import { DECK } from "../motion";
 import Modal from "./Modal";
 import { sound } from "../audio";
-import { Cross, LampIcon, SoundIcon } from "./Icons";
+import { Arrow, Cross, LampIcon, SoundIcon } from "./Icons";
 import { Roll } from "./Reveal";
 
 export type SectionId = "top" | "shelf" | "rooms" | "start" | "listen" | "tonight" | "signed" | "about" | "footer";
@@ -46,7 +46,7 @@ function SoundSwitch({ on, set, className, children }: { on: boolean; set: (v: b
 // ─── Header ─────────────────────────────────────────────────────────────────
 /** His name in the middle, where to go on the left, the tools on the right. */
 export function Header({
-  ink, above, veil, away, here, cartCount, onLang, light, onLight, onHome, onCart, onBook, onSection, onSearch, soundOn, setSoundOn,
+  ink, above, veil, away, here, cartCount, onLang, light, onLight, onHome, onCart, onBook, onSection, back, onSearch, soundOn, setSoundOn,
 }: {
   ink: string; // the colour of whatever it lies on
   above: boolean; // content scrolls underneath; otherwise the books pass in front
@@ -61,6 +61,7 @@ export function Header({
   onCart: () => void;
   onBook: (slug: string) => void;
   onSection: (id: SectionId) => void;
+  back: { to: string; go: () => void } | null; // on every page but the first
   onSearch: () => void;
   soundOn: boolean;
   setSoundOn: (v: boolean) => void;
@@ -121,8 +122,11 @@ export function Header({
     >
       <div ref={(el) => { DECK.head = el; }} className="head-row bar">
         <div className="head-side">
+          {back && !open && (
+            <button className="nav-link nav-back" onClick={back.go} aria-label={back.to}><Arrow dir="left" /><span>{back.to}</span></button>
+          )}
           {menu("lg:hidden")}
-          <nav className="nav-main" aria-label={L("Main", "প্রধান")}>
+          <nav className="nav-main" data-away={(back && !open) || undefined} aria-label={L("Main", "প্রধান")}>
             {places.map(([id, name]) => <button key={id} className="nav-link" onClick={then(() => onSection(id))} aria-current={here === id || undefined}>{name}</button>)}
           </nav>
         </div>

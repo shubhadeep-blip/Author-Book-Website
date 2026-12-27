@@ -12,7 +12,7 @@ import { isOnAir, justTurnedTen, lampChoice, setLampChoice, useClock, type Light
 import { LangContext, digits, type Lang } from "./i18n";
 import { sound } from "./audio";
 import { light as lampLight } from "./lamplight";
-import { keepPlace, keptPlace } from "./place";
+import * as trail from "./trail";
 import Deck from "./components/Deck";
 import { NO_DEDICATION, written, type Dedication } from "./components/DedicationForm";
 import { Header, OnAir, Search, type SectionId } from "./components/Chrome";
@@ -34,12 +34,26 @@ export interface CartItem {
 
 type Route = { name: "home" } | { name: "cart" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
 
-function parseHash(): Route {
-  const h = window.location.hash.replace(/^#/, "");
+function parseHash(hash = window.location.hash): Route {
+  const h = hash.replace(/^#/, "");
   const m = h.match(/^\/book\/([\w-]+)(?:\/page\/(\d+))?$/);
   if (m && BOOKS.some((b) => b.slug === m[1]))
     return { name: "book", slug: m[1], page: m[2] ? Math.min(FOLIOS, Math.max(1, parseInt(m[2], 10))) : undefined };
   return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
+}
+/** What the way back is called: where the visitor came from or, on a page opened by its address, the page it belongs to. */
+function whence(lang: Lang): string {
+  const last = trail.before(), here = parseHash(), bn = lang === "bn";
+  const to = last ? parseHash(last.hash) : here.name === "book" && here.page ? { ...here, page: undefined } : ({ name: "home" } as const);
+  if (to.name === "cart") return bn ? "কার্টে ফিরুন" : "Back to the cart";
+  if (to.name === "tonight") return bn ? "আজ রাতের গল্পে ফিরুন" : "Back to tonight’s story";
+  if (to.name === "book") {
+    if (to.page) return bn ? "পাতায় ফিরুন" : "Back to the pages";
+    const { title } = bookBySlug(to.slug);
+    return bn ? `‘${title.bn}’ বইটায় ফিরুন` : `Back to ${title.en}`;
+  }
+  const books = to.name === "lost" || !last?.id || last.id === "shelf";
+  return books ? (bn ? "বইয়ের কাছে ফিরুন" : "Back to the books") : bn ? "প্রথম পাতায় ফিরুন" : "Back to the home page";
 }
 const modeOf = (r: Route): Mode => (r.name === "book" ? (r.page ? "open" : "detail") : r.name === "home" || r.name === "cart" ? r.name : "page");
 
@@ -204,7 +218,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // ── one-time setup ──
   useEffect(() => {
     history.scrollRestoration = "manual";
-    window.addEventListener("pagehide", keepPlace);
+    window.addEventListener("pagehide", trail.keepPlace);
     if (!glOK) S.live = true; // the covers are pictures, and already there
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => {
@@ -249,7 +263,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     };
     window.addEventListener("scroll", passing, { passive: true });
     return () => {
-      window.removeEventListener("pagehide", keepPlace);
+      window.removeEventListener("pagehide", trail.keepPlace);
       window.removeEventListener("scroll", passing);
       turner?.stop();
       glide?.destroy();
@@ -279,12 +293,13 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   // ── moving between views ──
   const section = useRef<SectionId | null>(null);
-  const was = useRef<{ mode: Mode; slug: string; y: number; zone: HomeView["zone"] } | null>(null);
+  const was = useRef<{ mode: Mode; slug: string; y: number; zone: HomeView["zone"]; been: boolean } | null>(null);
   useEffect(() => {
     const on = () => {
       const { mode, current, home } = live.current;
       const old = was.current;
-      was.current = { mode, slug: current, y: mode === "home" ? window.scrollY : old?.y ?? 0, zone: mode === "home" ? home.zone : old?.zone ?? "hero" };
+      trail.keepPlace();
+      was.current = { mode, slug: current, y: mode === "home" ? window.scrollY : old?.y ?? 0, zone: mode === "home" ? home.zone : old?.zone ?? "hero", been: trail.follow() };
       setRoute(parseHash());
       setVisit((v) => v + 1);
     };
@@ -295,10 +310,15 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const go = (hash: string) => { window.location.hash = hash; };
   /** Change the page in place, without a new history entry. */
   const replace = (r: Route & { name: "book" }) => {
-    history.replaceState(null, "", `#/book/${r.slug}${r.page ? `/page/${r.page}` : ""}`);
+    trail.rename(`#/book/${r.slug}${r.page ? `/page/${r.page}` : ""}`);
     setRoute(r);
   };
   const viewBook = useCallback((slug: string) => go(`#/book/${slug}`), []);
+  /** The next book along takes the place of this one: Back then leads out of the books, not through them all. */
+  const beside = useCallback((dir: 1 | -1) => {
+    const { order, current } = live.current, n = order.length;
+    trail.swap(`#/book/${order[(order.indexOf(current) + dir + n) % n]}`);
+  }, []);
   const openBook = useCallback((slug: string) => {
     const d = live.current.dedications[slug];
     go(`#/book/${slug}/page/${d && written(d) ? TITLE_PAGE : S.bookmark[slug] ?? 1}`);
@@ -308,7 +328,17 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     if (live.current.mode === "home") scrollTo(y(), true);
     else { section.current = id; go("#/"); }
   }, []);
-  const goHome = useCallback(() => go("#/"), []);
+  /** Back to where the visitor came from; from a page opened by its address, up to the one it belongs to. */
+  const back = useCallback(() => {
+    const { route } = live.current;
+    if (trail.before()) history.back();
+    else trail.swap(route.name === "book" && route.page ? `#/book/${route.slug}` : "#/");
+  }, []);
+  /** To the books, on the home page. If that is where the visitor came from, it is the way back. */
+  const goHome = useCallback(() => {
+    const last = trail.before();
+    if (last && parseHash(last.hash).name === "home") history.back(); else go("#/");
+  }, []);
 
   // the stage learns about a change of view before the next frame is drawn
   const shown = useRef<{ mode: Mode | null; slug: string }>({ mode: null, slug: "" });
@@ -338,7 +368,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     let y = 0;
     const from = was.current, to = section.current;
     section.current = null;
-    if (!from && !to) y = keptPlace() ?? 0;
+    if (!from && !to) y = (trail.resumed() && trail.keptPlace()) || 0;
     else if (mode === "home") {
       if (to) y = to === "top" ? 0 : to === "shelf" ? shelfRestY() : topOf(to);
       else if (from && (from.mode === "detail" || from.mode === "open") && from.zone !== "below") {
@@ -348,8 +378,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         setHome((h) => ({ ...h, zone: shelf ? "shelf" : "hero", hero: shelf ? LAST : i, released: false, ground: "" }));
         if (shelf) { setSelected(from.slug); S.selected = from.slug; }
         y = shelf ? shelfRestY() : heroRestY(i);
-      } else if (from) y = from.y;
-    }
+      } else if (from) y = (from.been && trail.keptPlace()) || from.y;
+    } else if (from?.been && mode === "detail") y = trail.keptPlace() ?? 0;
     reportAgain();
     scrollTo(y, false);
     snapScroll();
@@ -373,10 +403,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     goSection("shelf");
   };
   /** To the book before or the one after, on the shelf or on a book's own page. */
-  const step = (dir: 1 | -1) => {
-    if (mode === "home") return select(dir);
-    viewBook(order[(order.indexOf(current) + dir + order.length) % order.length]);
-  };
+  const step = (dir: 1 | -1) => (mode === "home" ? select(dir) : beside(dir));
 
   /** The paintings about to be needed: this book's, and those of the books one step away. */
   const near = useMemo(() => {
@@ -567,11 +594,10 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const on = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return; // a menu or dialog has already used this key
       if (document.querySelector('dialog[open], [role="dialog"][data-state="open"]') || (e.target as Element).closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
-      const { mode, current, home } = live.current;
+      const { mode, home } = live.current;
       if (e.key === "/") { e.preventDefault(); setSearching(true); return; }
       if (e.key === "Escape") {
-        if (mode === "open") viewBook(current);
-        else if (mode !== "home") goHome();
+        if (mode !== "home") back();
         return;
       }
       const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -582,13 +608,12 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         const i = home.hero + dir;
         if (i >= 0) scrollTo(i > LAST ? shelfRestY() : heroRestY(i), true);
       } else if (mode === "detail") {
-        const { order } = live.current, n = order.length;
-        viewBook(order[(order.indexOf(current) + dir + n) % n]);
+        beside(dir);
       }
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [viewBook, goHome, turn, select]);
+  }, [beside, back, turn, select]);
 
   // ── cart ──
   const add = useCallback((slug: string, format: Format, inscription?: string) => {
@@ -633,6 +658,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         onCart={() => go("#/cart")}
         onBook={viewBook}
         onSection={goSection}
+        back={mode === "home" ? null : { to: whence(lang), go: back }}
         onSearch={() => setSearching(true)}
         soundOn={soundOn}
         setSoundOn={setSoundOn}
@@ -690,6 +716,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onGo={(y) => scrollTo(y, true)}
           onBook={viewBook}
           onBack={goHome}
+          onShelf={() => showOnShelf(current)}
           onAdd={add}
           onRemoveOne={removeOne}
           inCart={inCart}
@@ -710,7 +737,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
             page={page}
             canMark={solid && !low}
             onTurn={turn}
-            onClose={() => viewBook(current)}
+            onClose={back}
             hl={hl}
             setHl={setHl}
             soundOn={soundOn}
@@ -731,8 +758,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onBack={goHome}
         />
       )}
-      {route.name === "tonight" && <Tonight />}
-      {route.name === "lost" && <NotFound />}
+      {route.name === "tonight" && <Tonight onBack={goHome} />}
+      {route.name === "lost" && <NotFound onBack={goHome} />}
 
       <Try />
       {searching && <Search onClose={() => setSearching(false)} onPick={(slug) => { setSearching(false); viewBook(slug); }} />}

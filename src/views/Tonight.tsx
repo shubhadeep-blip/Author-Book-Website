@@ -8,10 +8,10 @@ import { Night, Star, headline } from "../sections/Tonight";
 const OPEN = { "--open": 1, "--said": 1 } as CSSProperties; // the window, as the home page leaves it
 
 /** A reading page and nothing else. The story is his to choose, so its place is left empty and says so. */
-export default function Tonight() {
+export default function Tonight({ onBack }: { onBack: () => void }) {
   const { lang, L } = useLang();
   const air = useClock(isOnAir);
-  const back = <a href="#/" className="link-u bar inline-flex min-h-11 items-center">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>;
+  const back = <button className="link-u bar min-h-11" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>;
   return (
     <main className="view" data-block>
       <section key={String(air)} className={`stage tonight fade !relative ${air ? "tale-top" : ""}`} style={OPEN} data-said>
@@ -49,14 +49,14 @@ export default function Tonight() {
   );
 }
 
-export function NotFound() {
+export function NotFound({ onBack }: { onBack: () => void }) {
   const { lang, L } = useLang();
   return (
     <main className="view lost">
       <div className="[--shut:0]"><Star /></div>
       <Lines as="h1" lines={lang === "bn" ? ["এই ফ্রিকোয়েন্সিতে", "কিছু নেই।"] : ["Nothing on", "this frequency."]} />
       <p className="lead">{L("The page may have moved, or the link may be missing a letter.", "পাতাটা হয়তো সরে গেছে, কিংবা লিঙ্কে একটা অক্ষর বাদ পড়েছে।")}</p>
-      <a href="#/" className="pill pill-ink">{L("Back to the books", "বইয়ের কাছে ফিরুন")}</a>
+      <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
     </main>
   );
 }

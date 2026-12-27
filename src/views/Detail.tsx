@@ -3,7 +3,6 @@ import { BOOKS, STORIES, canSell, inRoom, priceFor, roomById, type Book, type Fo
 import { DECK, SIDES_AT } from "../motion";
 import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
-import { Arrow } from "../components/Icons";
 import { Kind, LitCover, Price } from "../components/Paper";
 import { Lines, useScrub } from "../components/Reveal";
 import Modal from "../components/Modal";
@@ -28,7 +27,7 @@ interface Actions {
  * back cover comes round with the story, its spine with the facts. Elsewhere they follow in turn.
  */
 export default function Detail({
-  book, turning, side, gone, onGo, onBack, dedication, onDedication, ...actions
+  book, turning, side, gone, onGo, onBack, onShelf, dedication, onDedication, ...actions
 }: Actions & {
   book: Book;
   turning: boolean;
@@ -36,6 +35,7 @@ export default function Detail({
   gone: boolean; // the book has scrolled away
   onGo: (y: number) => void; // glide to a place on the page
   onBack: () => void;
+  onShelf: () => void; // to this book where it stands among the others
   dedication: Dedication;
   onDedication: (d: Dedication) => void;
 }) {
@@ -67,7 +67,7 @@ export default function Detail({
 
   return (
     <main className="book-page view" data-turning={turning || undefined}>
-      <section ref={turns} className="turns" data-side={side}>
+      <section ref={turns} id="book" className="turns" data-side={side}>
         <div className="turns-stage">
           <div className="poster-words turns-front" {...reach(0)}>
             <h1 className={lang === "en" ? "title-3" : "sr-only"}>{pick(book.title)}</h1>
@@ -110,7 +110,7 @@ export default function Detail({
       </section>
 
       <div ref={(el) => { DECK.foot = el; }} className="foot bar" data-block>
-        <button className="link flex min-h-11 items-center gap-2" onClick={onBack}><Arrow dir="left" />{L(`All ${BOOKS.length} books`, `সব ${num(BOOKS.length)}টা বই`)}</button>
+        <button className="link min-h-11" onClick={onShelf}>{L(`All ${BOOKS.length} books`, `সব ${num(BOOKS.length)}টা বই`)}</button>
         {turning && (
           <div className="sides" role="group" aria-label={L("Side of the book", "বইয়ের কোন দিক")}>
             {SIDES.map((s, i) => (
@@ -123,7 +123,7 @@ export default function Detail({
       <Inside book={book} inscription={written(dedication)} onOpen={() => onOpenBook(book.slug)} />
 
       {heard.length > 0 && (
-        <section className="sec !pt-0" data-block>
+        <section id="hear" className="sec !pt-0" data-block>
           <Lines className="side-title" lines={[L("Hear it", "শুনুন")]} />
           <ul className="heard">
             {heard.map((s) => (
@@ -214,7 +214,7 @@ function Inside({ book, inscription, onOpen }: { book: Book; inscription: string
   }, [book, inscription]);
   useScrub(wrap, ["start end", "center 0.62"], (p) => spread.current?.style.setProperty("--p", p.toFixed(4)));
   return (
-    <section ref={wrap} className="sec" data-block>
+    <section ref={wrap} id="pages" className="sec" data-block>
       <Lines className="side-title" lines={[L("The first pages", "প্রথম কয়েক পাতা")]} />
       <button ref={spread} className="spread" onClick={onOpen} aria-label={L("Open the book", "বইটা খুলুন")}>
         {FIRST_PAGES.map((i, k) => <span key={i} className="spread-page">{pages[k] && <img src={pages[k]} alt="" className="fade" draggable={false} />}</span>)}
@@ -240,7 +240,7 @@ function Next({ book, onBook }: { book: Book; onBook: (slug: string) => void }) 
   const wrap = useRef<HTMLElement>(null), row = useRef<HTMLDivElement>(null);
   useScrub(wrap, ["start end", "end start"], (p) => row.current?.style.setProperty("--p", p.toFixed(4)));
   return (
-    <section ref={wrap} className="sec !pt-0" data-block>
+    <section ref={wrap} id="next" className="sec !pt-0" data-block>
       <div ref={row} className="next">
         <Lines className="side-title" lines={lang === "bn" ? ["এরপর", "পড়ুন"] : ["Read", "next"]} />
         {nextBooks(book).map(({ book: b, why }) => (
