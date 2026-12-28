@@ -13,7 +13,7 @@ const LAST = ROOMS.length - 1;
  * 2: a magazine, a page to each genre. The name stands at the head of its page and the books on the
  * foot of it. Each page slides up over the one before, which gives way a little and darkens.
  */
-export default function Pages({ light, onBook }: Genres) {
+export default function Pages({ light, onBook, onGo }: Genres) {
   const { L, pick, num } = useLang();
   const still = useStill(), night = light === "night";
   const count = useCount();
@@ -28,12 +28,18 @@ export default function Pages({ light, onBook }: Genres) {
     });
     setAt(Math.min(LAST, Math.round(t)));
   });
+  // the keyboard can step back to a book that a later page lies over: its own page comes back to the top
+  const reach = (n: number, book: Element) => {
+    const over = pages.current[n + 1];
+    if (still || !over || !wrap.current || !book.matches(":focus-visible") || over.getBoundingClientRect().top >= book.getBoundingClientRect().bottom) return;
+    onGo(wrap.current.getBoundingClientRect().top + window.scrollY + n * window.innerHeight);
+  };
   return (
     <section ref={wrap} id="rooms" data-ground={`room:${ROOMS[at].id}`} className="genre-pages" data-still={still || undefined} data-block aria-label={pick(TITLE)}>
       {ROOMS.map((r, n) => {
         const books = inRoom(r.id);
         return (
-          <article key={r.id} ref={(el) => { pages.current[n] = el; }} className="genre-page" data-books={books.length} style={{ ...wear(lit(r, night)), "--n": books.length } as CSSProperties}>
+          <article key={r.id} ref={(el) => { pages.current[n] = el; }} onFocus={(e) => reach(n, e.target)} className="genre-page" data-books={books.length} style={{ ...wear(lit(r, night)), "--n": books.length } as CSSProperties}>
             <div className="genre-in">
               <h2 className="lettering genre-name" style={{ "--in": /^T/.test(r.name.en) ? 0.024 : undefined } as CSSProperties}>{pick(r.name)}</h2>
               <p className="genre-folio bar">{L(`Genre ${n + 1} of ${ROOMS.length}`, `${num(ROOMS.length)}টি ধরনের মধ্যে ${num(n + 1)}`)}</p>

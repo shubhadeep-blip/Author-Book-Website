@@ -195,8 +195,8 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 The shelf is one row with a gap between groups. Under it the genres have a section of their own. There are three versions to choose from, and the one before (`SHOWN.rooms`, or `?rooms=1` to `4` in the address):
 
-1. **Contents page** (shown). All six names in one list, like the contents of a magazine, and beside it the books of the one that is chosen: the first large, exactly as high as the list, the others small on the same line. Pointing at a name, pressing it, or the arrow keys change the books and the colour of the page. One window high. On a phone the books stand on top and the list lies under the thumb.
-2. **Magazine.** A whole page to each genre, in its own colours; the next one slides over it.
+1. **Contents page.** All six names in one list, like the contents of a magazine, and beside it the books of the one that is chosen: the first large, exactly as high as the list, the others small on the same line. Pointing at a name, pressing it, or the arrow keys change the books and the colour of the page. One window high. On a phone the books stand on top and the list lies under the thumb.
+2. **Magazine** (shown, chosen on 28 December 2026). A whole page to each genre, in its own colours; the next one slides over it. The name is at the head, the books on the foot, always on one line; a book by itself is large. Six windows of scrolling. On a phone the covers stand without words under them, and the first of three is as high as the other two together.
 3. **Catalogue.** Every book on one page, in rows by genre.
 4. **As it was.** The names pass one after another as you scroll, with the covers around them.
 
@@ -310,7 +310,7 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 
 1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
-3. **Browse by genre.** All six in one list, with the books of the chosen one beside it (7.3).
+3. **The genres.** A magazine page to each of the six, one sliding over the other (7.3).
 4. **Not sure where to start?** One sentence that parts around a cover, with two words to choose from a list.
 5. **Heard it? Now read it.** The question on one side of the cover, the answer on the other.
 6. **Tonight's free story.** A window that opens as you arrive, a star, and a line that shows when the story opens and closes.

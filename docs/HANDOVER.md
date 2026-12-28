@@ -19,7 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
-- **28 December 2026, after midnight.** The genres were built again, like the contents page of a magazine, with two other versions to choose from (below). The checkout is a real page now instead of a pop-up. The footer fits one window, nothing in it is cut off or touches, it has links and a way back to the top, and by night it is a dark room where only the lamp shows the brick wall. Two old faults went with it: pop-ups gave the keyboard its place back nowhere, and on a phone "back" missed the place by a third of a window.
+- **28 December 2026, after midnight.** The genres were built again as a magazine, a page to each genre, which the team chose out of three new versions (the others are kept, below). The checkout is a real page now instead of a pop-up. The footer fits one window, nothing in it is cut off or touches, it has links and a way back to the top, and by night it is a dark room where only the lamp shows the brick wall. Two old faults went with it: pop-ups gave the keyboard its place back nowhere, and on a phone "back" missed the place by a third of a window.
 - **27 December 2026, later still.** "Let's go" was settled as the words for catching up at the start of a turn, and written into `CLAUDE.md` so neither Claude mistakes it for "Good to go", which publishes.
 - **27 December 2026, at night.** An audit of every section and every word. English now has seven sizes of type instead of twenty; Bengali kept its own. Prices are bold. "Signed by Sayak" has a straight book and a button to buy. "Tonight" says at one glance what it is. The painting gave way to three horror books for 10% less. "Where to start" has a heading and two lists. Clubby names became plain ones ("Browse by genre", "Audio stories"). The footer was built again: a new cut-out, a brick wall, his name beside him.
 - **27 December 2026, later.** The years were rebuilt as one shelf of books that turn to face you, with a way to skip them. Every nested page has a way back that names where it goes. The footer now has him at the desk with his name, across from the lamp. The sounds are real recordings. The rooms and several spreads were put in balance, and a fault on every book's page was mended: "The first pages" had one page missing.
@@ -30,9 +30,9 @@ Newest first, one line or two each. Keep the last ten.
 - **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, and now the whole checkout. A fluent reader should look at them.
 - **The offer of three books.** 10% off is our own suggestion (PRD 9.4), and he has not seen it. It is one number: `SET.off` in `src/site.config.ts`.
 - **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`: cut out by hand along his outline, on nothing, and otherwise as it was taken. A new one needs the same crop, with his arm reaching the left edge.
-- **Which genre section stays.** The contents page is shown. Compare all four with the buttons at the bottom of https://sayakaman.vercel.app/?try, or one by itself: [magazine](https://sayakaman.vercel.app/?rooms=2), [catalogue](https://sayakaman.vercel.app/?rooms=3), [as it was](https://sayakaman.vercel.app/?rooms=4). To show another to everyone, change `rooms: 1` in `SHOWN` in `src/site.config.ts`.
-- **Which footer stays.** The one with him and the lamp is shown. The one before, with only his name, is kept in case the team prefers it: https://sayakaman.vercel.app/?footer=5. To bring it back, change `footer: 1` in `SHOWN` to `footer: 5`.
-- **Once both are final,** delete `src/try.tsx`, `SHOWN`, and the versions not chosen in `src/sections/rooms/` and `src/sections/footers/`, with their styles and pictures.
+- **Whether the magazine stays.** It was chosen on a phone. If it feels odd on a computer, it is to be tuned, or the contents page shown instead. Compare all four with the buttons at the bottom of https://sayakaman.vercel.app/?try, or one by itself: [contents page](https://sayakaman.vercel.app/?rooms=1), [catalogue](https://sayakaman.vercel.app/?rooms=3), [as it was](https://sayakaman.vercel.app/?rooms=4). To show another to everyone, change `rooms: 2` in `SHOWN` in `src/site.config.ts`.
+- **The footer is chosen** (28 December 2026): the one with him and the lamp. The one before, with only his name, is kept until the clean-up in case of second thoughts: https://sayakaman.vercel.app/?footer=5. To bring it back, change `footer: 1` in `SHOWN` to `footer: 5`.
+- **Once the genres are final too,** delete `src/try.tsx`, `SHOWN`, and the versions not chosen in `src/sections/rooms/` and `src/sections/footers/`, with their styles and pictures.
 
 ## 2. Run it
 
@@ -59,7 +59,7 @@ npx tsc --noEmit -p . && npm run build
 1. **Try it on a real Android phone**, on mobile data and inside Facebook's browser. Nobody has yet. Every measurement so far comes from a simulated phone.
 2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They are real recordings now, but were chosen and cut by measurement: nobody has listened to them on the site yet.
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
-4. **Settle the genres and the footer** (above), then clean up.
+4. **Look at the genres on a computer and settle them** (above), then clean up.
 5. **Rehearse the pitch** (PRD, section 18). Menu → "For the meeting" sets the clock to ten seconds before ten, so the light goes down in front of him.
 
 ### Only after the team says yes
