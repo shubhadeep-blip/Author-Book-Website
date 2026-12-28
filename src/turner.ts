@@ -21,11 +21,14 @@ const LANDED = 0.72; // of the time a turn takes: the book is all but there, and
 export class Stroke {
   /** How strong it is now, eased; the most it has been; and the least since then. */
   private size = 0; private peak = 0; private low = 0;
-  private way = 0; private at = -1e9; private since = 0;
+  private way = 0; private at = -1e9; private since = 0; private was = 0;
   /** Takes the next event, `d` px at `at` ms. True when it is the first of a new scroll. */
   next(d: number, at: number) {
-    const way = Math.sign(d), now = Math.abs(d), quiet = at - this.at > LET_GO;
+    const way = Math.sign(d), now = Math.abs(d), gap = at - this.at;
+    // with less motion nothing is under way that would hide a late event: one that comes after a hiccup and is weaker than the last still belongs to it
+    const quiet = gap > LET_GO && !(S.reduced && gap < 600 && way === this.way && now < this.was);
     this.at = at;
+    this.was = now;
     if (!quiet && way === this.way) {
       this.size += (now - this.size) * 0.4;
       if (this.size >= this.peak) this.peak = this.low = this.size;
