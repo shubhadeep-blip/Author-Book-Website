@@ -3,6 +3,7 @@ import { BOOKS, FORMS, ROOMS, SITE, STORIES, inRoom, spellings } from "../site.c
 import { isOnAir, msToTen, pretend, useClock, type Light, type Pretend } from "../clock";
 import { matches, useLang, type Lang } from "../i18n";
 import { holdPage } from "../hold";
+import { useAccount } from "../account";
 import { DECK } from "../motion";
 import Modal from "./Modal";
 import { sound } from "../audio";
@@ -45,7 +46,7 @@ function SoundSwitch({ on, set, className, children }: { on: boolean; set: (v: b
 // ─── Header ─────────────────────────────────────────────────────────────────
 /** His name in the middle, where to go on the left, the tools on the right. */
 export function Header({
-  ink, above, veil, away, here, cartCount, onLang, light, onLight, onHome, onCart, onBook, onSection, back, onSearch, soundOn, setSoundOn,
+  ink, above, veil, away, here, cartCount, onLang, light, onLight, onHome, onCart, onAccount, onBook, onSection, back, onSearch, soundOn, setSoundOn,
 }: {
   ink: string; // the colour of whatever it lies on
   above: boolean; // content scrolls underneath; otherwise the books pass in front
@@ -58,6 +59,7 @@ export function Header({
   onLight: (l: Light) => void;
   onHome: () => void;
   onCart: () => void;
+  onAccount: () => void;
   onBook: (slug: string) => void;
   onSection: (id: SectionId) => void;
   back: { to: string; go: () => void } | null; // on every page but the first
@@ -66,6 +68,7 @@ export function Header({
   setSoundOn: (v: boolean) => void;
 }) {
   const { lang, L, pick, num } = useLang();
+  const me = useAccount();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const shut = () => setOpen(false); // the browser's own Back button leaves the menu too
@@ -141,6 +144,9 @@ export function Header({
             <LampSwitch className="nav-link nav-icon" light={light} onLight={onLight} />
             <SoundSwitch className="nav-link nav-icon" on={soundOn} set={setSoundOn} />
           </span>
+          {me
+            ? <button className="nav-link nav-me" onClick={then(onAccount)} aria-label={L("Your account", "আপনার অ্যাকাউন্ট")} title={me.name}><span>{[...me.name][0].toUpperCase()}</span></button>
+            : <button className="nav-link nav-in" onClick={then(onAccount)}>{L("Log in", "লগ ইন")}</button>}
           <button className="nav-link" onClick={then(onCart)}>
             {L("Cart", "কার্ট")}{cartCount > 0 && <>{" "}<span key={cartCount} className="count"><span>{num(cartCount)}</span></span><span className="sr-only">{L(cartCount === 1 ? " book" : " books", "টি বই")}</span></>}
           </button>
@@ -161,6 +167,7 @@ export function Header({
               {row(L("About Sayak", "লেখক পরিচিতি"), () => onSection("about"))}
               <div className="menu-tools" style={{ "--i": n } as CSSProperties}>
                 <button className="act" onClick={then(onSearch)}>{L("Search", "খুঁজুন")}</button>
+                <button className="act" onClick={then(onAccount)}>{me ? L("Your account", "আপনার অ্যাকাউন্ট") : L("Log in", "লগ ইন")}</button>
                 <button className="act md:hidden" lang={other} onClick={() => onLang(other)}>{other === "bn" ? "বাংলা" : "English"}</button>
                 <span className="menu-switches md:hidden">
                   <LampSwitch className="nav-icon" light={light} onLight={onLight}>{L("Night mode", "রাতের আলো")}</LampSwitch>

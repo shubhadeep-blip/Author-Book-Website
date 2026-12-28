@@ -1,28 +1,44 @@
-import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { SITE, bookBySlug, priceFor } from "../site.config";
 import type { CartItem } from "../App";
 import { billOf } from "../bill";
 import { placeOfPin } from "../pin";
+import { EXAMPLE, keepOrder, useAccount, type Account, type Place } from "../account";
 import { useLang } from "../i18n";
 import { isEmail } from "../components/Chrome";
 import { Cover, Price } from "../components/Paper";
 import { Lines } from "../components/Reveal";
 import Sums from "../components/Bill";
-import { Chevron } from "../components/Icons";
+import { Chevron, Cross } from "../components/Icons";
+import Ask, { figures } from "../components/Ask";
+import Door from "../components/Door";
+import Modal from "../components/Modal";
 import { UPI_APPS } from "../components/UpiApps";
 
 /** What is kept of an order once it is placed: enough to say thank you. It is gone when the page is left. */
-export interface Order { name: string; city: string; email: string; items: CartItem[] }
+export interface Order { email: string; place: Place; items: CartItem[]; total: number }
 
 const EMPTY = { email: "", phone: "", name: "", address: "", pin: "", city: "", state: "" };
 type Key = keyof typeof EMPTY;
 const KEYS = Object.keys(EMPTY) as Key[];
 type Pay = "upi" | "card" | "bank" | "cash";
 
-/** The figures in what was typed, in English or in Bengali. */
-const figures = (s: string) => s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "");
 /** Ten figures, however it was typed: +91 in front, a 0 in front, spaces between. */
 const mobile = (s: string) => figures(s).replace(/^(?:0|91)(?=\d{10}$)/, "");
+
+/** What an account knows already. */
+const knownOf = (a: Account): typeof EMPTY => ({ ...EMPTY, name: a.name, ...a.place, email: a.email });
+
+/** The way in, over the page that asks for it, so that nothing typed there is lost. */
+function DoorOver({ email, name, onIn, onClose }: { email?: string; name?: string; onIn: () => void; onClose: () => void }) {
+  const { L } = useLang();
+  return (
+    <Modal label={L("Log in or sign up", "লগ ইন করুন বা অ্যাকাউন্ট খুলুন")} onClose={onClose} className="door-over max-w-[500px]">
+      <button className="hit link" onClick={onClose} aria-label={L("Close", "বন্ধ করুন")}><Cross /></button>
+      <Door email={email} name={name} onIn={onIn} />
+    </Modal>
+  );
+}
 
 /**
  * One page: how to reach you, where it goes, how you pay, with the order beside it the whole time.
@@ -30,18 +46,28 @@ const mobile = (s: string) => figures(s).replace(/^(?:0|91)(?=\d{10}$)/, "");
  * What will happen next is said once, beside the button, for the one way of paying that is chosen.
  * It is a concept. What is typed is checked here and then forgotten; no field asks for a card or an account.
  */
-export default function Checkout({ items, ordered, onOrder, onBack }: {
+export default function Checkout({ items, ordered, onOrder, onBack, onAccount }: {
   items: CartItem[];
   ordered: Order | null;
   onOrder: (o: Order) => void;
   onBack: () => void;
+  onAccount: () => void;
 }) {
   const { lang, L, num, money } = useLang();
-  const [v, setV] = useState(EMPTY);
+  const me = useAccount();
+  const [door, setDoor] = useState(false);
+  const [v, setV] = useState(() => (me ? knownOf(me) : EMPTY));
   const [seen, setSeen] = useState<Partial<Record<Key, true>>>({}); // the fields that have been left once
   const [pay, setPay] = useState<Pay>("upi");
   const [app, setApp] = useState<string | null>(null); // which UPI app; none chosen means any will do
   const [tried, setTried] = useState(false);
+  const [justIn, setJustIn] = useState(false);
+  useEffect(() => { // logged in from here: what the account knows goes where nothing has been typed yet
+    if (!justIn || !me) return;
+    const known = knownOf(me);
+    setV((v) => Object.fromEntries(KEYS.map((k) => [k, v[k].trim() ? v[k] : known[k]])) as typeof EMPTY);
+    setJustIn(false);
+  }, [justIn, me]);
   const filled = useRef({ city: "", state: "" }); // what the PIN code filled in: only that may be filled in again
   const form = useRef<HTMLFormElement>(null);
 
@@ -80,8 +106,8 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
   };
   const example = () => {
     setV({
-      email: "reader@example.com", phone: "90000 00000", name: L("Riya Sen", "রিয়া সেন"),
-      address: L("12 Example Lane, Ballygunge", "১২ উদাহরণ লেন, বালিগঞ্জ"), pin: "700019", city: L("Kolkata", "কলকাতা"), state: L("West Bengal", "পশ্চিমবঙ্গ"),
+      email: me?.email ?? EXAMPLE.email, phone: EXAMPLE.phone, name: me?.name ?? EXAMPLE.name[lang],
+      address: EXAMPLE.address[lang], pin: EXAMPLE.pin, city: EXAMPLE.city[lang], state: EXAMPLE.state[lang],
     });
     setTried(false);
     setSeen({});
@@ -91,10 +117,12 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
     setTried(true);
     const first = KEYS.find((k) => wrong[k]);
     if (first) return form.current?.querySelector<HTMLInputElement>(`#at-${first}`)?.focus();
-    onOrder({ name: v.name.trim(), city: v.city.trim(), email: v.email.trim(), items });
+    const { email, ...place } = Object.fromEntries(KEYS.map((k) => [k, v[k].trim()])) as typeof EMPTY, total = bill.total + fee;
+    if (me) keepOrder(items, total, place);
+    onOrder({ email, place, items, total });
   };
 
-  if (ordered) return <Thanks order={ordered} onBack={onBack} />;
+  if (ordered) return <Thanks order={ordered} onBack={onBack} onAccount={onAccount} />;
   if (!items.length) return (
     <main className="view lost">
       <Lines as="h1" lines={[L("Your cart is empty.", "আপনার কার্ট এখন খালি।")]} />
@@ -102,24 +130,12 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
     </main>
   );
 
-  const ask = (key: Key, label: string, rest: InputHTMLAttributes<HTMLInputElement> & { before?: string; className?: string } = {}) => {
-    const { before, className = "", ...input } = rest;
-    const bad = (tried || seen[key]) && wrong[key];
-    return (
-      <div className={`ask ${className}`} data-full={v[key] !== "" || undefined} data-bad={Boolean(bad) || undefined}>
-        <label htmlFor={`at-${key}`}>{label}</label>
-        <div className="ask-line">
-          {before && <span aria-hidden>{before}</span>}
-          <input
-            id={`at-${key}`} className="field" type="text" autoComplete="off" value={v[key]} required
-            onChange={(e) => type(key, e.target.value)} onBlur={() => { if (v[key].trim()) setSeen((s) => ({ ...s, [key]: true })); }}
-            aria-invalid={Boolean(bad)} aria-describedby={bad ? `at-${key}-note` : undefined} {...input}
-          />
-        </div>
-        {bad && <p id={`at-${key}-note`} className="label">{bad}</p>}
-      </div>
-    );
-  };
+  const ask = (key: Key, label: string, rest: Partial<ComponentProps<typeof Ask>> = {}) => (
+    <Ask
+      id={`at-${key}`} label={label} value={v[key]} onType={(s) => type(key, s)} bad={(tried || seen[key]) && wrong[key]}
+      onBlur={() => { if (v[key].trim()) setSeen((s) => ({ ...s, [key]: true })); }} {...rest}
+    />
+  );
   /** `under`: a second line, only where there is something to know before choosing. `beside`: what stands at the far end of the row. */
   const way = (id: Pay, name: string, { under, beside, off = false }: { under?: string; beside?: ReactNode; off?: boolean } = {}) => (
     <div className="pay" data-on={how === id || undefined} data-off={off || undefined}>
@@ -159,7 +175,7 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
     <main className="view checkout" data-block>
       <div className="checkout-main">
         <h1 className="title-1">{L("Checkout", "চেকআউট")}</h1>
-        <p className="label checkout-note">
+        <p className="label quiet-note">
           {L("This is a concept: no money is taken, and nothing you type is sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয় না, আর যা লিখবেন তা কোথাও পাঠানো বা রাখা হয় না।")}{" "}
           <button type="button" className="link-u" onClick={example}>{L("Fill in an example", "নমুনা দিয়ে ভরে দিন")}</button>
         </p>
@@ -176,6 +192,9 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
         <form ref={form} onSubmit={submit} noValidate>
           <fieldset>
             <legend className="title-2">{L("Contact", "যোগাযোগ")}</legend>
+            <p className="label checkout-known">
+              {me ? L("From your account", "আপনার অ্যাকাউন্ট থেকে") : <>{L("Have an account?", "অ্যাকাউন্ট আছে?")} <button type="button" className="link-u" onClick={() => setDoor(true)}>{L("Log in", "লগ ইন")}</button></>}
+            </p>
             {ask("email", L("Email, for the receipt", "ইমেল, রসিদের জন্য"), { type: "email", inputMode: "email" })}
             {ask("phone", L("Mobile number, for the courier", "মোবাইল নম্বর, কুরিয়ারের জন্য"), { type: "tel", inputMode: "tel", before: "+91" })}
           </fieldset>
@@ -219,29 +238,39 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
         <h2 className="title-2">{L("Your order", "আপনার অর্ডার")}</h2>
         {order}
       </aside>
+      {door && (
+        <DoorOver onClose={() => setDoor(false)} onIn={() => { setDoor(false); setJustIn(true); }} />
+      )}
     </main>
   );
 }
 
 /** What would happen next, said as what it is: a rehearsal. */
-function Thanks({ order, onBack }: { order: Order; onBack: () => void }) {
+function Thanks({ order, onBack, onAccount }: { order: Order; onBack: () => void; onAccount: () => void }) {
   const { lang, L, num } = useLang();
+  const me = useAccount();
+  const [door, setDoor] = useState(false);
   const head = useRef<HTMLDivElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), []); // so that it is read out
   const n = order.items.reduce((a, i) => a + i.qty, 0), signed = order.items.reduce((a, i) => a + (i.format === "signed" ? i.qty : 0), 0);
-  const first = order.name.split(/\s+/)[0];
+  const first = order.place.name.split(/\s+/)[0];
   return (
     <main className="view thanks" data-block>
       <div className="thanks-books" aria-hidden>{[...new Set(order.items.map((i) => i.slug))].slice(0, 5).map((slug) => <Cover key={slug} book={bookBySlug(slug)} />)}</div>
       <div ref={head} tabIndex={-1} className="thanks-head"><Lines as="h1" className="side-title" lines={[L(`Thank you, ${first}.`, `ধন্যবাদ, ${first}।`)]} /></div>
       <p className="lead">
         {L(
-          `In the real shop, ${n === 1 ? "your book" : `your ${n} books`} would now be packed for ${order.city}, and the receipt sent to ${order.email}.`,
-          `আসল দোকান হলে আপনার ${num(n)}টি বই এবার প্যাক হত, যেত ${order.city}, আর রসিদ যেত ${order.email} ঠিকানায়।`
+          `In the real shop, ${n === 1 ? "your book" : `your ${n} books`} would now be packed for ${order.place.city}, and the receipt sent to ${order.email}.`,
+          `আসল দোকান হলে আপনার ${num(n)}টি বই এবার প্যাক হত, যেত ${order.place.city}, আর রসিদ যেত ${order.email} ঠিকানায়।`
         )}
         {signed > 0 && <> {L(`Sayak would sign ${signed === n ? (n === 1 ? "it" : "them") : `${signed} of them`} first, within seven days.`, `তার আগে সায়ক ${signed === n ? "" : `${num(signed)}টি `}বইয়ে সই করতেন, সাত দিনের মধ্যে।`)}</>}
       </p>
-      <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
+      <div className="thanks-ways">
+        <button className="pill pill-ink" onClick={onBack}>{L("Back to the books", "বইয়ের কাছে ফিরুন")}</button>
+        {me ? <button className="act" onClick={onAccount}>{L("See it in your account", "অ্যাকাউন্টে দেখুন")}</button>
+          : <button className="act" onClick={() => setDoor(true)}>{L("Keep this order in an account", "অর্ডারটা অ্যাকাউন্টে রাখুন")}</button>}
+      </div>
+      {door && <DoorOver email={order.email} name={order.place.name} onClose={() => setDoor(false)} onIn={() => { keepOrder(order.items, order.total, order.place); setDoor(false); }} />}
       <p className="label" lang={lang}>{L("This is a concept: no money was taken, and nothing was sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয়নি, কিছু পাঠানো বা রাখাও হয়নি।")}</p>
     </main>
   );

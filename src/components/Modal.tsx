@@ -17,6 +17,7 @@ export default function Modal({
   useEffect(() => {
     const d = ref.current!, from = document.activeElement;
     if (!d.open) d.showModal();
+    d.querySelector<HTMLElement>("[data-first]")?.focus(); // or the browser picks the first button there is
     const letGo = holdPage(d);
     return () => {
       letGo();

@@ -23,6 +23,7 @@ import Home from "./views/Home";
 import Detail from "./views/Detail";
 import Cart from "./views/Cart";
 import Checkout, { type Order } from "./views/Checkout";
+import Account from "./views/Account";
 import Tonight, { NotFound } from "./views/Tonight";
 
 export interface CartItem {
@@ -33,14 +34,14 @@ export interface CartItem {
   inscription?: string;
 }
 
-type Route = { name: "home" } | { name: "cart" } | { name: "checkout" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
+type Route = { name: "home" } | { name: "cart" } | { name: "checkout" } | { name: "account" } | { name: "tonight" } | { name: "lost" } | { name: "book"; slug: string; page?: number };
 
 function parseHash(hash = window.location.hash): Route {
   const h = hash.replace(/^#/, "");
   const m = h.match(/^\/book\/([\w-]+)(?:\/page\/(\d+))?$/);
   if (m && BOOKS.some((b) => b.slug === m[1]))
     return { name: "book", slug: m[1], page: m[2] ? Math.min(FOLIOS, Math.max(1, parseInt(m[2], 10))) : undefined };
-  return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/checkout" ? { name: "checkout" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
+  return h === "" || h === "/" ? { name: "home" } : h === "/cart" ? { name: "cart" } : h === "/checkout" ? { name: "checkout" } : h === "/account" ? { name: "account" } : h === "/tonight" ? { name: "tonight" } : { name: "lost" };
 }
 /** What the way back is called: where the visitor came from or, on a page opened by its address, the page it belongs to. */
 function whence(lang: Lang): string {
@@ -48,6 +49,7 @@ function whence(lang: Lang): string {
   const to = last ? parseHash(last.hash) : here.name === "book" && here.page ? { ...here, page: undefined } : here.name === "checkout" ? ({ name: "cart" } as const) : ({ name: "home" } as const);
   if (to.name === "cart") return bn ? "কার্টে ফিরুন" : "Back to the cart";
   if (to.name === "checkout") return bn ? "চেকআউটে ফিরুন" : "Back to checkout";
+  if (to.name === "account") return bn ? "অ্যাকাউন্টে ফিরুন" : "Back to your account";
   if (to.name === "tonight") return bn ? "আজ রাতের গল্পে ফিরুন" : "Back to tonight’s story";
   if (to.name === "book") {
     if (to.page) return bn ? "পাতায় ফিরুন" : "Back to the pages";
@@ -451,7 +453,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // ── colour ──
   const room = roomById(book.room);
   const { bg, ink, pop } =
-    route.name === "checkout" ? lit(SECTIONS.end, night)
+    route.name === "checkout" || route.name === "account" ? lit(SECTIONS.end, night)
     : mode === "page" ? SECTIONS.tonight
     : (mode === "home" && groundInk(home.ground, night)) || lit(mode === "home" && home.zone !== "hero" ? room : book, night);
   const ground = useRef("");
@@ -476,6 +478,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       route.name === "book" ? `${book.title[lang]}, ${author}`
       : route.name === "cart" ? `${bn ? "কার্ট" : "Cart"}, ${author}`
       : route.name === "checkout" ? `${bn ? "চেকআউট" : "Checkout"}, ${author}`
+      : route.name === "account" ? `${bn ? "আপনার অ্যাকাউন্ট" : "Your account"}, ${author}`
       : route.name === "tonight" ? `${bn ? "আজ রাতের গল্প" : "Tonight's story"}, ${author}`
       : `${author}, ${bn ? "বই" : "books"}`;
   }, [route.name, book, lang]);
@@ -682,6 +685,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         onLight={choose}
         onHome={() => goSection("top")}
         onCart={() => go("#/cart")}
+        onAccount={() => go("#/account")}
         onBook={viewBook}
         onSection={goSection}
         back={mode === "home" ? null : ordered ? { to: bn ? "বইয়ের কাছে ফিরুন" : "Back to the books", go: goHome } : { to: whence(lang), go: back }}
@@ -801,8 +805,10 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           ordered={ordered}
           onOrder={(o) => { setOrdered(o); setCart([]); scrollTo(0, false); }}
           onBack={goHome}
+          onAccount={() => go("#/account")}
         />
       )}
+      {route.name === "account" && <Account bookmarks={bookmarks} onOpenBook={openBook} onBooks={() => goSection("shelf")} onIn={() => scrollTo(0, false)} />}
       {route.name === "tonight" && <Tonight onBack={goHome} />}
       {route.name === "lost" && <NotFound onBack={goHome} />}
 
