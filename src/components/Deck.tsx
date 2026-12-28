@@ -180,7 +180,7 @@ function Poster({ book, caption, soon, hidden, onView }: {
     const off = onFonts(ask);
     void document.fonts?.load(titleFace(40), book.title.bn).then(ask, () => {});
     return () => { window.removeEventListener("resize", ask); off(); notNow(idle); };
-  }, [book, soon, hidden]);
+  }, [book, soon, hidden, lang, caption]); // on a phone the words under a book, and so the room for it, are not always as high
   useLayoutEffect(() => {
     const el = root.current!, all = (s: string) => [...el.querySelectorAll<HTMLElement>(s)];
     const parts: Parts = {

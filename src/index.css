@@ -23,7 +23,7 @@
   --s-head: clamp(40px, min(10.2vw, 8svh), 72px); /* the headline of a section */
   --s-show: clamp(46px, min(12vw, 11.4svh), 124px); /* ten o'clock */
 }
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) { :root, [lang="en"] { --s-head: clamp(36px, min(4.2vw, 8.6svh), 88px); --s-show: clamp(46px, min(6.4vw, 11.8svh), 124px); } }
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) { :root, [lang="en"] { --s-head: clamp(36px, min(4.2vw, 8.6svh), 88px); --s-show: clamp(46px, min(6.4vw, 11.8svh), 124px); } }
 :root:lang(bn), [lang="bn"] { --plain: "Anek Bangla", "Geist", system-ui, sans-serif; --text: var(--plain); --tight: 0em; --tighter: 0em; }
 @layer base { [lang] { font-family: var(--plain); } } /* a default: every class for a title wins over it */
 
@@ -50,6 +50,11 @@
 @media (max-height: 700px) { :root { --words: 156px; --base: 26px; } }
 @media (max-width: 767px) { :root { --words: 202px; } } /* its buttons take two rows */
 @media (max-width: 380px) { :root { --words: 220px; } } /* a long name takes a line more */
+@media (max-width: 767px) and (min-height: 501px) {
+  :root:lang(bn) { --words: 176px; } /* there the title behind the book is its name */
+  .deck[data-mode="home"] { --words: 176px; } /* and on the home page there is one button */
+  .deck[data-mode="home"]:lang(bn) { --words: 146px; }
+}
 /* a window too low for words under a book, as a phone held sideways: they stand to either side of it. `LOW` in the scripts */
 @media (max-height: 500px) and (min-width: 560px) { :root { --head: 56px; --base: 18px; --words: 0px; } }
 
@@ -558,6 +563,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .shelf-edges { position: fixed; z-index: 20; inset: -26svh 0 0; pointer-events: none; mask-image: linear-gradient(transparent, #000 24svh); }
 .shelf-edges::before, .shelf-edges::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 27vw; background: linear-gradient(90deg, var(--bg) 24%, color-mix(in srgb, var(--bg) 94%, transparent) 33%, color-mix(in srgb, var(--bg) 78%, transparent) 45%, color-mix(in srgb, var(--bg) 50%, transparent) 60%, color-mix(in srgb, var(--bg) 22%, transparent) 76%, color-mix(in srgb, var(--bg) 6%, transparent) 90%, transparent); }
 .shelf-edges::after { inset: 0 0 0 auto; scale: -1 1; }
+@media (max-width: 1100px) and (orientation: portrait) { .shelf-edges::before, .shelf-edges::after { width: 11vw; } } /* the first spine beside the book has to be seen */
 .shelf-bar { position: absolute; z-index: 1; inset: auto var(--side) 0; display: grid; justify-items: center; gap: 18px; text-align: center; }
 .shelf-pair { display: flex; align-items: center; justify-content: center; gap: 28px; }
 .shelf-tools { position: absolute; z-index: 1; inset: auto var(--side) 0; display: flex; align-items: center; justify-content: space-between; height: 48px; }
@@ -644,7 +650,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .sec { position: relative; z-index: 30; padding: clamp(112px, 20svh, 220px) var(--side); text-align: center; }
 /* a spread: one whole window, with what it says in the very middle of it */
 .sec.one { display: grid; align-content: center; min-height: 100svh; padding-block: calc(var(--head) + 2svh); }
-@media (max-width: 1023px) and (min-height: 501px) { .sec.one { padding-block: 13svh; } }
+@media (max-width: 1023px) and (min-height: 501px), (max-width: 1100px) and (orientation: portrait) { .sec.one { padding-block: 13svh; } }
 /* a scene that is played by scrolling: it stays put while the page goes by */
 .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 /* what is out of sight is not styled or painted: the page can change its ink without touching all of it.
@@ -717,7 +723,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @keyframes laid { from { opacity: 0; transform: translate3d(0, 26px, 0); } }
 @media (min-width: 1024px) and (max-width: 1279px) { .toc-count { display: none; } }
 /* narrower than that, the books lie over the list: the names stay under the thumb, and nothing moves out from under it */
-@media (max-width: 1023px) and (min-height: 501px) {
+@media (max-width: 1023px) and (min-height: 501px), (max-width: 1100px) and (orientation: portrait) {
   .sec.toc { --high: clamp(170px, min(38svh, 100svh - 490px), 460px); --gap: 12px; padding-block: calc(var(--head) + 1.4svh) 2.4svh; }
   .toc-page { grid-template: auto auto auto / minmax(0, 1fr); gap: clamp(14px, 2svh, 28px); max-width: 720px; }
   .toc-head { text-align: center; }
@@ -766,17 +772,20 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .catalogue-words > .lead { max-width: 20em; margin-top: 10px; }
 .catalogue-books { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(18px, 2vw, 36px); }
 @media (min-width: 1024px) { .catalogue-band { grid-template-columns: minmax(0, 30fr) minmax(0, 64fr); } }
-@media (max-width: 1023px) and (orientation: portrait) {
+@media (max-width: 1100px) and (orientation: portrait) {
   .genre-in { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 24px; }
   .genre-name { font-size: min(15.3vw, 11svh); }
   .genre-name:lang(bn) { font-size: min(14.8vw, 11svh); } /* the longest name, অন্ধকার রূপকথা, fits the narrowest phone */
   .genre-folio { display: none; }
   .genre-words { align-self: start; padding-top: 14px; }
-  .genre-books { grid-area: 3 / 1; --w: min((100vw - 2 * var(--side) - 24px) / 3, 20svh - 30px); grid-template-columns: repeat(2, min(43vw, 25svh - 44px)); justify-content: start; gap: 14px; }
-  .genre-page[data-books="1"] .genre-books { grid-template-columns: min(60vw, 32svh); }
-  .genre-page[data-books="3"] .genre-books { grid-template-columns: calc(var(--w) * 2 + 9.4px) var(--w); } /* the first is as high as the other two and the gap between them */
-  .genre-page[data-books="3"] .genre-books > :first-child { grid-row: 1 / 3; }
-  .genre-books .entry { position: relative; }
+  /* one large cover, and the others in a column beside it, exactly as high: as large as the room under the words
+     and the width of the page allow, whichever is less. `--more` is how many stand in the column */
+  .genre-books { --gap: clamp(12px, 1.8vw, 20px); --room: 100cqh; --more: 2; --across: calc((100cqw - 0.664 * var(--gap)) / 1.008); container-type: size; grid-area: 3 / 1; align-self: stretch; grid-template-columns: auto auto; place-content: end start; gap: var(--gap); margin-top: clamp(18px, 3svh, 36px); }
+  .genre-page[data-books="4"] .genre-books { --more: 3; --across: calc((100cqw - 0.552 * var(--gap)) / 0.896); }
+  .genre-page[data-books="1"] .genre-books { grid-template-columns: auto; --more: 1; --across: 116cqw; }
+  .genre-books > .entry { position: relative; --high: min(var(--room), var(--across)); width: calc((var(--high) - var(--gap) * (var(--more) - 1)) / var(--more) * 0.672); }
+  .genre-books > .entry:first-child { grid-row: 1 / span var(--more); width: calc(var(--high) * 0.672); }
+  .genre-pages[data-still] .genre-books { container-type: inline-size; --room: 56svh; }
   .genre-books .entry-words { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 767px) {
@@ -806,7 +815,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .caption { display: grid; justify-items: center; gap: 6px; }
 .caption > .hook { max-width: 34em; }
 .caption > div { margin-top: 18px; }
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) {
   .around { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6svh clamp(44px, 6.5vw, 140px); }
   .side-title:lang(bn) { font-size: clamp(36px, min(5.4vw, 8.4svh), 72px); } /* the condensed one needs less room */
   .around > :first-child { justify-self: end; text-align: right; }
@@ -817,7 +826,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 /* where to start: a sentence with two words to choose, level with the middle of the book it leads to */
 .start-head { display: grid; justify-items: center; gap: 14px; margin-bottom: clamp(24px, 4.4svh, 44px); }
 .sentence:lang(bn) { font-size: clamp(30px, min(8vw, 4.6svh), 52px); line-height: 1.3; }
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) { .sentence:lang(bn) { font-size: clamp(28px, min(3vw, 5.8svh), 58px); } }
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) { .sentence:lang(bn) { font-size: clamp(28px, min(3vw, 5.8svh), 58px); } }
 .held { display: block; } /* the words to choose have a line of their own */
 .turn { position: relative; display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; color: var(--accent); text-align: inherit; line-height: inherit; cursor: pointer; }
 .turn > span { display: inline-block; }
@@ -847,14 +856,14 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .story[aria-pressed="true"] > .title-2 { color: var(--accent); background-size: 100% 2px; }
 .listen-cover { position: relative; width: clamp(200px, 42svh, 460px); aspect-ratio: 0.672; }
 .listen-cover > div { width: 100%; }
-@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) { .listen-cover { width: min(27svh, 40vw); } #start { --book: 23svh; } #start .around { row-gap: 22px; } }
+@media (min-width: 768px) and (max-width: 1100px) and (orientation: portrait) { .listen-cover { width: min(27svh, 40vw); } #start { --book: 23svh; } #start .around { row-gap: 22px; } }
 .listen-facts, .listen-known, .listen-heard { display: grid; justify-items: center; }
 .listen-facts { gap: 30px; }
 .listen-known > .title-2 { margin-bottom: 6px; }
 .listen-known > .pill { margin-top: 26px; }
 .listen-heard { gap: 2px; }
 .listen .figure:not(:lang(bn)) { font-size: var(--s-title); line-height: 1.16; } /* it speaks for the story, under a headline of its own */
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) {
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) {
   .listen-list { justify-items: end; }
   .listen-facts, .listen-known, .listen-heard { justify-items: start; }
   .listen-facts { gap: 18px; align-content: start; grid-template-rows: auto auto 1fr; min-height: calc(clamp(200px, 42svh, 460px) / 0.672 + 1.4svh); } /* from the headline down to the foot of the book */
@@ -867,7 +876,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .set-says { display: grid; gap: 18px; justify-items: center; }
 .set-says > .lead { max-width: 19em; }
 .set-fan { --w: clamp(104px, min(34svh, 25vw), 380px); display: grid; justify-items: center; width: calc(var(--w) * 2.3); }
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) { .set-fan { --w: clamp(104px, min(36svh, 15.6vw), 400px); } #set .around { column-gap: clamp(36px, 4.6vw, 96px); } }
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) { .set-fan { --w: clamp(104px, min(36svh, 15.6vw), 400px); } #set .around { column-gap: clamp(36px, 4.6vw, 96px); } }
 .set-fan > button { grid-area: 1 / 1; width: var(--w); z-index: calc(1 - var(--n) * var(--n)); transform: translate(calc(var(--dealt, 1) * var(--n) * 62%), calc(var(--n) * var(--n) * var(--dealt, 1) * 3.4%)) rotate(calc(var(--dealt, 1) * var(--n) * 6deg)); }
 .set-fan .cover { transition: translate 500ms var(--ease-out); }
 @media (hover: hover) { .set-fan > button:hover .cover { translate: 0 -10px; } }
@@ -881,14 +890,14 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .set-total .price-was { font-size: var(--s-text); }
 .save { font-weight: 500; color: var(--accent); white-space: nowrap; }
 .set-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 24px; }
-@media (min-width: 1024px), (max-height: 500px) and (min-width: 560px) { .set-says { justify-items: end; } .set-buy { justify-items: start; } }
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) { .set-says { justify-items: end; } .set-buy { justify-items: start; } }
 
 /* about him: a long passage, so it keeps to the left */
 .about { display: grid; grid-template-columns: fit-content(100%); justify-content: center; gap: 5svh; text-align: left; } /* the text keeps to the left of its column, and the column to the middle */
 .about > .side-title { display: flex; column-gap: 0.14em; }
 @media (prefers-reduced-motion: reduce) { .passage > span { opacity: 1; } }
 .about .passage { max-width: 21em; }
-@media (min-width: 1024px) {
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape) {
   .about { grid-template-columns: auto fit-content(68%); gap: clamp(28px, 4.4vw, 90px); justify-items: start; align-items: start; text-align: left; }
   .about > .side-title { display: grid; justify-self: end; margin-top: -0.12em; text-align: right; }
 }
@@ -904,6 +913,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .tonight-title { position: relative; translate: 0 calc((1 - var(--said, 0)) * 13svh); }
 .tonight-words { position: relative; display: grid; justify-items: center; gap: clamp(18px, 3.4svh, 34px); width: 100%; margin-top: clamp(14px, 2.6svh, 28px); opacity: var(--said, 0); translate: 0 calc((1 - var(--said, 0)) * 40px); }
 .tonight:not([data-said]) .tonight-words { visibility: hidden; }
+@media (max-width: 1023px) and (min-height: 501px), (max-width: 1100px) and (orientation: portrait) { .tonight-words { translate: 0 calc((1 - var(--said, 0)) * (13svh + 24px)); } } /* the lines are close here: these stay under the title on its way up */
 @media (max-height: 700px) { .night-star { width: 9svh; } .tonight-words { gap: 12px; margin-top: 1.5svh; } }
 .tonight-words > .lead { max-width: 27em; }
 
@@ -1032,7 +1042,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .footer-notes li { padding: 3px 0; }
 .footer-notes ul { margin-top: 8px; }
 .footer-notes details > p { margin-top: 12px; }
-@media (min-width: 1024px) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape) { .footer-notes { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: baseline; max-width: none; } }
 
 .foot-notes { display: grid; gap: 8px 72px; width: 100%; padding-top: 26px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); text-align: left; }
 .foot-notes li { padding: 3px 0; }
@@ -1042,7 +1052,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .paintings > ul { margin-top: 22px; }
 .paintings li { padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 /* the same two columns as the letter above: the links begin where the address does */
-@media (min-width: 1024px) {
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape) {
   .foot-notes { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 0 40px; align-items: start; }
   .foot-notes > p { grid-row: 1 / 3; max-width: 68em; padding-top: 11px; }
 }
@@ -1102,13 +1112,13 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .desk-print { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 40px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
 .desk-print > p { max-width: 66em; padding-top: 11px; }
 .desk-print > .act { gap: 8px; justify-self: start; color: var(--ink); white-space: nowrap; }
-@media (min-width: 1024px) {
+@media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape) {
   .desk-top { grid-template-columns: minmax(0, 1fr) auto; justify-content: space-between; align-items: start; }
   .desk-links { grid-template: repeat(3, auto) / repeat(2, max-content); grid-auto-flow: column; justify-self: end; column-gap: clamp(28px, 4vw, 72px); }
   .desk-print { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 }
 /* in a tall window his name stands over him, from edge to edge */
-@media (max-width: 1023px) and (orientation: portrait) {
+@media (max-width: 1100px) and (orientation: portrait) {
   .foot-page[data-version="1"] { padding-top: calc(var(--head) + 10px); }
   .desk { --him: min(72vw, 33svh); --lamp: calc(var(--him) * 0.58); }
   .desk-scene { height: calc(var(--him) + var(--size) * 0.86); --size: calc((100vw - var(--side) * 2) / var(--em)); }

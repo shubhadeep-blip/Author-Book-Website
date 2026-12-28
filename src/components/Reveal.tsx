@@ -55,7 +55,7 @@ export function usePart(wrap: RefObject<HTMLElement | null>, spread: RefObject<H
   useScrub(wrap, ["start end", "end start"], (p) => {
     const [a, book, b] = [...(spread.current?.children ?? [])] as HTMLElement[];
     if (!book || !b) return;
-    const q = still ? 0 : (p - 0.5) * 2, beside = window.innerWidth >= 1024;
+    const q = still ? 0 : (p - 0.5) * 2, beside = window.innerWidth > 1100 || (window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight);
     const far = beside ? smoother(0.2, 1, Math.abs(q)) : 0, x = far * window.innerWidth * 0.16;
     for (const [el, way] of [[a, -1], [b, 1]] as const) {
       put(el, "translate", x ? `${(way * x).toFixed(1)}px` : "none");

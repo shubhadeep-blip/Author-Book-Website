@@ -509,7 +509,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const blocked = (e: Event) => !!(e.target as Element).closest?.("button, a, input, summary, dialog, [data-block], [data-slot], header, .tab, .sheet");
     // one press: what it landed on, what it turned into, and how fast it is going
     let start: { x: number; y: number; hit: string | null; doing: null | "spin" | "row"; lx: number; ly: number; t: number; v: number; acc: number; steps: number } | null = null;
-    const stepPx = (e: PointerEvent) => (e.pointerType === "touch" ? 64 : 92); // drag this far and the next book turns out
+    const stepPx = (e: PointerEvent) => (e.pointerType === "touch" ? Math.min(180, Math.max(110, S.size.w * 0.34)) : 92); // drag this far and the next book turns out
     const track = (e: PointerEvent) => {
       const p = S.pointer;
       p.on = e.pointerType !== "touch";
@@ -577,9 +577,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       const { mode, home, selected, hl } = live.current;
       const onShelf = mode === "home" && home.zone === "shelf" && !S.flatShelf;
       if (s.doing === "row") {
-        // a flick carries on for up to four books; a short, clear pull always moves one
-        const still = e.timeStamp - s.t > 90;
-        const n = still ? 0 : Math.max(-4, Math.min(4, Math.round((s.v * 190) / stepPx(e))));
+        // a flick carries on for up to four books; a short, clear pull always moves one. Under a finger one swipe is one book, and only a long pull is more
+        const still = e.timeStamp - s.t > 90, most = e.pointerType === "touch" ? (s.steps ? 0 : 1) : 4;
+        const n = still ? 0 : Math.max(-most, Math.min(most, Math.round((s.v * 190) / stepPx(e))));
         const go = n || (!s.steps && Math.abs(dx) > 36 ? Math.sign(dx) : 0);
         if (go) select(-go);
       } else if (s.doing) return;

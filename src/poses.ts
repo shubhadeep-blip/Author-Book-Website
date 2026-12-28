@@ -114,20 +114,21 @@ export function shelfTick() {
   const sel = Math.max(0, order.indexOf(S.selected));
   const { top, height, under } = DECK.shelf;
   const room = height - under - (isNarrow() ? 28 : 40); // clear of the shelf's caption
-  const hPx = Math.min(room, S.size.h * 0.56, S.size.w * 0.62 * (BOOK_H / BOOK_W)); // and with air around it
+  const upright = S.size.w < S.size.h && S.size.w <= 1100; // a phone or a tablet: the row begins nearer, so that a spine shows on either side
+  const hPx = Math.min(room, S.size.h * 0.56, S.size.w * (upright ? 0.57 : 0.62) * (BOOK_H / BOOK_W)); // and with air around it
   shelf.s = (hPx * unit()) / BOOK_H;
   shelf.y = worldY(top + room * 0.52);
 
   const face = CAM_Z / (CAM_Z - SPINE_Z);
 
-  shelf.edge = (BOOK_W / 2 + 2.5) * shelf.s;
+  shelf.edge = (BOOK_W / 2 + (upright ? 1.05 : 2.5)) * shelf.s;
 
   const place = new Map<string, { x: number; rel: number }>([[order[sel], { x: 0, rel: 0 }]]);
   for (const dir of [1, -1] as const) {
     let edge = shelf.edge;
     for (let k = 1; k <= (dir === 1 ? n - 1 - half : half); k++) {
       const at = (sel + dir * k + n) % n, slug = order[at];
-      if (S.groups[at] !== S.groups[(at - dir + n) % n]) edge += ROOM_GAP * shelf.s;
+      if (S.groups[at] !== S.groups[(at - dir + n) % n]) edge += (upright ? 0.55 : ROOM_GAP) * shelf.s;
       const t = thickness(bookBySlug(slug)) * shelf.s * face;
       place.set(slug, { x: dir * (edge + t / 2), rel: dir * k });
       edge += t + 0.85 * shelf.s;
