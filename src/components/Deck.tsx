@@ -145,9 +145,15 @@ function standard(at: Place) {
   return known.size;
 }
 
-/** How a title stands on its poster. */
+/** How a title stands on its poster. Asked for again whenever the window changes, as it does on a phone each time the address bar comes or goes; worked out only if that changes anything here. */
+const arranged = new Map<string, { key: string; as: Setting }>();
 function arrange(book: Book): Setting {
-  const at = placeOf(), { size, line, foot, lines, drop } = fit(book, at, standard(at)), last = foot - FOOT * size - at.top - at.height / 2;
+  const at = placeOf(), most = standard(at), key = [Object.values(at), most, headPx(), widthOf(book.title.bn, "bn")].join();
+  if (arranged.get(book.slug)?.key !== key) arranged.set(book.slug, { key, as: setTitle(book, at, most) });
+  return arranged.get(book.slug)!.as;
+}
+function setTitle(book: Book, at: Place, most: number): Setting {
+  const { size, line, foot, lines, drop } = fit(book, at, most), last = foot - FOOT * size - at.top - at.height / 2;
   // centred by what is seen of it, not by its box
   const to = lines.map((l, i): [number, number] => [-outlineOf(l).middle * size, last - (lines.length - 1 - i) * line * size]);
   return { size, lines, from: to.map(([x, y]) => [x, y + size * 0.4]), to, drop };

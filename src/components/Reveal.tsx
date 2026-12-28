@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { digits, useLang } from "../i18n";
-import { LOW } from "../stageState";
+import { LOW, winPx } from "../stageState";
 import { leaning, put, smoother } from "../motion";
 import { scrub, type Offset, type Scrub } from "../scrub";
 import { onFonts, widthOf } from "./Lettering";
@@ -61,7 +61,7 @@ export function usePart(wrap: RefObject<HTMLElement | null>, spread: RefObject<H
       put(el, "translate", x ? `${(way * x).toFixed(1)}px` : "none");
       put(el, "opacity", (1 - smoother(0.1, 0.8, far)).toFixed(3));
     }
-    put(book, "translate", q ? `0 ${(q * Math.min(56, window.innerHeight * 0.06)).toFixed(1)}px` : "none");
+    put(book, "translate", q ? `0 ${(q * Math.min(56, winPx() * 0.06)).toFixed(1)}px` : "none");
     put(book, "scale", (1 - far * 0.07).toFixed(4));
   });
 }

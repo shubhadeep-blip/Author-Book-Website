@@ -87,7 +87,7 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  * A phone or a tablet. There the browser moves the page itself, under the finger and a little ahead of
  * any script: what is to go with the page has to lie on it, and must not be carried after it.
  */
-export const TOUCH = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+export const TOUCH = window.matchMedia("(pointer: coarse)").matches; // not asked for `hover: none` too: some phones say that they can hover
 document.documentElement.toggleAttribute("data-touch", TOUCH);
 let win = 0, ruler: HTMLElement | null = null;
 window.addEventListener("resize", () => { win = 0; });

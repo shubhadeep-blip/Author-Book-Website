@@ -432,6 +432,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .ways > .act, .ways > .pill-ink + .pill-quiet, .ways-note { margin-left: 14px; }
 /* one filled button to a book, and the other ways in as quiet links beside it */
 .ways > * + .stepper { min-height: 44px; } /* as high as the link it takes the place of */
+@media (max-width: 767px) { .ways > * + .stepper { margin-top: 8px; } } /* there it stands under the first one */
 .ways > .pill-ink + .pill-quiet { display: inline-block; min-width: 0; min-height: 44px; padding: 0; border: 0; line-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .ways > .pill-ink + .pill-quiet:lang(bn) { font-size: 15px; font-weight: 400; }
 @media (hover: hover) { .ways > .pill-ink + .pill-quiet:hover { background: none; text-decoration-thickness: 2px; } }
@@ -915,6 +916,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .tonight:not([data-said]) .tonight-words { visibility: hidden; }
 @media (max-width: 1023px) and (min-height: 501px), (max-width: 1100px) and (orientation: portrait) { .tonight-words { translate: 0 calc((1 - var(--said, 0)) * (13svh + 24px)); } } /* the lines are close here: these stay under the title on its way up */
 @media (max-height: 700px) { .night-star { width: 9svh; } .tonight-words { gap: 12px; margin-top: 1.5svh; } }
+@media (max-width: 767px) and (max-height: 540px) and (orientation: portrait) { .tonight { --all: max(var(--win), 660px); height: var(--all); top: calc(var(--win) - var(--all)); } } /* on the shortest phones it is higher than the window, as `.signed` is */
 .tonight-words > .lead { max-width: 27em; }
 
 /* when it can be read: a thin line from now to ten, and a bright one for the hours it is open */
@@ -937,6 +939,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .letter-row .field { flex: 1; min-width: 0; text-align: left; }
 .letter-state { min-height: 21px; margin-top: 10px; }
 @media (max-width: 479px) { .letter-row { gap: 12px; } .letter-row .pill { padding: 0 18px; } }
+@media (max-width: 340px) { .letter-row { gap: 8px; } .letter-row .pill { padding: 0 14px; } }
 
 /* signed: a book that opens on the page he will write on */
 .signed { --most: min(50svh, 60vw); display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; justify-items: center; gap: 2.4svh; padding: calc(var(--head) + 1svh) var(--side) 4svh; text-align: center; }
@@ -975,6 +978,8 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .folio-line { position: relative; display: block; }
 .folio-line > input, .folio-line > textarea { display: block; width: 100%; min-height: 44px; padding: 0.25em 0 0.12em; background: linear-gradient(#1b1a22, #1b1a22) no-repeat 50% 100% / calc(var(--ruled, 0) * 100%) 1px; border: 0; border-radius: 0; outline: none; resize: none; text-align: center; font-family: var(--text); font-size: max(14px, 1.4em); line-height: 1.45; color: inherit; caret-color: currentColor; }
 .folio-line > textarea { font-size: max(14px, 1.25em); }
+:root[data-touch] .folio-line > :is(input, textarea) { font-size: max(16px, 1.25em); } /* an iPhone zooms the whole page in on smaller letters than these */
+:root[data-touch] .folio-line ::placeholder { font-size: max(14px, 0.78em); }
 .folio-line > :focus { background-size: 100% 2px; }
 .folio-line ::placeholder { color: #5d5a55; opacity: 1; }
 .folio-left { position: absolute; right: 0; bottom: 100%; font-size: max(12px, 0.85em); color: #5d5a55; opacity: 0; transition: opacity 200ms ease; }
@@ -983,7 +988,13 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @media (max-width: 767px) {
   .signed { --most: min(54svh, 122vw); }
   .folio-book { transform: none; }
+  .folio-page { padding-inline: 8%; }
+  .signed-act { gap: 0 12px; }
+  .signed-title { flex-wrap: wrap; justify-content: center; }
+  .signed-act > .pill { min-width: 0; }
 }
+/* on a short phone it is higher than the window, or the book would be too small to write in. It comes up until its foot is in sight, and stands still there */
+@media (max-width: 767px) and (orientation: portrait) { .signed { --all: max(100svh, 680px); height: var(--all); top: calc(100svh - var(--all)); } }
 
 /* his years: all his books on one shelf, and those of the year turned to face you */
 .years-head { display: grid; justify-items: center; gap: clamp(4px, 1svh, 12px); }
@@ -1021,6 +1032,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .years-skip > svg { transition: translate 400ms var(--ease-out); }
 @media (hover: hover) { .years-skip:hover > svg { translate: 0 3px; } }
 @media (max-width: 1100px) { .years { --tall: min(40svh, 74vw); } }
+@media (max-width: 767px) and (max-height: 620px) and (orientation: portrait) { .years { --tall: min(34svh, 74vw); align-content: start; row-gap: 14px; padding-block: calc(var(--head) * 0.75) 0; } .years-name { top: calc(100% + 10px); } .years-skip { bottom: 6px; } } /* a short phone: the way on keeps clear of the book's name */
 
 .years-books { display: flex; align-items: center; justify-content: center; gap: 26px; }
 @media (hover: hover) { .years-books > button:hover .cover { translate: 0 -8px; } }
