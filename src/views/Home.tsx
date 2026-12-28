@@ -1,5 +1,6 @@
 import { bookBySlug, canSell, roomById, type Arrange } from "../site.config";
-import { DECK, PINNED, SECTION } from "../motion";
+import { DECK, PINNED, SECTION, STOPS } from "../motion";
+import { NATIVE } from "../stageState";
 import { useLang, type Bi } from "../i18n";
 import type { Light } from "../clock";
 import type { Dedication } from "../components/DedicationForm";
@@ -53,6 +54,8 @@ export default function Home({
   return (
     <main>
       <h1 className="sr-only">{L("Books by Sayak Aman", "সায়ক আমানের বই")}</h1>
+      {/* where a swipe may come to rest: on a poster, on the shelf, and anywhere below it */}
+      {NATIVE && STOPS.map((at, i) => <i key={i} className="stop" style={{ top: `${(at * SECTION * 100).toFixed(3)}svh`, bottom: i === STOPS.length - 1 ? 0 : undefined }} aria-hidden />)}
       {/* the scroll length that carries the books, the shelf’s arrival and its rest */}
       <div style={{ height: `calc(${SECTION * PINNED * 100}svh + var(--win))` }}>
       <div ref={(el) => { DECK.pin = el; }} style={{ height: "100svh" }} />

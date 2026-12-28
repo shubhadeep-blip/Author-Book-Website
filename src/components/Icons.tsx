@@ -32,6 +32,11 @@ export function LampIcon({ light, pull = 0 }: { light: Light; pull?: number }) {
   );
 }
 
+/** Opens what is under it, and turns over when it is open. */
+export function Chevron() {
+  return <svg className="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 6.2 L8 10.2 L12 6.2" /></svg>;
+}
+
 export function Arrow({ dir }: { dir: "left" | "right" | "up" }) {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

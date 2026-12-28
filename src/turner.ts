@@ -5,9 +5,13 @@
 //
 // A hand on a wheel or a trackpad sends dozens of events, and a trackpad goes on sending them for
 // a second after it has let go. `Stroke` tells where one scroll ends and the next begins.
+//
+// On a phone or a tablet none of this moves the page: the browser does, from stop to stop (`NATIVE`),
+// so it keeps up with the finger however busy the page is. Here the stops are only put in force and
+// out: they must not catch the page while a link carries it past them, nor while it is being read.
 import type Lenis from "lenis";
 import { LAST, panelAt, panelY, shelfRestY, heroRestY } from "./motion";
-import { S, clamp01 } from "./stageState";
+import { NATIVE, S, clamp01 } from "./stageState";
 
 /** The shelf comes after the last poster. */
 const SHELF = LAST + 1;
@@ -64,8 +68,12 @@ export function onePerScroll(glide: Lenis | null): Turner {
   let last = 0;
   const here = () => panelAt(window.scrollY);
   const write = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
+  const root = document.documentElement;
+  let stops = false;
+  const snap = (on: boolean) => { if (on !== stops) root.toggleAttribute("data-stops", (stops = on)); };
   const go = (to: number, speed = 0) => {
     const from = here(), far = Math.abs(to - from);
+    snap(false);
     glide?.reset(); // or it would carry on to where it was going
     run = null;
     if (S.reduced || far < 0.0005) { write(stopY(to)); return; }
@@ -187,8 +195,10 @@ export function onePerScroll(glide: Lenis | null): Turner {
 
   // ── whatever else moves the page: its scrollbar, a swipe from further down, a change of size ──
   let idle = 0, seen = window.scrollY, rest: number | null = null;
+  let down = false; // a finger is on the page, and the browser moves it
   const settleDown = () => {
-    if (S.mode !== "home" || run || finger) return;
+    if (S.mode !== "home" || run || finger || stops) return;
+    if (down) { idle = window.setTimeout(settleDown, 160); return; } // not under a finger
     if (glide?.isScrolling === "smooth") { idle = window.setTimeout(settleDown, 120); return; }
     const y = window.scrollY, p = here(), i = Math.round(p);
     rest = Math.abs(y - stopY(i)) <= 2 ? i : null;
@@ -198,19 +208,25 @@ export function onePerScroll(glide: Lenis | null): Turner {
     const y = window.scrollY, was = seen, shelf = stopY(SHELF);
     seen = y;
     clearTimeout(idle);
+    if (y > shelf + 2) rest = null; // or a change of size would bring it back there: on a phone, its address bar sliding away
     if (S.mode !== "home" || run) return;
     if (flung && was > shelf && y < shelf) {
       // it would fly past the shelf and the posters: catch it here
       flung = false;
-      const root = document.documentElement.style;
-      root.overflowY = "hidden";
-      requestAnimationFrame(() => requestAnimationFrame(() => { root.overflowY = ""; }));
+      root.style.overflowY = "hidden";
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowY = ""; }));
       go(SHELF);
       return;
     }
     if (y <= shelf + 2) idle = window.setTimeout(settleDown, 160);
   };
-  const resized = () => { if (S.mode === "home" && !run && rest !== null) write(stopY(rest)); };
+  let wide = window.innerWidth;
+  const resized = () => {
+    const same = window.innerWidth === wide;
+    wide = window.innerWidth;
+    if (NATIVE && same) return; // only the address bar: nothing on the page has moved
+    if (S.mode === "home" && !run && rest !== null) write(stopY(rest));
+  };
   idle = window.setTimeout(settleDown, 160);
 
   // A listener that may hold the page back makes the browser wait for it at the start of every swipe.
@@ -222,7 +238,38 @@ export function onePerScroll(glide: Lenis | null): Turner {
     holds = on;
     for (const type of TOUCHES) { window.removeEventListener(type, touch); window.addEventListener(type, touch, { passive: !on }); }
   };
-  hold(true);
+
+  // ── the browser turns the posters: whether the stops are in force ──
+  let since = 0, place = -1; // when the page last moved, and where to
+  let few = false;
+  /** Leaves only the stops next to `at`; without it, all of them are back. */
+  const only = (at?: number) => {
+    if (at === undefined && !few) return;
+    few = at !== undefined;
+    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => { el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : ""; });
+  };
+  const pressed = (e: TouchEvent) => {
+    down = e.touches.length > 0;
+    if (e.type !== "touchstart" || S.mode !== "home") return;
+    if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
+    run = null;
+    // this swipe can end next door or here, and there is nothing further on for it to reach, however hard it is
+    only(window.scrollY > stopY(SHELF) + 2 ? SHELF + 1 : Math.round(here()));
+  };
+  const watch = (now: number) => {
+    const y = window.scrollY, shelf = stopY(SHELF);
+    if (y !== place) { place = y; since = now; }
+    const calm = !down && now - since > 200;
+    if (S.mode !== "home" || run || glide?.isScrolling === "smooth") return snap(false);
+    if (y > shelf + 2) return snap(!calm); // read in peace; in force from the first touch, so that a swipe back up ends at the shelf
+    const i = Math.round(here()), there = Math.abs(y - stopY(i)) <= 2;
+    if (!there) return;
+    if (calm) rest = i;
+    if (calm || !stops) only();
+    snap(true); // from anywhere else it would jump: `settleDown` brings it here first
+  };
+  if (NATIVE) for (const type of TOUCHES) window.addEventListener(type, pressed, { passive: true });
+  else hold(true);
   window.addEventListener("wheel", wheel, { capture: true, passive: false });
   window.addEventListener("keydown", key);
   window.addEventListener("scroll", moved, { passive: true });
@@ -231,7 +278,8 @@ export function onePerScroll(glide: Lenis | null): Turner {
     frame(now) {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // after a hiccup it goes on from where it was, and skips nothing
       last = now;
-      if (!finger) hold(S.mode === "home" && (!!run || window.scrollY <= stopY(SHELF) + 2));
+      if (NATIVE) watch(now);
+      else if (!finger) hold(S.mode === "home" && (!!run || window.scrollY <= stopY(SHELF) + 2));
       if (finger?.ours && !finger.still) write(panelY(finger.p));
       if (!run) return;
       run.k = clamp01(run.k + dt / run.time);
@@ -246,9 +294,11 @@ export function onePerScroll(glide: Lenis | null): Turner {
       for (let i = 0; i <= SHELF; i++) if (Math.abs(stopY(i) - y) < 2) { go(i); return true; }
       return false;
     },
-    halt() { run = null; finger = null; },
+    halt() { run = null; finger = null; snap(false); },
     stop() {
       clearTimeout(idle);
+      snap(false);
+      for (const type of TOUCHES) window.removeEventListener(type, pressed);
       window.removeEventListener("wheel", wheel, { capture: true });
       window.removeEventListener("keydown", key);
       for (const type of TOUCHES) window.removeEventListener(type, touch);

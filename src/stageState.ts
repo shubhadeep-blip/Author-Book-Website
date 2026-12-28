@@ -89,6 +89,12 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  */
 export const TOUCH = window.matchMedia("(pointer: coarse)").matches; // not asked for `hover: none` too: some phones say that they can hover
 document.documentElement.toggleAttribute("data-touch", TOUCH);
+/**
+ * And there the browser also turns the posters and stops at the shelf: the places to stop are in the page (`.stop`),
+ * and no swipe passes more than one. Only a browser too old for that leaves it to `turner.ts`, as a computer does.
+ */
+export const NATIVE = TOUCH && CSS.supports("scroll-snap-stop", "always");
+document.documentElement.toggleAttribute("data-native", NATIVE);
 let win = 0, ruler: HTMLElement | null = null;
 window.addEventListener("resize", () => { win = 0; });
 /**

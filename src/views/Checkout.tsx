@@ -8,6 +8,8 @@ import { isEmail } from "../components/Chrome";
 import { Cover, Price } from "../components/Paper";
 import { Lines } from "../components/Reveal";
 import Sums from "../components/Bill";
+import { Chevron } from "../components/Icons";
+import { UPI_APPS } from "../components/UpiApps";
 
 /** What is kept of an order once it is placed: enough to say thank you. It is gone when the page is left. */
 export interface Order { name: string; city: string; email: string; items: CartItem[] }
@@ -24,6 +26,8 @@ const mobile = (s: string) => figures(s).replace(/^(?:0|91)(?=\d{10}$)/, "");
 
 /**
  * One page: how to reach you, where it goes, how you pay, with the order beside it the whole time.
+ * Three strengths of words, and no more: what a part is about, what is typed or chosen, and everything else, quieter.
+ * What will happen next is said once, beside the button, for the one way of paying that is chosen.
  * It is a concept. What is typed is checked here and then forgotten; no field asks for a card or an account.
  */
 export default function Checkout({ items, ordered, onOrder, onBack }: {
@@ -36,6 +40,7 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
   const [v, setV] = useState(EMPTY);
   const [seen, setSeen] = useState<Partial<Record<Key, true>>>({}); // the fields that have been left once
   const [pay, setPay] = useState<Pay>("upi");
+  const [app, setApp] = useState<string | null>(null); // which UPI app; none chosen means any will do
   const [tried, setTried] = useState(false);
   const filled = useRef({ city: "", state: "" }); // what the PIN code filled in: only that may be filled in again
   const form = useRef<HTMLFormElement>(null);
@@ -56,6 +61,13 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
     state: !v.state.trim() && L("Enter the state.", "রাজ্যের নাম লিখুন।"),
   };
   const left = KEYS.filter((k) => wrong[k]).length;
+  const chosen = UPI_APPS.find((a) => a.id === app)?.name;
+  const next: Record<Pay, string> = {
+    upi: L(`You’ll approve it in ${chosen ?? "your UPI app"}.`, `এরপর ${chosen ?? "আপনার UPI"} অ্যাপে অনুমতি দেবেন।`),
+    card: L("You’ll enter the card on your bank’s own page.", "কার্ডের নম্বর ব্যাঙ্কের পাতায় দেবেন, এখানে নয়।"),
+    bank: L("You’ll log in on your bank’s own page.", "আপনার ব্যাঙ্কের পাতায় লগ ইন করবেন।"),
+    cash: L("You’ll pay the courier at the door.", "কুরিয়ারের হাতে দেবেন।"),
+  };
 
   const type = (key: Key, value: string) => {
     const next = { ...v, [key]: value };
@@ -90,31 +102,35 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
     </main>
   );
 
-  const ask = (key: Key, label: string, rest: InputHTMLAttributes<HTMLInputElement> & { hint?: string; before?: string; className?: string } = {}) => {
-    const { hint, before, className = "", ...input } = rest;
+  const ask = (key: Key, label: string, rest: InputHTMLAttributes<HTMLInputElement> & { before?: string; className?: string } = {}) => {
+    const { before, className = "", ...input } = rest;
     const bad = (tried || seen[key]) && wrong[key];
     return (
-      <div className={`ask ${className}`} data-bad={Boolean(bad) || undefined}>
+      <div className={`ask ${className}`} data-full={v[key] !== "" || undefined} data-bad={Boolean(bad) || undefined}>
         <label htmlFor={`at-${key}`}>{label}</label>
         <div className="ask-line">
           {before && <span aria-hidden>{before}</span>}
           <input
             id={`at-${key}`} className="field" type="text" autoComplete="off" value={v[key]} required
             onChange={(e) => type(key, e.target.value)} onBlur={() => { if (v[key].trim()) setSeen((s) => ({ ...s, [key]: true })); }}
-            aria-invalid={Boolean(bad)} aria-describedby={bad || hint ? `at-${key}-note` : undefined} {...input}
+            aria-invalid={Boolean(bad)} aria-describedby={bad ? `at-${key}-note` : undefined} {...input}
           />
         </div>
-        {(bad || hint) && <p id={`at-${key}-note`} className="label">{bad || hint}</p>}
+        {bad && <p id={`at-${key}-note`} className="label">{bad}</p>}
       </div>
     );
   };
-  const way = (id: Pay, name: string, note: ReactNode, off = false) => (
-    <label className="pay" data-off={off || undefined}>
-      <input type="radio" name="pay" value={id} checked={how === id} disabled={off} onChange={() => setPay(id)} />
-      <span><span className="pay-name">{name}</span><span className="label">{note}</span></span>
-    </label>
+  /** `under`: a second line, only where there is something to know before choosing. `beside`: what stands at the far end of the row. */
+  const way = (id: Pay, name: string, { under, beside, off = false }: { under?: string; beside?: ReactNode; off?: boolean } = {}) => (
+    <div className="pay" data-on={how === id || undefined} data-off={off || undefined}>
+      <label>
+        <input type="radio" name="pay" value={id} checked={how === id} disabled={off} onChange={() => setPay(id)} />
+        <span><span className="pay-name">{name}</span>{under && <span className="label">{under}</span>}</span>
+      </label>
+      {beside}
+    </div>
   );
-  const total = <Price of={bill.total + fee} was={bill.off ? bill.before + fee : undefined} size="l" />;
+  const total = <Price of={bill.total + fee} size="l" />; // the line above it already says what came off
   const order = (
     <>
       <ul className="order-list">
@@ -125,7 +141,8 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
               <Cover book={b} />
               <div>
                 <p className="entry-name">{b.title[lang]}</p>
-                <p className="label">{i.format === "signed" ? L("Signed by Sayak", "সায়কের সই করা") : L("Printed copy", "ছাপা বই")}{i.qty > 1 && <> × {num(i.qty)}</>}</p>
+                {i.format === "signed" && <p className="label">{L("Signed by Sayak", "সায়কের সই করা")}</p>}
+                {i.qty > 1 && <p className="label">{L(`${i.qty} copies`, `${num(i.qty)} কপি`)}</p>}
                 {i.inscription && <p className="label order-words">{i.inscription}</p>}
               </div>
               <Price of={priceFor(b, i.format) * i.qty} size="s" />
@@ -133,7 +150,7 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
           );
         })}
       </ul>
-      <Sums bill={bill} fee={fee} />
+      <Sums bill={bill} fee={fee} brief />
       <p className="order-total"><span>{L("Total", "মোট")}</span><span>{total}</span></p>
     </>
   );
@@ -141,22 +158,26 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
   return (
     <main className="view checkout" data-block>
       <div className="checkout-main">
-        <h1 className="side-title">{L("Checkout", "চেকআউট")}</h1>
-        <p className="lead checkout-note">
-          {L("This is a concept: no money is taken, and nothing you type is sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয় না, আর যা লিখবেন তা কোথাও পাঠানো বা রাখা হয় না।")}
+        <h1 className="title-1">{L("Checkout", "চেকআউট")}</h1>
+        <p className="label checkout-note">
+          {L("This is a concept: no money is taken, and nothing you type is sent or saved.", "এটা একটা খসড়া: টাকা নেওয়া হয় না, আর যা লিখবেন তা কোথাও পাঠানো বা রাখা হয় না।")}{" "}
+          <button type="button" className="link-u" onClick={example}>{L("Fill in an example", "নমুনা দিয়ে ভরে দিন")}</button>
         </p>
-        <button type="button" className="act" onClick={example}>{L("Fill in an example", "নমুনা দিয়ে ভরে দিন")}</button>
 
         <details className="order-fold">
-          <summary><span className="act">{L(`Your order: ${bill.books} ${bill.books === 1 ? "book" : "books"}`, `আপনার অর্ডার: ${num(bill.books)}টি বই`)}</span><span>{total}</span></summary>
+          <summary aria-label={L(`Your order: ${bill.books} ${bill.books === 1 ? "book" : "books"}`, `আপনার অর্ডার: ${num(bill.books)}টি বই`)}>
+            <span className="order-pile" aria-hidden>{[...new Set(items.map((i) => i.slug))].slice(0, 3).map((slug) => <Cover key={slug} book={bookBySlug(slug)} />)}</span>
+            <span className="order-count">{L(`${bill.books} ${bill.books === 1 ? "book" : "books"}`, `${num(bill.books)}টি বই`)}<Chevron /></span>
+            <span>{total}</span>
+          </summary>
           {order}
         </details>
 
         <form ref={form} onSubmit={submit} noValidate>
           <fieldset>
             <legend className="title-2">{L("Contact", "যোগাযোগ")}</legend>
-            {ask("email", L("Email", "ইমেল"), { type: "email", inputMode: "email", hint: L("For the receipt and the tracking number.", "রসিদ আর পার্সেলের খবর এখানে যাবে।") })}
-            {ask("phone", L("Mobile number", "মোবাইল নম্বর"), { type: "tel", inputMode: "tel", before: "+91", hint: L("Only the courier uses it.", "শুধু কুরিয়ারের জন্য।") })}
+            {ask("email", L("Email, for the receipt", "ইমেল, রসিদের জন্য"), { type: "email", inputMode: "email" })}
+            {ask("phone", L("Mobile number, for the courier", "মোবাইল নম্বর, কুরিয়ারের জন্য"), { type: "tel", inputMode: "tel", before: "+91" })}
           </fieldset>
           <fieldset>
             <legend className="title-2">{L("Delivery address", "কোথায় পাঠাব")}</legend>
@@ -170,14 +191,27 @@ export default function Checkout({ items, ordered, onOrder, onBack }: {
           </fieldset>
           <fieldset className="pays">
             <legend className="title-2">{L("Payment", "কীভাবে টাকা দেবেন")}</legend>
-            {way("upi", "UPI", L("Approve it in your UPI app.", "আপনার UPI অ্যাপে অনুমতি দিন।"))}
-            {way("card", L("Credit or debit card", "ক্রেডিট বা ডেবিট কার্ড"), L("Entered on the bank’s own page, not here.", "কার্ডের নম্বর ব্যাঙ্কের পাতায় দেবেন, এখানে নয়।"))}
-            {way("bank", L("Net banking", "নেট ব্যাঙ্কিং"), L("Log in on your bank’s own page.", "আপনার ব্যাঙ্কের পাতায় লগ ইন করবেন।"))}
-            {way("cash", L("Cash on delivery", "ডেলিভারির সময় নগদ"), noCash ?? L(`Pay the courier. ${money(SITE.cash.fee)} more.`, `কুরিয়ারের হাতে দেবেন। ${money(SITE.cash.fee)} বেশি।`), Boolean(noCash))}
+            {way("upi", "UPI", {
+              under: (how === "upi" && chosen) || L("Any app", "যেকোনো অ্যাপ"),
+              beside: (
+                <div className="upi" role="group" aria-label={L("Pay with a UPI app", "কোন UPI অ্যাপে দেবেন")}>
+                  {UPI_APPS.map((a) => {
+                    const on = how === "upi" && app === a.id;
+                    return <button key={a.id} type="button" aria-pressed={on} aria-label={a.name} title={a.name} onClick={() => { setPay("upi"); setApp(on ? null : a.id); }}>{a.mark}</button>;
+                  })}
+                </div>
+              ),
+            })}
+            {way("card", L("Credit or debit card", "ক্রেডিট বা ডেবিট কার্ড"))}
+            {way("bank", L("Net banking", "নেট ব্যাঙ্কিং"))}
+            {way("cash", L("Cash on delivery", "ডেলিভারির সময় নগদ"), noCash ? { under: noCash, off: true } : { beside: <span className="label">+ {money(SITE.cash.fee)}</span> })}
           </fieldset>
           <div className="checkout-end">
             <button type="submit" className="pill pill-ink">{how === "cash" ? L("Place the order", "অর্ডার দিন") : L("Pay", "টাকা দিন")}<Price of={bill.total + fee} /></button>
-            <p role="alert" className="ask-left">{tried && left > 0 && L(`${left} ${left === 1 ? "field needs" : "fields need"} another look.`, `আরও ${num(left)}টা ঘর দেখে নিন।`)}</p>
+            <div>
+              <p role="alert" className="label ask-left">{tried && left > 0 && L(`${left} ${left === 1 ? "field needs" : "fields need"} another look.`, `আরও ${num(left)}টা ঘর দেখে নিন।`)}</p>
+              {!(tried && left > 0) && <p className="label" aria-live="polite">{next[how]}</p>}
+            </div>
           </div>
         </form>
       </div>

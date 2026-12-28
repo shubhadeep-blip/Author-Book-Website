@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
 import { lit } from "./ink";
 import { groundsNow, measureAgain, scrubAll } from "./scrub";
-import { S, TOUCH, clamp01, lerp, winPx, type BookPageView, type HomeView } from "./stageState";
+import { NATIVE, S, TOUCH, clamp01, lerp, winPx, type BookPageView, type HomeView } from "./stageState";
 
 // ── easing ──
 /** Smootherstep of v between a and b. */
@@ -39,10 +39,12 @@ export const RATE = { scroll: 140, rotation: 11 }; // the books are all but lock
 
 // ── home page rhythm ──
 export const LAST = FEATURED.length - 1;
-/** Screens of scroll given to each featured book. */
-export const SECTION = 1.25;
+/** Screens of scroll given to each featured book. Under a finger, no more than an easy swipe carries past half of. */
+export const SECTION = NATIVE ? 0.9 : 1.25;
 /** Sections of scroll in which the last painting leaves and the shelf arrives. */
-const HANDOVER = 1.6;
+const HANDOVER = NATIVE ? 1.2 : 1.6;
+/** Where the page can stop, in sections: at each poster, and at the shelf. */
+export const STOPS = [...FEATURED.map((_, i) => i), LAST + HANDOVER + 0.04];
 /** An even walk with soft ends: this is a long, quiet move, not a page turn. */
 const gather = (u: number) => lerp(u, u * u * (3 - 2 * u), 0.7);
 /** However the page is moved, the shelf takes at least this long to gather, in seconds. */
@@ -56,6 +58,7 @@ export const PINNED = LAST + HANDOVER + 0.05;
 export function travel(t: number): number {
   const i = Math.floor(t);
   const r = t - i;
+  if (NATIVE) return i + lerp(r, smoothstep(r), 0.35); // a finger is followed from the start, and the browser brings it to rest
   return i + 0.2 * r + 0.8 * smoother(0.14, 0.895, r);
 }
 
