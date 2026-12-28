@@ -775,7 +775,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @media (min-width: 1024px) { .catalogue-band { grid-template-columns: minmax(0, 30fr) minmax(0, 64fr); } }
 @media (max-width: 1100px) and (orientation: portrait) {
   .genre-in { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 24px; }
-  .genre-name { font-size: min(15.3vw, 11svh); }
+  .genre-name { grid-area: 1 / 1; font-size: min(15.3vw, 11svh); } /* one column: a name across two would leave the gap between them empty at the right */
   .genre-name:lang(bn) { font-size: min(14.8vw, 11svh); } /* the longest name, অন্ধকার রূপকথা, fits the narrowest phone */
   .genre-words { align-self: start; padding-top: 14px; }
   /* one large cover, and the others in a column beside it, exactly as high: as large as the room under the words
