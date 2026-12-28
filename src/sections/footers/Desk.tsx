@@ -175,7 +175,7 @@ export default function Desk({ light, onLight, onSection }: Lamp & { onSection: 
         </nav>
         <div className="desk-print label">
           <Concept />
-          <button className="act" onClick={() => onSection("top")}><Arrow dir="up" />{L("Back to the top", "উপরে ফিরুন")}</button>
+          <button className="act" onClick={() => onSection("top")}><Arrow dir="up" /><span>{L("Back to the top", "উপরে ফিরুন")}</span></button>
         </div>
       </div>
     </div>

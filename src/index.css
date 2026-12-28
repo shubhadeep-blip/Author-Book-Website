@@ -1192,32 +1192,37 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
   .desk:lang(bn) .desk-scene { height: calc(var(--him) + var(--size) * 1.3); }
   .desk-man { left: -5vw; }
   .desk-name { inset: 0 var(--side) auto; justify-content: space-between; gap: 0; --size: inherit; }
-  .desk-says { right: var(--side); }
+  .desk-says { right: calc(var(--side) - var(--lamp-right)); }
 }
-/* A phone. A poster on top: his name, him, his lamp, and nothing else. Under the edge of the desk three things, each quieter
-   than the one before: the letter, on one line; where else to go; and what this site is. */
+/* A phone. The page has to end on a whole picture, so it is turned over: first the quiet things, the letter, where else
+   to go and what this site is; then his name, him and his lamp, standing on the foot of the window. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .foot-page[data-version="1"] { padding-bottom: 22px; }
+  .foot-page[data-version="1"] { padding-block: 72px 0; }
   .desk { --him: min(76vw, 40svh); }
-  .desk-says { inset: calc(100% + 14px) var(--side) auto auto; width: max-content; max-width: none; text-align: right; } /* a caption, under the picture it belongs to */
-  .desk-top { gap: 0; padding-top: 68px; }
+  .desk-scene { order: 1; margin-top: 40px; }
+  .desk-lamp { bottom: calc(var(--lamp) * -0.012); }
+  .desk-says { bottom: calc(100% - var(--lamp) * 0.1); }
+  .desk-top { gap: 0; padding-top: 0; }
+  .desk-top::before, .desk-top::after { content: none; }
   .desk-top > .letter > .title-1:not(:lang(bn)) { font-size: var(--s-name); line-height: 1.25; letter-spacing: -0.02em; }
+  /* one line for all of the letter, and its button at the end of it */
   .desk-top > .letter > .letter-row { gap: 0; max-width: none; margin-top: 2px; border-bottom: 1px solid color-mix(in srgb, currentColor 60%, transparent); }
   .desk-top .letter-row:focus-within { border-color: currentColor; box-shadow: 0 1px 0 currentColor; }
-  .desk-top .letter-row > .field { min-height: 56px; border: 0; box-shadow: none; }
-  .desk-top .letter-row > .pill { min-height: 56px; margin-right: -2px; padding: 0 2px 0 16px; border: 0; border-radius: 6px; background: none; color: var(--ink); }
+  .desk-top .letter-row > .field { min-height: 56px; padding: 0; border: 0; box-shadow: none; }
+  .desk-top .letter-row > .pill { gap: 8px; min-height: 56px; padding: 0 0 0 16px; border: 0; border-radius: 6px; background: none; color: var(--ink); }
+  .desk-top .letter-row > .pill::after { content: "→"; content: "→" / ""; font-family: var(--plain); font-weight: 400; }
   .desk-top .letter-state { margin-top: 8px; }
-  .desk-links { gap: 0 20px; margin-top: 14px; }
-  .desk-links .act { text-decoration: none; }
+  .desk-links { grid-template-columns: minmax(0, 1fr) max-content; gap: 0 20px; margin-top: 6px; }
+  .desk-links .act { text-decoration: none; white-space: nowrap; }
   .desk-links > :nth-child(n + 5) { grid-column: auto; }
   .desk-links .long { display: none; }
   .desk-links .short { display: inline; }
-  .desk-print { position: relative; gap: 0; margin-top: 18px; padding-top: 0; border: 0; }
+  .desk-print { position: relative; gap: 0; margin-top: 18px; padding-top: 14px; }
   .desk-print > p { padding-top: 0; }
-  .desk-print .concept { display: flex; align-items: center; min-height: 44px; font-weight: 400; color: var(--ink); }
-  .desk-print > .act { position: absolute; top: 0; right: 0; flex-direction: row-reverse; font-size: inherit; font-weight: 400; text-decoration: none; }
+  .desk-print .concept { display: flex; align-items: center; min-height: 44px; padding-right: 60px; color: var(--ink); }
+  .desk-print > .act { position: absolute; top: 14px; right: 0; justify-content: center; gap: 0; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; }
+  .desk-print > .act > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 339px) { .desk-print > .act { position: static; } }
 
 /* 2: a postcard, painted on one side */
 .post { display: grid; justify-items: center; gap: 22px; width: 100%; }
