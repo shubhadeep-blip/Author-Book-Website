@@ -166,7 +166,7 @@ Each feature says when it is needed: **P0** demo, **P1** shop, **P2** digital.
 
 There was a radio dial here. It was taken out: a rail across the foot of every poster made the middle feel tight.
 
-- **On the four posters, one scroll is one book.** However hard the flick, it moves to the next poster and stops there; from the last one it moves to the shelf. The next scroll counts as soon as the book has come to rest. It is the same with a wheel, a trackpad, a finger and the keys. Coming back up, a scroll stops at the shelf first.
+- **On the four posters, one scroll is one book.** However hard the flick, it moves to the next poster and stops there; from the last one it moves to the shelf. The next scroll counts as soon as the book has come to rest. It is the same with a wheel, a trackpad, a finger and the keys. Coming back up, a scroll stops at the shelf first. On phones and tablets the browser itself does the turning, with stops laid out down the page.
 - **From the shelf down the page scrolls freely.** It goes exactly as far as it is scrolled, eased, and nothing locks or pulls it.
 - On the shelf: click a book, drag or swipe the row, use the arrow keys, or the arrow at either edge of the window. On a phone one swipe moves one book, and a spine shows on either side of the one in front.
 - On a book's own page: the arrow keys, or the same two arrows.
@@ -323,7 +323,7 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
    its name; clicked, it goes to its year. A cover that faces you opens the book. "Skip the years", at the
    bottom right, goes on to the footer. In a narrow window the books come one at a time.
 10. **Footer.** Him, a letter when there is news, YouTube, picture credits where else to go, and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
-    1. **His desk.** One window high. He leans in from the left edge, in colour, his name stands beside him, and at the other end of the same desk stands a pleated lamp. No letter crosses his face or touches the lamp, and they slide together as the page arrives. On the desk: the letter with its field under it, six links, the small print, and the way back to the top. On a phone or an upright tablet his name stands over him.
+    1. **His desk.** One window high. He leans in from the left edge, in colour, his name stands beside him, and at the other end of the same desk stands a pleated lamp. No letter crosses his face or touches the lamp, and they slide together as the page arrives. On the desk: the letter with its field under it, six links, the small print, and the way back to the top. On an upright tablet his name stands over him. **On a phone the order is turned over**, so that the site ends on a whole picture: first the letter, on one line with its button at the end of it, the six links in two columns, and what this site is; then his name from edge to edge, him, and the lamp, standing on the foot of the screen.
        **By day** it is a flat red poster. **By night** it is a dark room, and the lamp is its only light: it shows that the wall is brick, throws the two arcs a table lamp throws, and falls on his name and on him from the right. The string can be held and drawn, and gives at a certain pull; it swings back, the room goes dark in a fifth of a second, the bulb flickers on, and the whole site has turned to night. The lit wall is worked out by `scripts/wall.py`, not photographed. The shade over him by night is a layer cut to his outline: his photograph itself is not changed.
     2. **Postcard.** Village Music by Abanindranath Tagore. It turns itself over to be written on, and once posted it carries a Kolkata postmark with the real date and time.
     3. **Last page.** The last spread of a hardback: the printer's note on the left, "The end" and the letter on the right. The right-hand leaf comes down as it is scrolled to.
@@ -386,6 +386,9 @@ Every book carries a selling status. **All start as "partner" until permission i
 **As built for the demo** (`src/views/Checkout.tsx`): one page, no account, no code. Contact (email, mobile), address, payment, and the order with its total beside it the whole time; on a phone the order folds into one line on top.
 
 - A PIN code fills in the state, and the city where a district is one city (`src/pin.ts`). Both can be changed, and what was typed by hand is never replaced.
+- **Three strengths of words:** headings and what is typed or chosen are the darkest, everything else is quieter, and a price is bold only where it is the total. The name of a field moves up out of the way when it is filled.
+- **UPI apps are one tap.** Google Pay, PhonePe, Paytm and BHIM stand at the end of the UPI line (`src/components/UpiApps.tsx`). A logo chooses UPI and that app together; pressed again, any app will do.
+- **The ways to pay have no descriptions.** What a description answers is "what happens when I press this?", and that matters only for the way that is chosen: it is said once, beside the button. Cash keeps "+ ₹49", because it changes the price.
 - UPI, card, net banking, or cash. Cash follows 9.3: ₹49 more, only up to ₹1,500, never for signed copies; when it can't be had, it says why. **No field ever asks for a card or an account number.**
 - A field is checked when it is left, and all of them when "Pay" is pressed. What is wrong is said under the field, and the first wrong one is ready to be typed in.
 - Nothing is sent, saved or charged, and the page says so at the top and after paying. "Fill in an example" types in a made-up reader, for the pitch.
@@ -613,7 +616,7 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 - Nothing is painted twice. The paintings are stored with their printing baked in, and are laid over
   each book's colour inside one element, so the browser never runs a full-screen filter or blend
   while the page moves. Every style is written only when it changes, so a still frame costs nothing.
-- Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`).
+- Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`). On phones and tablets a turn takes as long as the swipe gives it.
 - Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises beside the words and crosses the sky above them. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Buttons give a little when pressed. Light slides over a cover that is pointed at. An arrow leans the way it leads. That is all: nothing else moves for its own sake.

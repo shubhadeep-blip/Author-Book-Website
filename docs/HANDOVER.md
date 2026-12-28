@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **28 December 2026, in the evening.** Scrolling on phones, after a fault was found on a real one: when the address bar slid away, the page could be thrown back to the shelf, and our code and the phone both tried to move it. Now the phone turns the posters itself, one swipe one book. The phone footer was turned over, so that the site ends on his name, him and the lamp. The checkout was audited and made calmer on every screen: three strengths of words, logos of four UPI apps to tap, no descriptions under the other ways to pay. The price of the three horror books is smaller. On a computer nothing else changed.
 - **28 December 2026, by day.** Phones and tablets, section by section; the site on a computer was left as it is, and compared picture by picture to prove it. The posters and the shelf now scroll with the finger instead of behind it, nothing is drawn while they leave, and the address bar no longer opens gaps. Genres fill the page on phones and tablets, large tablets held upright get the tablet's layout, one swipe on the shelf is one book, and no sign of a Bengali title hides behind its book there; for that, titles on tablets and sideways phones are a little smaller. The one change on a computer: with animations turned off, a hard scroll no longer runs past the shelf. Tested on simulated phones only (section 3, point 1).
 - **28 December 2026, after midnight.** The genres were built again as a magazine, a page to each genre, which the team chose out of three new versions (the others are kept, below). The checkout is a real page now instead of a pop-up. The footer fits one window, nothing in it is cut off or touches, it has links and a way back to the top, and by night it is a dark room where only the lamp shows the brick wall. Two old faults went with it: pop-ups gave the keyboard its place back nowhere, and on a phone "back" missed the place by a third of a window.
 - **27 December 2026, later still.** "Let's go" was settled as the words for catching up at the start of a turn, and written into `CLAUDE.md` so neither Claude mistakes it for "Good to go", which publishes.
@@ -29,6 +30,7 @@ Newest first, one line or two each. Keep the last ten.
 ### Waiting for an answer
 
 - **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, and now the whole checkout. A fluent reader should look at them.
+- **The UPI logos.** Three come from open sets of icons. BHIM's was drawn by us, its colours from memory: compare it with the real one. All four belong to their owners; the real shop would take them from its payment company.
 - **The offer of three books.** 10% off is our own suggestion (PRD 9.4), and he has not seen it. It is one number: `SET.off` in `src/site.config.ts`.
 - **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`: cut out by hand along his outline, on nothing, and otherwise as it was taken. A new one needs the same crop, with his arm reaching the left edge.
 - **Whether the magazine stays.** It was chosen on a phone. If it feels odd on a computer, it is to be tuned, or the contents page shown instead. Compare all four with the buttons at the bottom of https://sayakaman.vercel.app/?try, or one by itself: [contents page](https://sayakaman.vercel.app/?rooms=1), [catalogue](https://sayakaman.vercel.app/?rooms=3), [as it was](https://sayakaman.vercel.app/?rooms=4). To show another to everyone, change `rooms: 2` in `SHOWN` in `src/site.config.ts`.
@@ -57,7 +59,7 @@ npx tsc --noEmit -p . && npm run build
 
 ## 3. Next, in this order
 
-1. **Try it on a real Android phone and an iPhone**, on mobile data and inside Facebook's browser. The phone version was rebuilt on 28 December 2026 and measured on simulated phones only. Look at three things: does the page follow the finger, does anything jump when the address bar slides away, does the phone get warm.
+1. **Try it on a real Android phone and an iPhone**, on mobile data and inside Facebook's browser. The scrolling was built again on 28 December 2026 after a fault on a real phone, but the new version was measured on simulated phones only. Look at four things: does one swipe turn one book, does anything jump when the address bar slides away, does a hard flick back up end at the shelf, does the phone get warm.
 2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They are real recordings now, but were chosen and cut by measurement: nobody has listened to them on the site yet.
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
 4. **Look at the genres on a computer and settle them** (above), then clean up.
@@ -120,6 +122,7 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Books, prices, rooms, stories, order, which genre section and footer show | `src/site.config.ts` |
 | The genres on the home page, all four versions | `src/sections/rooms/` |
 | Checkout, and what an order costs (the cart uses the same sum) | `src/views/Checkout.tsx`, `src/bill.ts`, `src/pin.ts` |
+| The UPI apps and their logos | `src/components/UpiApps.tsx` |
 | Colours of each book, room and section | `src/ink.ts` |
 | Paintings and their credits | `src/scenes.ts`, `src/assets/scenes/` |
 | Sections of the home page | `src/sections/` (order in `src/views/Home.tsx`) |
@@ -156,7 +159,9 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **What decides a section's height must be known on the first render.** "Back" goes to its place at that moment; a section that grows a frame later pushes everything under it away.
 - **On a phone the window has two heights,** with the address bar and without. `100svh` is the small one: a section of that height leaves a strip open at its foot once the bar is gone. Use `var(--win)` in the styles and `winPx()` in the code for what has to fill the screen, and never `innerHeight`, which changes in the middle of a scroll.
 - **On phones and tablets the posters and the shelf lie on the page** (`Pinned` in `App.tsx`, `.pinned` in `index.css`), and the browser moves them. On a computer our own code does, so that both can be as smooth as they are. `TOUCH` in `src/stageState.ts` says which it is. Anything that moves with the page must not be moved a second time there.
-- **Only the posters and the shelf may hold a finger back.** A touch listener that can stop the scroll makes every swipe wait for our code (`hold()` in `src/turner.ts`).
+- **On phones and tablets the browser turns the posters** (`NATIVE` in `src/stageState.ts`): invisible stops lie down the page (`.stop`), and `src/turner.ts` only says when they are in force (`data-stops`) and which ones a swipe can reach. Don't move the page there from a touch listener: our code and the phone's own momentum then fight. Only old devices still get the finger code, `hold()`.
+- **An address bar sliding away is a `resize`.** Never put the page back to a place on that event without checking that the width changed.
+- **The stops must be restored when the page comes to rest, not when the next finger lands:** that is too late for a quick flick.
 - **A field needs letters of 16px or more on a phone,** or an iPhone zooms the whole page in when it is tapped.
 - **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
 - **A sign under a Bengali letter must never hide behind the book:** ফুল (flower) then reads as ফল (fruit). `Deck.tsx` measures for it.
@@ -166,6 +171,7 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 
 - There are no automated tests in the repository. Changes were checked with browser scripts and by looking at pictures: 1440 × 860, 1920 × 1080, 768 × 1024, 844 × 390 and 390 × 844, in both languages, by day and by night, and with reduced motion.
 - For phones, test with the picture put together as a phone does it: `chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--use-vulkan=swiftshader", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] })`. The plain way shows cuts and gaps that are not there.
+- Test swipes on phones with real touches (`Input.dispatchTouchEvent`, with a time on each one), hard and soft, at 390 × 664, 844 × 390 and 820 × 1180, several times over: some faults came once in ten. `window.scrollTo` shows none of them.
 - To compare two versions picture by picture, let everything come to rest first (30 seconds for the shelf): until then even one version differs from itself.
 - Without a graphics card the 3D is slow. Wait 10 seconds or more before a screenshot, or the book will still be on its way and seem to cover the words.
 - Run anything that measures scrolling or speed by itself. Several 3D pages at once give false failures.

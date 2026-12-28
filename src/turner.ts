@@ -252,6 +252,9 @@ export function onePerScroll(glide: Lenis | null): Turner {
     document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => {
       el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : "";
       el.style.scrollSnapStop = at !== undefined ? "always" : "";
+      // the shelf's stop reaches down to the end of the page, so that nothing there is pulled; to a swipe from above it is
+      // only a point, or the hardest ones would end somewhere further down it
+      if (i === SHELF) el.style.height = at !== undefined && at <= SHELF ? "1px" : "";
     });
   };
   const pressed = (e: TouchEvent) => {
@@ -263,7 +266,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
       free = start.page >= shelf - 2 && (by < 0 || start.page > shelf + 5 * winPx());
       back = !free && start.page > shelf + 2;
       start = null;
-      if (back && !run) snap(true); // at once: a quick flick is over before the next frame
+      if (free) snap(false); else if (back && !run) snap(true); // at once: a quick flick is over before the next frame
     }
     if (e.type !== "touchstart") return;
     free = back = false;
@@ -282,12 +285,13 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (free) return snap(false);
     if (y > shelf + 2 && calm && back) {
       back = false;
-      if (y < shelf + winPx() * 0.4) { // it ran out just short of the shelf: bring it the rest of the way
+      if (y < shelf + winPx() * 0.15) { // it ran out just short of the shelf: bring it the rest of the way
         snap(false);
         if (glide) glide.scrollTo(shelf, { programmatic: false, lerp: glide.options.lerp }); else write(shelf);
         return;
       }
     }
+    if (y > shelf + 2 && calm) only(); // now, and not under the next finger: that would be too late for a quick one
     if (y > shelf + 2) return snap(!calm && !start); // read in peace; in force as soon as a swipe goes back up, so that it ends at the shelf
     const i = Math.round(here()), there = Math.abs(y - stopY(i)) <= 2;
     if (!there) return;

@@ -1006,7 +1006,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .signed-words > .lead { order: 0; max-width: 28em; }
 .signed-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 22px; }
 .signed-act > .pill { min-width: 200px; }
-.signed-words > .label { max-width: 34em; text-wrap: balance; }
+.signed-words > .label { --soft: color-mix(in srgb, currentColor 88%, transparent); max-width: 34em; text-wrap: balance; }
 .signed > .folio { order: 1; }
 @media (min-width: 1180px) and (min-height: 501px) {
   /* the words lie close to the closed book, and draw back as far as it opens */
