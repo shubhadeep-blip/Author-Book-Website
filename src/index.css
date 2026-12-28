@@ -731,8 +731,10 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .genre-folio { grid-area: 1 / 2; justify-self: end; padding-top: 1.4em; color: var(--soft); }
 .genre-words { grid-area: 2 / 1; align-self: end; display: grid; gap: 10px; padding-bottom: 2px; }
 .genre-words > .turns-hook { max-width: 11em; }
-.genre-books { grid-area: 2 / 2; align-self: end; display: grid; grid-template-columns: repeat(var(--n), clamp(120px, min(15vw, 31svh), 300px)); gap: clamp(18px, 2vw, 36px); }
-.genre-books .entry-words { min-height: 62px; align-content: start; }
+.genre-books { grid-area: 2 / 2; align-self: end; display: grid; grid-template-columns: repeat(var(--n), clamp(110px, min(15vw, 42svh - 96px), 300px)); gap: clamp(18px, 2vw, 36px); }
+.genre-books .entry-words { min-height: 78px; align-content: start; } /* room for a title of two lines, so that the covers stand on one line from page to page */
+.genre-books:lang(bn) .entry-words { min-height: 86px; }
+.genre-page[data-books="1"] .genre-books { grid-template-columns: min(24vw, 43svh, 62svh - 138px); } /* a book by itself is large: the name leaves it the whole height */
 .genre-pages[data-still] { height: auto; }
 .genre-pages[data-still] .genre-page { position: relative; height: auto; min-height: 0; }
 .genre-pages[data-still] .genre-in { gap: 28px 40px; padding-block: 40px; }
@@ -745,11 +747,11 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @media (min-width: 1024px) { .catalogue-band { grid-template-columns: minmax(0, 30fr) minmax(0, 64fr); } }
 @media (max-width: 1023px) and (orientation: portrait) {
   .genre-in { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 24px; }
-  .genre-name { font-size: min(16.4vw, 11svh); }
-  .genre-name:lang(bn) { font-size: min(16.8vw, 11svh); }
+  .genre-name { font-size: min(15.3vw, 11svh); }
+  .genre-name:lang(bn) { font-size: min(14.8vw, 11svh); } /* the longest name, অন্ধকার রূপকথা, fits the narrowest phone */
   .genre-folio { display: none; }
   .genre-words { align-self: start; padding-top: 14px; }
-  .genre-books { grid-area: 3 / 1; --w: min(28.4vw, 16.4svh); grid-template-columns: repeat(2, min(43vw, 19.8svh)); justify-content: start; gap: 14px; }
+  .genre-books { grid-area: 3 / 1; --w: min((100vw - 2 * var(--side) - 24px) / 3, 20svh - 30px); grid-template-columns: repeat(2, min(43vw, 25svh - 44px)); justify-content: start; gap: 14px; }
   .genre-page[data-books="1"] .genre-books { grid-template-columns: min(60vw, 32svh); }
   .genre-page[data-books="3"] .genre-books { grid-template-columns: calc(var(--w) * 2 + 9.4px) var(--w); } /* the first is as high as the other two and the gap between them */
   .genre-page[data-books="3"] .genre-books > :first-child { grid-row: 1 / 3; }
