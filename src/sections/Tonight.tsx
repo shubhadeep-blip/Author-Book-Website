@@ -43,7 +43,7 @@ export default function TonightTeaser() {
     put(star.current, "opacity", (still ? 1 : smoother(0.08, 0.24, p)).toFixed(3));
   });
   return (
-    <section ref={wrap} id="tonight" data-ground="tonight" data-rest={still ? undefined : 0.86} className="relative z-30" style={{ height: still ? undefined : "240svh" }} data-block>
+    <section ref={wrap} id="tonight" data-ground="tonight" data-rest={still ? undefined : 0.86} className="relative z-30" style={{ height: still ? undefined : "calc(140svh + var(--win))" }} data-block>
       <div ref={stage} className="stage tonight">
         <Night />
         <div className="tonight-title">

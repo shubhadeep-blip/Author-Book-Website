@@ -3,6 +3,7 @@ import { ROOMS, inRoom } from "../../site.config";
 import { useLang } from "../../i18n";
 import { lit, wear } from "../../ink";
 import { put } from "../../motion";
+import { winPx } from "../../stageState";
 import { PINNED_SCENE, useScrub, useStill } from "../../components/Reveal";
 import type { Genres } from "../Rooms";
 import { Entry, TITLE, useCount } from "./shared";
@@ -24,7 +25,7 @@ export default function Pages({ light, onBook, onGo }: Genres) {
     pages.current.forEach((el, n) => {
       const gone = still ? 0 : Math.min(1, Math.max(0, t - n));
       put(el?.firstElementChild as HTMLElement, "translate", gone ? `0 ${(gone * -9).toFixed(2)}svh` : "none");
-      put(el, "--shade", (gone * 0.5).toFixed(3));
+      put(el?.lastElementChild as HTMLElement, "opacity", (gone * 0.5).toFixed(3));
     });
     setAt(Math.min(LAST, Math.round(t)));
   });
@@ -32,7 +33,7 @@ export default function Pages({ light, onBook, onGo }: Genres) {
   const reach = (n: number, book: Element) => {
     const over = pages.current[n + 1];
     if (still || !over || !wrap.current || !book.matches(":focus-visible") || over.getBoundingClientRect().top >= book.getBoundingClientRect().bottom) return;
-    onGo(wrap.current.getBoundingClientRect().top + window.scrollY + n * window.innerHeight);
+    onGo(wrap.current.getBoundingClientRect().top + window.scrollY + n * winPx());
   };
   return (
     <section ref={wrap} id="rooms" data-ground={`room:${ROOMS[at].id}`} className="genre-pages" data-still={still || undefined} data-block aria-label={pick(TITLE)}>
@@ -49,6 +50,7 @@ export default function Pages({ light, onBook, onGo }: Genres) {
               </div>
               <div className="genre-books">{books.map((b) => <Entry key={b.slug} book={b} onBook={onBook} />)}</div>
             </div>
+            <i className="genre-shade" />
           </article>
         );
       })}

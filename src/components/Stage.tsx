@@ -1,20 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, addEffect, useFrame, useThree } from "@react-three/fiber";
 import { FEATURED, SET, bookBySlug, type Book, type RoomId } from "../site.config";
 import { artOf, loadCover, loadFonts } from "../textures";
 import { readingRoom, repeat } from "../matter";
-import { S, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, lerp, type PageSide } from "../stageState";
+import { S, TOUCH, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, lerp, type PageSide } from "../stageState";
 import { DECK, M, PINNED, follow, sectionPx, smoother, tick } from "../motion";
 import { makePose, shelfTick, slipcasePose } from "../poses";
 import { isHeld } from "../play";
 import BookModel from "./Book";
 
 // A rounder penumbra: sixteen samples where three.js takes five, which shows as grain.
+const SAMPLES = (from: number, to: number) =>
+  `for ( int i = ${from}; i < ${to}; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * radius, shadowCoord.z ) );`;
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
   /shadow = \(\s*texture\( shadowMap[\s\S]*?\) \* 0\.2;/,
-  `shadow = 0.0;
-  for ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * radius, shadowCoord.z ) );
+  TOUCH
+    // most of the picture lies wholly in the light or wholly in the shade: where the outer six agree on that, a phone is spared the rest
+    ? `shadow = 0.0;
+  ${SAMPLES(10, 16)}
+  if ( shadow > 0.001 && shadow < 5.999 ) { ${SAMPLES(0, 10)} shadow /= 16.0; } else shadow /= 6.0;`
+    : `shadow = 0.0;
+  ${SAMPLES(0, 16)}
   shadow /= 16.0;`
 );
 
@@ -48,6 +55,17 @@ const aboveWords = (m: THREE.WebGLProgramParametersWithUniforms) => {
     .replace("( 1.0 - getShadowMask() )", "( 1.0 - getShadowMask() ) * smoothstep( words.x, words.y, gl_FragCoord.y )");
 };
 
+/**
+ * The part of the scene that is lit for shadows, across, and how many points that takes. All of the shelf in a
+ * wide window; on a phone only what its narrow one can show, as finely as before and at a third of the work.
+ */
+const WIDE = 24, FINE = 2048 / (2 * WIDE);
+function reach(aspect: number) {
+  const half = (VIEW_H * aspect) / 2;
+  const left = TOUCH ? Math.min(WIDE, half * 1.14 + 7.2) : WIDE, right = TOUCH ? Math.min(WIDE, half * 0.95 + 2.4) : WIDE;
+  return { left: -left, right, points: Math.round((left + right) * FINE) };
+}
+
 function Lights() {
   const key = useRef<THREE.DirectionalLight>(null!);
   const fill = useRef<THREE.DirectionalLight>(null!);
@@ -56,6 +74,12 @@ function Lights() {
   const shade = useRef<THREE.ShadowMaterial>(null!);
   const wall = useRef<THREE.Mesh>(null!);
   const { gl, scene } = useThree();
+  const across = useThree((s) => reach(s.size.width / s.size.height).points), { left, right } = reach(useThree((s) => s.size.width / s.size.height));
+  useLayoutEffect(() => { // drawn anew at its new size
+    const { shadow } = key.current;
+    shadow.map?.dispose();
+    shadow.map = null;
+  }, [across]);
   useEffect(() => {
     const room = readingRoom(gl);
     scene.environment = room;
@@ -71,7 +95,7 @@ function Lights() {
     fill.current.intensity += (to.fill - fill.current.intensity) * k;
     lamp.current.intensity += (to.lamp - lamp.current.intensity) * k;
     // as the shelf scrolls away its shadows go first, so none is cut off by the page below
-    const gone = S.mode === "home" ? smoother(0.05, 0.6, (M.y - sectionPx() * PINNED) / S.size.h) : 0;
+    const gone = S.mode === "home" && !TOUCH ? smoother(0.05, 0.6, (M.y - sectionPx() * PINNED) / S.size.h) : 0;
     const soft = S.mode === "home" ? lerp(1, 0.6, M.shelf) : 1; // a whole row casts a good deal of it
     shade.current.opacity += (to.shade * soft * (1 - gone) - shade.current.opacity) * (gone ? 1 : k);
     const { room, shelf } = DECK, under = room.top + room.height;
@@ -112,9 +136,9 @@ function Lights() {
         position={FROM}
         intensity={DAY.key}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-24}
-        shadow-camera-right={24}
+        shadow-mapSize={[across, 2048]}
+        shadow-camera-left={left}
+        shadow-camera-right={right}
         shadow-camera-top={17}
         shadow-camera-bottom={-17}
         shadow-camera-near={6}
@@ -224,7 +248,8 @@ function Clock() {
   useEffect(() => {
     S.size.w = size.width;
     S.size.h = size.height;
-  }, [size]);
+    was.sum = NaN;
+  }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     S.staged = true;
     const off = addEffect((t) => tick(t));
@@ -259,11 +284,11 @@ function Clock() {
 
     // a machine that cannot keep up is given fewer pixels to fill, not fewer frames
     was.dpr ||= gl.getPixelRatio();
-    if (was.same || document.hidden) return;
+    if (was.same || document.hidden || (TOUCH && S.ready.size < S.order.length)) return; // on a phone the frames in which a book arrives are late for another reason
     was.seen++;
     if (M.dt > 0.024) was.late++;
-    if (was.seen < 90) return;
-    if (was.late > 40 && was.dpr > 1) setDpr((was.dpr = Math.max(1, was.dpr - 0.35)));
+    if (was.seen < (TOUCH ? 40 : 90)) return;
+    if (was.late > (TOUCH ? 16 : 40) && was.dpr > 1) setDpr((was.dpr = Math.max(1, was.dpr - 0.35)));
     was.seen = was.late = 0;
   }, 1);
   return null;
@@ -339,6 +364,18 @@ function Loss({ onBack, onFail }: { onBack: () => void; onFail: () => void }) {
   return null;
 }
 
+/** On a phone the picture scrolls away with the page. It stays the same picture: only another size makes a new one of it. */
+function keepPicture(gl: THREE.WebGLRenderer) {
+  const set = gl.setSize.bind(gl);
+  let had = "";
+  gl.setSize = (w, h, style) => {
+    const now = [w, h, gl.getPixelRatio()].join();
+    if (now !== had) { had = now; set(w, h, style); }
+  };
+}
+/** A small phone starts with fewer points to an inch than the sharpest it can show; the eye hardly tells, the graphics card does. */
+const SHARP = TOUCH && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 1.6 : 2;
+
 export default function Stage({ onReady, onFail }: { onReady: () => void; onFail: () => void }) {
   const [card, setCard] = useState(0); // counts up when the graphics card is given back
   const back = useCallback(() => setCard((n) => n + 1), []);
@@ -346,11 +383,13 @@ export default function Stage({ onReady, onFail }: { onReady: () => void; onFail
     <Canvas
       shadows="percentage"
       flat
-      dpr={[1, 2]}
+      dpr={[1, SHARP]}
+      resize={TOUCH ? { scroll: false } : undefined}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: FOV, position: [0, 0, CAM_Z], near: 10, far: 120 }}
       style={{ pointerEvents: "none" }}
-      onCreated={({ size }) => {
+      onCreated={({ gl, size }) => {
+        if (TOUCH) keepPicture(gl);
         S.size.w = size.width;
         S.size.h = size.height;
       }}

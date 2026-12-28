@@ -54,9 +54,8 @@ export default function Home({
     <main>
       <h1 className="sr-only">{L("Books by Sayak Aman", "সায়ক আমানের বই")}</h1>
       {/* the scroll length that carries the books, the shelf’s arrival and its rest */}
-      <div style={{ height: `calc(100svh * ${SECTION * PINNED + 1})` }}>
-        <div ref={(el) => { DECK.pin = el; }} style={{ height: "100svh" }} />
-      </div>
+      <div style={{ height: `calc(${SECTION * PINNED * 100}svh + var(--win))` }}>
+      <div ref={(el) => { DECK.pin = el; }} style={{ height: "100svh" }} />
 
       {/* laid over the shelf; faded and moved together with it by the frame loop */}
       <section
@@ -89,6 +88,7 @@ export default function Home({
           </Select>
         </div>
       </section>
+      </div>
 
       <Rooms light={light} onShow={onShow} onBook={onViewBook} onGo={onGo} />
       <Start onBook={onViewBook} />

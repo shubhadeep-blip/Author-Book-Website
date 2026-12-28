@@ -152,6 +152,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (e.type === "touchend" || e.type === "touchcancel") { if (!e.touches.length) letGo(); return; }
     if (e.type === "touchstart") {
       flung = false;
+      if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
       finger = e.touches.length > 1 || taken(e) ? null : { x: t.clientX, y: t.clientY, ours: null, still: false, from: 0, base: 0, p: 0, v: 0, at: e.timeStamp };
       return;
     }
@@ -209,16 +210,25 @@ export function onePerScroll(glide: Lenis | null): Turner {
   const resized = () => { if (S.mode === "home" && !run && rest !== null) write(stopY(rest)); };
   idle = window.setTimeout(settleDown, 160);
 
-  const firm = { passive: false } as const;
+  // A listener that may hold the page back makes the browser wait for it at the start of every swipe.
+  // The posters and the shelf need that; further down a swipe is the browser's own, from its first pixel.
+  const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
+  let holds: boolean | null = null;
+  const hold = (on: boolean) => {
+    if (on === holds) return;
+    holds = on;
+    for (const type of TOUCHES) { window.removeEventListener(type, touch); window.addEventListener(type, touch, { passive: !on }); }
+  };
+  hold(true);
   window.addEventListener("wheel", wheel, { capture: true, passive: false });
   window.addEventListener("keydown", key);
-  for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) window.addEventListener(type, touch, firm);
   window.addEventListener("scroll", moved, { passive: true });
   window.addEventListener("resize", resized);
   return {
     frame(now) {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // after a hiccup it goes on from where it was, and skips nothing
       last = now;
+      if (!finger) hold(S.mode === "home" && (!!run || window.scrollY <= stopY(SHELF) + 2));
       if (finger?.ours && !finger.still) write(panelY(finger.p));
       if (!run) return;
       run.k = clamp01(run.k + dt / run.time);
@@ -238,7 +248,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
       clearTimeout(idle);
       window.removeEventListener("wheel", wheel, { capture: true });
       window.removeEventListener("keydown", key);
-      for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) window.removeEventListener(type, touch);
+      for (const type of TOUCHES) window.removeEventListener(type, touch);
       window.removeEventListener("scroll", moved);
       window.removeEventListener("resize", resized);
     },

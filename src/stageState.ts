@@ -83,6 +83,30 @@ export const VIEW_H = 2 * CAM_Z * Math.tan((FOV / 2) * (Math.PI / 180));
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/**
+ * A phone or a tablet. There the browser moves the page itself, under the finger and a little ahead of
+ * any script: what is to go with the page has to lie on it, and must not be carried after it.
+ */
+export const TOUCH = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+document.documentElement.toggleAttribute("data-touch", TOUCH);
+let win = 0, ruler: HTMLElement | null = null;
+window.addEventListener("resize", () => { win = 0; });
+/**
+ * How high the window is. On a phone, how high it gets: its address bar goes away as the page is read
+ * and comes back, and nothing measured by this jumps when it does. `--win` in the stylesheet.
+ */
+export function winPx() {
+  if (!TOUCH) return window.innerHeight;
+  if (!win) {
+    if (!ruler) {
+      ruler = document.createElement("i");
+      ruler.style.cssText = "position:fixed;top:0;left:0;height:100lvh;visibility:hidden;pointer-events:none";
+      document.body.append(ruler);
+    }
+    win = ruler.offsetHeight || window.innerHeight;
+  }
+  return win;
+}
 /** A window too low for words under a book, as a phone held sideways: they stand to either side of it. As in the stylesheet. */
 export const LOW = "(max-height: 500px) and (min-width: 560px)";
 export const isLow = () => window.innerHeight <= 500 && window.innerWidth >= 560;

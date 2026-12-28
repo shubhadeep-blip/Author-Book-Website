@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { BOOKS, thickness, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
-import { BOOK_H, BOOK_W, lerp } from "../stageState";
+import { BOOK_H, BOOK_W, lerp, winPx } from "../stageState";
 import { onFonts, widthOf } from "../components/Lettering";
 import { Cover, lightAt } from "../components/Paper";
 import { Skip } from "../components/Icons";
@@ -106,15 +106,16 @@ function Shelf({ onBook, onGo }: Ways) {
       x = left + spine + cover + air;
       mid += t * (left + spine + cover / 2);
       sum += t;
-      return { t, left, spine };
+      return { t, left, spine, wide: spine + cover };
     });
     const start = single ? all / 2 - mid / (sum || 1) : (all - x) / 2;
     ([...el.children] as HTMLElement[]).forEach((li, i) => {
-      const { t, left, spine } = spots[i], [face, name] = li.firstElementChild!.children as unknown as HTMLElement[], [side, front] = face.children as unknown as HTMLElement[];
+      const { t, left, spine, wide } = spots[i], [face, name] = li.firstElementChild!.children as unknown as HTMLElement[], [side, front] = face.children as unknown as HTMLElement[];
+      put(li, "visibility", start + left + wide < -90 || start + left > all + 90 ? "hidden" : "visible"); // beyond the edge of a narrow window
       put(li, "transform", `translate3d(${(start + left).toFixed(2)}px, 0, 0)`);
       put(face, "transform", `translate3d(${spine.toFixed(2)}px, 0, 0) rotateY(${(-90 * t).toFixed(2)}deg)`);
-      put(side, "visibility", t > 0.996 ? "hidden" : "visible");
-      put(front, "visibility", t < 0.004 ? "hidden" : "visible");
+      put(side, "visibility", t > 0.996 ? "hidden" : "inherit");
+      put(front, "visibility", t < 0.004 ? "hidden" : "inherit");
       put(side, "--dark", (0.75 * t).toFixed(3));
       put(front, "--dark", (0.7 * (1 - t) ** 1.5).toFixed(3));
       put(name, "opacity", smoother(0.72, 1, t).toFixed(3));
@@ -190,7 +191,7 @@ function Shelf({ onBook, onGo }: Ways) {
 
   const goTo = (i: number) => {
     const el = wrap.current!, k = single ? i : YEARS.indexOf(ROW[i].year);
-    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - window.innerHeight) * k) / last);
+    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - winPx()) * k) / last);
   };
   const skip = () => { const el = wrap.current!; onGo(el.getBoundingClientRect().bottom + window.scrollY); };
   return (

@@ -3,6 +3,8 @@
 // page and the books. Where things stand is measured only when the page changes size, so a
 // frame of scrolling never asks the browser to lay anything out.
 
+import { TOUCH, winPx } from "./stageState";
+
 /** Where a scene begins and ends: "edge of it, edge of the window", each start, center, end or a share. */
 export type Offset = [string, string];
 const share = (s: string) => (s === "start" ? 0 : s === "center" ? 0.5 : s === "end" ? 1 : Number(s));
@@ -22,6 +24,7 @@ sizes.observe(document.documentElement);
 sizes.observe(document.body);
 window.addEventListener("resize", measureAgain);
 
+const windowPx = () => (TOUCH ? winPx() : document.documentElement.clientHeight);
 function place(it: Item) {
   const r = it.el.getBoundingClientRect(), top = r.top + window.scrollY;
   [it.from, it.to] = it.ends.map(([at, on]) => top + at * r.height - on * high);
@@ -32,7 +35,7 @@ const progress = (it: Item, y: number) => {
 };
 function measure() {
   stale = false;
-  high = document.documentElement.clientHeight; // on a phone this one keeps still while the address bar comes and goes
+  high = windowPx();
   items.forEach(place);
   grounds = [...document.querySelectorAll<HTMLElement>("[data-ground]")].map((el) => {
     const r = el.getBoundingClientRect();
@@ -43,7 +46,7 @@ function measure() {
 /** Hands `run` how far `el` has been scrolled, 0 to 1, whenever that changes. */
 export function scrub(el: HTMLElement, offset: Offset, run: (p: number) => void): Scrub {
   const it: Item = { el, ends: offset.map(pair), run, from: 0, to: 1, p: 0 };
-  high = document.documentElement.clientHeight;
+  high = windowPx();
   place(it);
   it.p = progress(it, window.scrollY);
   items.add(it);

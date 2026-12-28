@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
 import { lit } from "./ink";
 import { groundsNow, measureAgain, scrubAll } from "./scrub";
-import { S, clamp01, lerp, type BookPageView, type HomeView } from "./stageState";
+import { S, TOUCH, clamp01, lerp, winPx, type BookPageView, type HomeView } from "./stageState";
 
 // ── easing ──
 /** Smootherstep of v between a and b. */
@@ -172,12 +172,13 @@ export const DECK = {
   room: { left: 0, top: 0, width: 100, height: 100 }, // of that part
   shelf: { top: 0, height: 100, under: 100 }, // of the shelf and its buttons, and how much of that the buttons take
 };
-const read = (el: HTMLElement | null, into: { left?: number; top: number; width?: number; height: number }) => {
+/** All in px from the top of the picture the books are drawn in: of the window or, where that scrolls away with the page, of the deck, which goes with it. */
+const read = (el: HTMLElement | null, into: { left?: number; top: number; width?: number; height: number }, from: number) => {
   if (!el) return;
   const r = el.getBoundingClientRect();
   if (into.left !== undefined) into.left = r.left;
   if (into.width !== undefined) into.width = r.width;
-  into.top = r.top;
+  into.top = r.top - from;
   into.height = r.height;
 };
 
@@ -390,7 +391,7 @@ export function tick(at?: number) {
     reportHome(release);
   } else if (S.mode === "detail") {
     // where the window has no room beside the book, it scrolls away with the page instead of turning
-    const run = S.turning && DECK.turns ? DECK.turns.offsetHeight - window.innerHeight : 0;
+    const run = S.turning && DECK.turns ? DECK.turns.offsetHeight - winPx() : 0;
     release = Math.max(0, target - run);
     if (run > 0) side = sideAt(clamp01(M.y / run));
     reportBook(release);
@@ -411,6 +412,7 @@ export function tick(at?: number) {
     put(DECK.glow, "opacity", breath.toFixed(2));
   }
 
+  const shift = TOUCH ? 0 : release; // there they lie on the page, and leave with it by themselves: `.pinned`
   gone = release / (DECK.rect.height || 1);
   // scrolled out of sight, or on a page that has none: neither the posters nor the books are drawn
   S.idle = S.mode === "page" ? M.navK >= 1 : S.mode !== "open" && M.navK >= 1 && gone > 0.997;
@@ -430,7 +432,7 @@ export function tick(at?: number) {
     const a = S.mode === "home" ? smoother(0.93, 0.995, M.shelf) * smoother(0.86, 1, M.navK) : 0; // once the books stand there again
     put(DECK.shelfUI, "opacity", a.toFixed(3));
     put(DECK.shelfUI, "visibility", a > 0.02 ? "visible" : "hidden");
-    put(DECK.shelfUI, "translate", release ? `0 ${-release}px` : "none");
+    put(DECK.shelfUI, "translate", shift ? `0 ${-shift}px` : "none");
   }
 
   if (DECK.edges) {
@@ -440,7 +442,7 @@ export function tick(at?: number) {
     const a = M.shelf > 0 || S.mode !== "home" ? edged : 0;
     put(DECK.edges, "opacity", a.toFixed(3));
     put(DECK.edges, "visibility", a > 0.01 && gone < 1 ? "visible" : "hidden");
-    put(DECK.edges, "translate", `0 ${whole((S.mode === "home" ? 1 - M.shelf : 0) * (DECK.rect.height || pinHeight()) * 1.26 - release)}px`); // its upper edge is soft and stands above the window: it starts from right below it
+    put(DECK.edges, "translate", `0 ${whole((S.mode === "home" ? 1 - M.shelf : 0) * (DECK.rect.height || pinHeight()) * 1.26 - shift)}px`); // its upper edge is soft and stands above the window: it starts from right below it
   }
 
   if (DECK.steps) {
@@ -451,7 +453,7 @@ export function tick(at?: number) {
   }
 
   // place the painted panels
-  if (DECK.win) put(DECK.win, "translate", release ? `0 ${-whole(release)}px` : "none");
+  if (DECK.win) put(DECK.win, "translate", shift ? `0 ${-whole(shift)}px` : "none");
   const tall = DECK.rect.height || pinHeight(); // it has no size of its own while a page without a poster is open
   for (const [slug, el] of DECK.panels) {
     let d = deckOffset(slug);
@@ -474,9 +476,10 @@ export function tick(at?: number) {
   here = 1 - smoother(0.015, 0.2, Math.abs(panelNow.get(S.slug) ?? 0));
   put(DECK.turns, "--here", here.toFixed(3));
   if (!S.idle) {
-    read(DECK.win, DECK.rect);
-    read(DECK.spot, DECK.room);
-    read(DECK.shelfUI, DECK.shelf);
+    const from = TOUCH && DECK.win ? DECK.win.getBoundingClientRect().top : 0;
+    read(DECK.win, DECK.rect, from);
+    read(DECK.spot, DECK.room, from);
+    read(DECK.shelfUI, DECK.shelf, from);
     if (DECK.shelfBar) DECK.shelf.under = DECK.shelfBar.offsetHeight;
   }
   inkEdges();

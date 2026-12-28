@@ -1,9 +1,9 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Lenis from "lenis";
 import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format, type RoomId } from "./site.config";
-import { S, VIEW_H, onePage, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
+import { S, TOUCH, VIEW_H, onePage, winPx, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
-import { DECK, LAST, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
+import { DECK, LAST, PINNED, SECTION, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
 import { onePerScroll, type Turner } from "./turner";
 import { FOLIOS, SPREADS, TITLE_PAGE, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
@@ -86,6 +86,16 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }> {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+/**
+ * What stays in the window while the page is scrolled, and then leaves with it. With a mouse it is fixed,
+ * and `tick()` moves it in step with the page. Under a finger it lies on a stretch of the page that is as
+ * long as it is to stay: the browser holds it there, and carries it off, in the same moment as the rest.
+ */
+function Pinned({ mode, turning, children }: { mode: Mode; turning: boolean; children: ReactNode }) {
+  const stay = mode === "home" ? SECTION * PINNED * 100 : mode === "detail" && turning ? 260 : 0;
+  return <div className="pinned" data-mode={mode} style={TOUCH ? { height: `calc(${stay}svh + var(--win))` } : undefined}>{children}</div>;
+}
+
 /** Whether a book's own page has room for words on both sides of the book, and may move it. */
 const ROOMY = "(min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
 function useRoomy() {
@@ -121,7 +131,7 @@ const topOf = (id: string) => {
   if (!el) return 0;
   const top = el.getBoundingClientRect().top + window.scrollY;
   if (!el.dataset.rest) return Math.ceil(top + Math.max(0, parseFloat(getComputedStyle(el).paddingTop) - window.innerHeight * 0.14)); // no more air than it needs
-  return Math.ceil(top + Math.max(0, el.offsetHeight - window.innerHeight) * Number(el.dataset.rest));
+  return Math.ceil(top + Math.max(0, el.offsetHeight - winPx()) * Number(el.dataset.rest));
 };
 /** The ink of a part of the home page, by the name it gives itself in `data-ground`. */
 function groundInk(name: string, night: boolean): Ink | null {
@@ -230,7 +240,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       S.reduced = mq.matches;
       turner?.stop();
       glide?.destroy();
-      glide = mq.matches ? null : new Lenis({ autoRaf: false, lerp: 0.1, virtualScroll: ({ event }) => !event.defaultPrevented, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
+      glide = mq.matches ? null : new Lenis({ autoRaf: false, ...(TOUCH && { eventsTarget: document.createElement("i") }), /* a finger scrolls without it, and must not wait for it */ lerp: 0.1, virtualScroll: ({ event }) => !event.defaultPrevented, smoothKeyboard: true, allowNestedScroll: true, prevent: (el) => el.tagName === "DIALOG" || document.body.hasAttribute("data-scroll-locked") });
       turner = onePerScroll(glide);
       S.glide = (now) => { turner?.frame(now); glide?.raf(now); };
     };
@@ -444,8 +454,12 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     route.name === "checkout" ? lit(SECTIONS.end, night)
     : mode === "page" ? SECTIONS.tonight
     : (mode === "home" && groundInk(home.ground, night)) || lit(mode === "home" && home.zone !== "hero" ? room : book, night);
+  const ground = useRef("");
   useLayoutEffect(() => {
     const root = document.documentElement;
+    // from one genre to the next every page in sight has inks of its own, and a phone is spared fading what lies behind them
+    root.toggleAttribute("data-leaf", TOUCH && ground.current !== home.ground && [ground.current, home.ground].every((g) => g.startsWith("room")));
+    ground.current = home.ground;
     root.toggleAttribute("data-slow", slow);
     root.dataset.light = light;
     root.toggleAttribute("data-posters", inHero); // they have inks of their own: nothing in sight wears the page's
@@ -454,7 +468,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     document.querySelector("meta[name=theme-color]")?.setAttribute("content", bg); // the bar of a phone's browser
     root.style.setProperty("--ink", ink);
     root.style.setProperty("--accent", pop);
-  }, [light, slow, bg, ink, pop, inHero]);
+  }, [light, slow, bg, ink, pop, inHero, home.ground]);
   useEffect(() => { if (hl) document.documentElement.dataset.hl = hl; else delete document.documentElement.dataset.hl; }, [hl]);
   useEffect(() => {
     const author = SITE.author[lang], bn = lang === "bn";
@@ -502,7 +516,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       p.x = e.clientX;
       p.y = e.clientY;
       p.nx = (e.clientX / S.size.w) * 2 - 1;
-      p.ny = 1 - (e.clientY / S.size.h) * 2;
+      p.ny = 1 - ((e.clientY - (TOUCH ? DECK.stage?.getBoundingClientRect().top ?? 0 : 0)) / S.size.h) * 2;
       p.free = e.pointerType !== "touch" && !blocked(e);
     };
     const move = (e: PointerEvent) => {
@@ -652,7 +666,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   return (
     <>
-      <Deck mode={mode} night={night} flat={!solid} past={mode === "home" && home.zone !== "hero"} pile={S.cart.join()} near={near} onView={viewBook} />
+      <Pinned mode={mode} turning={turning}>
+        <Deck mode={mode} night={night} flat={!solid} past={mode === "home" && home.zone !== "hero"} pile={S.cart.join()} near={near} onView={viewBook} />
+      </Pinned>
 
       <Header
         ink="var(--on, var(--ink))"
@@ -687,12 +703,14 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       )}
 
       {/* the books: in front of the paintings, behind the text and controls */}
-      {solid && (
-        <div ref={(el) => { DECK.stage = el; }} className="pointer-events-none fixed left-0 top-0 z-20 h-[100lvh] w-full" aria-hidden>
-          <Guard onFail={noStage}><Suspense><Stage onReady={stageUp} onFail={noStage} /></Suspense></Guard>
-        </div>
-      )}
-      <div ref={(el) => { DECK.edges = el; }} className="shelf-edges" style={{ visibility: "hidden" }} aria-hidden />
+      <Pinned mode={mode} turning={turning}>
+        {solid && (
+          <div ref={(el) => { DECK.stage = el; }} className="books" aria-hidden>
+            <Guard onFail={noStage}><Suspense><Stage onReady={stageUp} onFail={noStage} /></Suspense></Guard>
+          </div>
+        )}
+        <div ref={(el) => { DECK.edges = el; }} className="shelf-edges" style={{ visibility: "hidden" }} aria-hidden />
+      </Pinned>
       <div className="dark" data-on={night || undefined} aria-hidden>
         <div ref={(el) => { DECK.lamp = el; }} className="lamp" />
         <div ref={(el) => { DECK.glow = el; }} className="lamp lamp-near" />

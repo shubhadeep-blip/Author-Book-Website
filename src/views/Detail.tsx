@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BOOKS, STORIES, canSell, inRoom, priceFor, roomById, type Book, type Format } from "../site.config";
 import { DECK, SIDES_AT } from "../motion";
+import { winPx } from "../stageState";
 import { loadFonts, pageDataURL } from "../textures";
 import { useLang, type Bi } from "../i18n";
 import { Kind, LitCover, Price, Way } from "../components/Paper";
@@ -47,7 +48,7 @@ export default function Detail({
   useLayoutEffect(() => { DECK.turns = turns.current; return () => { DECK.turns = null; }; }, []);
 
   /** Glide to where a side of the book is in view. */
-  const show = (i: number) => { const el = turns.current!; onGo((el.offsetHeight - window.innerHeight) * SIDES_AT[i]); };
+  const show = (i: number) => { const el = turns.current!; onGo((el.offsetHeight - winPx()) * SIDES_AT[i]); };
   // the keyboard can reach words that are still out of view: the book turns to them
   const reach = (i: number) => (turning ? { onFocus: () => { if (side !== i) show(i); } } : {});
 

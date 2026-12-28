@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from "react";
 import { SITE, bookBySlug, priceFor } from "../site.config";
 import { SCENES } from "../scenes";
 import { smoother } from "../motion";
+import { winPx } from "../stageState";
 import { useLang } from "../i18n";
 import type { Dedication } from "../components/DedicationForm";
 import { Way, lightAt } from "../components/Paper";
@@ -35,7 +36,7 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
   /** Reached with the keyboard before the book is open: open it. */
   const reveal = () => {
     const el = wrap.current!;
-    if (!stage.current!.hasAttribute("data-open")) onGo(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * 0.9);
+    if (!stage.current!.hasAttribute("data-open")) onGo(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - winPx()) * 0.9);
   };
   const left = (key: keyof Dedication, max: number) => <span className="folio-left" aria-hidden>{num(max - value[key].length)}</span>;
   return (

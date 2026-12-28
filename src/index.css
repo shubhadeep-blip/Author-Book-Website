@@ -40,7 +40,12 @@
   --top: calc(var(--head) + 19svh); /* where the room for a book begins on its poster: its title stands above it */
   --base: 40px; /* from the last button on a poster or the shelf to the foot of the window */
   --words: 174px; /* what a poster says under its book, and the air above it */
+  --win: 100svh; /* the whole window, */
+  --bar: 0px; /* and how much of its foot the address bar of a phone may lie over */
 }
+/* On a phone that bar goes away as the page is read. What fills the window is as high as it is then;
+   what has to be seen or pressed keeps to the part above the bar. */
+:root[data-touch] { --win: 100lvh; --bar: calc(100lvh - 100svh); }
 @media (max-width: 767px) { :root { --side: 20px; --head: 60px; --base: calc(28px + env(safe-area-inset-bottom)); } }
 @media (max-height: 700px) { :root { --words: 156px; --base: 26px; } }
 @media (max-width: 767px) { :root { --words: 202px; } } /* its buttons take two rows */
@@ -68,6 +73,8 @@ html[data-light="night"] { color-scheme: dark; }
 /* ten o'clock: the words change over quickly, halfway down, so they can be read almost throughout */
 html[data-posters] { touch-action: pinch-zoom; } /* a finger turns them as a wheel does: see `turner.ts` */
 html[data-posters]:not([data-slow]) { transition: none; } /* the posters have inks of their own: fading the page behind them would restyle all of it, frame after frame */
+html[data-leaf]:not([data-slow]) { transition: background-color var(--dusk) ease; }
+html[data-leaf] .head { transition: translate 600ms var(--ease-out), --bg var(--dusk) var(--stepped), --ink var(--dusk) var(--stepped); }
 html[data-snap] { --dusk: 140ms; } /* the lamp at the foot of the page was pulled: see `Desk.tsx` */
 html[data-slow] { --dusk: 8000ms; transition: background-color 8000ms ease, --bg 8000ms ease, --ink 900ms ease 2500ms, --accent 900ms ease 2500ms; }
 body {
@@ -338,13 +345,22 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 @media (max-width: 1023px) { .steps[data-on="home"] { display: none; } } /* there the shelf is swiped */
 
 /* ── the posters behind the books ── */
+.pinned { display: contents; }
+/* under a finger they lie on the page: see `Pinned` in App.tsx */
+:root[data-touch] .pinned { display: grid; grid-template: 100% / 100%; position: absolute; z-index: 10; inset: 0 0 auto; pointer-events: none; }
+:root[data-touch] .pinned:has(> .shelf-edges) { z-index: 20; }
+:root[data-touch] .pinned:is([data-mode="open"], [data-mode="page"]) { position: fixed; } /* pages that are no longer than the window stay so */
+:root[data-touch] .pinned > :is(.deck, .books, .shelf-edges) { grid-area: 1 / 1; align-self: start; position: sticky; inset: 0 auto auto; }
+:root[data-touch] .pinned > .shelf-edges { top: -26svh; width: 100%; height: calc(var(--win) + 26svh); margin-top: -26svh; }
+.books { position: fixed; z-index: 20; left: 0; top: 0; width: 100%; height: 100lvh; pointer-events: none; }
 .deck {
   position: fixed;
   z-index: 10;
   right: 0;
   top: 0;
   width: 100%;
-  height: 100svh;
+  height: var(--win);
+  pointer-events: auto;
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
   user-select: none;
@@ -425,7 +441,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .turns-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 760px; margin-inline: auto; padding: clamp(72px, 12svh, 120px) var(--side) 0; text-align: center; }
 
 /* where there is room beside it, the book stays in the middle and turns: its words come up to it from both sides */
-.book-page[data-turning] .turns { --face: 0; /* 0 its front, 1 its back, 2 its spine */ --book: min(68svh, 42vw); height: 360svh; }
+.book-page[data-turning] .turns { --face: 0; /* 0 its front, 1 its back, 2 its spine */ --book: min(68svh, 42vw); height: calc(260svh + var(--win)); }
 .book-page[data-turning] .turns-stage { position: sticky; top: 0; height: 100svh; padding: 0; overflow: clip; }
 .book-page[data-turning] .turns-front { opacity: calc(min(1 - var(--face) * 3.4, 2.2 - var(--gone, 0) * 3.6) * var(--here, 1)); translate: 0 calc(-100% + var(--face) * 90px); }
 .book-page[data-turning] :is(.turns-story, .turns-facts) {
@@ -535,7 +551,8 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .page-low > img { display: block; width: min(600px, 100%); height: auto; margin-inline: auto; }
 
 /* ── the shelf ── */
-.shelf { position: fixed; z-index: 30; inset: var(--head) 0 var(--base); pointer-events: none; }
+.shelf { --from: var(--head); --foot: var(--base); position: fixed; z-index: 30; inset: var(--from) 0 var(--foot); pointer-events: none; }
+:root[data-touch] .shelf { position: sticky; inset: var(--from) auto auto; height: calc(100svh - var(--from) - var(--foot)); margin-bottom: calc(var(--bar) + var(--foot)); }
 .shelf button, .shelf select, .shelf-list { pointer-events: auto; }
 /* the row does not end: it goes out of the light. This is part of the wall: it rises with it, under the header, and stays for as long as the shelf does */
 .shelf-edges { position: fixed; z-index: 20; inset: -26svh 0 0; pointer-events: none; mask-image: linear-gradient(transparent, #000 24svh); }
@@ -547,7 +564,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .shelf[data-flat] { padding-bottom: 64px; }
 .shelf-tools > :only-child { margin-left: auto; }
 @media (max-width: 1023px) {
-  .shelf { top: calc(var(--head) + 44px); }
+  .shelf { --from: calc(var(--head) + 44px); }
   .shelf-tools { inset: -44px var(--side) auto; height: 44px; }
   .shelf[data-flat] { padding-bottom: 0; }
 }
@@ -634,6 +651,10 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
    Only where the height is known beforehand, so nothing moves when it comes into view: a scene
    that is laid out open, for less motion or in a low window, is as high as what is in it */
 @media (prefers-reduced-motion: no-preference) and (min-height: 501px) { #rooms:not(.catalogue), #tonight, #signed, #years { content-visibility: auto; } }
+/* What moves with the page on a phone is a layer of its own: the browser moves it as it is, and has nothing to paint again.
+   One at a time, and small: each takes its share of a phone's memory. */
+:root[data-touch] :is(.genre-in, .scene > .art, .around > :nth-child(2), .next-book, .set-fan > button, .night-sky, .night-trees, .tonight-title, .tonight-words) { will-change: transform, translate, scale, opacity; }
+:root[data-touch] .genre-shade { will-change: opacity; }
 /* what a scene says, replaced */
 .swap { animation: rise 700ms var(--ease-out) both; }
 
@@ -721,11 +742,11 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @media (max-height: 500px) { .sec.toc { min-height: 0; padding-block: calc(var(--head) + 12px) 28px; } .toc, .toc:lang(bn) { --type: 27px; --row: 44px; --cap: 62px; } .toc-row { align-items: center; padding: 0; } .toc-side > .turns-hook { font-size: var(--s-text); } .toc-rest .entry { position: relative; } .toc-rest .entry-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .toc-rest { padding-bottom: var(--cap); } }
 
 /* 2: a magazine, a page to each genre */
-.genre-pages { position: relative; z-index: 30; height: 600svh; }
-.genre-page { --shade: 0; position: sticky; top: 0; height: 100svh; overflow: clip; background: var(--bg); color: var(--ink); transition: --bg var(--dusk) var(--stepped), --ink var(--dusk) var(--stepped), --accent var(--dusk) var(--stepped); }
-.genre-page::after { content: ""; position: absolute; inset: 0; background: #04060c; opacity: var(--shade); pointer-events: none; }
+.genre-pages { position: relative; z-index: 30; height: calc(6 * var(--win)); }
+.genre-page { position: sticky; top: 0; height: var(--win); overflow: clip; background: var(--bg); color: var(--ink); transition: --bg var(--dusk) var(--stepped), --ink var(--dusk) var(--stepped), --accent var(--dusk) var(--stepped); }
+.genre-shade { position: absolute; inset: 0; background: #04060c; opacity: 0; pointer-events: none; }
 .genre-name { grid-area: 1 / 1 / auto / 3; }
-.genre-in { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 0 40px; height: 100%; padding: calc(var(--head) + 1.5svh) var(--side) 32px; }
+.genre-in { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 0 40px; height: 100svh; padding: calc(var(--head) + 1.5svh) var(--side) 32px; }
 .genre-name { font-size: clamp(60px, min(12.4vw, 25svh), 250px); line-height: 0.98; margin-left: calc(var(--in, 0.062) * -1em); padding: 0; }
 .genre-name:lang(bn) { font-size: clamp(60px, min(12vw, 23svh), 230px); line-height: 1.16; margin-left: 0; }
 .genre-folio { grid-area: 1 / 2; justify-self: end; padding-top: 1.4em; color: var(--soft); }
@@ -737,7 +758,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .genre-page[data-books="1"] .genre-books { grid-template-columns: min(24vw, 43svh, 62svh - 138px); } /* a book by itself is large: the name leaves it the whole height */
 .genre-pages[data-still] { height: auto; }
 .genre-pages[data-still] .genre-page { position: relative; height: auto; min-height: 0; }
-.genre-pages[data-still] .genre-in { gap: 28px 40px; padding-block: 40px; }
+.genre-pages[data-still] .genre-in { gap: 28px 40px; height: auto; padding-block: 40px; }
 
 /* 3: a catalogue. Every book on one grid */
 .catalogue { text-align: left; }
@@ -873,7 +894,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 }
 
 /* tonight: an arched window that opens until it is all there is */
-.tonight { --shut: calc(1 - var(--open, 0)); --half: min(21svh, 34vw); display: grid; align-content: center; justify-items: center; padding: var(--head) var(--side) 0; text-align: center; }
+.tonight { --shut: calc(1 - var(--open, 0)); --half: min(21svh, 34vw); display: grid; align-content: center; justify-items: center; height: var(--win); padding: var(--head) var(--side) var(--bar); text-align: center; }
 .tonight-window { position: absolute; inset: 0; background: var(--bg); clip-path: inset(calc(var(--shut) * 17svh) calc(var(--shut) * (50vw - var(--half))) calc(var(--shut) * 15svh) round calc(var(--shut) * 60vw) calc(var(--shut) * 60vw) 0 0); }
 .tale-top { height: 88svh; height: round(down, 88svh, 1px); } /* the first lines of the story show under it; it ends on a whole pixel, or a light line shows there */
 .tale-top > .tonight-window::after { content: ""; position: absolute; inset: auto 0 0; height: 34svh; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 58%, transparent) 52%, var(--bg)); pointer-events: none; } /* the trees stand in the dark the story is told in */
@@ -1208,7 +1229,7 @@ html[data-light="night"] .day-tick[data-dark] { --dark: #ffc77d; }
   .poster-words:has(.ways-note) > .title-3 { grid-row: 1 / span 2; }
   .poster-words:has(.ways-note) > .hook { grid-row: 3; align-self: center; }
 
-  .shelf { inset: var(--head) 0 52px; }
+  .shelf { --from: var(--head); --foot: 52px; }
   .shelf-tools { inset: 100% var(--side) auto; height: 52px; }
   .shelf-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: end; justify-items: start; text-align: left; padding-bottom: 4px; }
   .shelf-bar .title-2 { font-size: 26px; }
