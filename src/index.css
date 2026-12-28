@@ -770,7 +770,8 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 .past-state { color: var(--ink); font-size: var(--s-small); }
 .past-state:lang(bn) { font-size: 15px; }
 .past-state[data-arrived] { color: var(--soft); }
-.past[open] > .order-list { margin: 4px 0 24px 76px; padding-right: 34px; }
+.past > :is(.order-list, .cart-sum) { margin: 4px 0 0 76px; padding-right: 34px; }
+.past > .cart-sum { margin-block: 16px 24px; }
 .resume { grid-template-columns: 58px minmax(0, 1fr) auto; }
 .resume > svg { transition: translate 400ms var(--ease-out); }
 @media (hover: hover) { .past-row:hover .entry-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .resume:hover > svg { translate: 4px 0; } }
@@ -789,7 +790,7 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
   .past-row > .price { grid-area: 1 / 3; }
   .past-row > .chevron { grid-area: 1 / 4; }
   .past-state { grid-area: 2 / 2 / auto / -1; }
-  .past[open] > .order-list { margin-left: 0; }
+  .past > :is(.order-list, .cart-sum) { margin-left: 0; padding-right: 30px; }
   .resume { grid-template-columns: 52px minmax(0, 1fr) auto; }
   .door .pill { width: 100%; }
 }

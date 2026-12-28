@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { BOOKS, bookBySlug, priceFor } from "../site.config";
 import { dropPlace, erase, leave, useAccount, type Account as Reader, type PastOrder } from "../account";
 import { useLang } from "../i18n";
+import { billOf } from "../bill";
+import Sums from "../components/Bill";
 import Door from "../components/Door";
 import ReaderCard, { dayOf } from "../components/ReaderCard";
 import { Cover, Price } from "../components/Paper";
@@ -91,7 +93,7 @@ function Inside({ me, bookmarks, onOpenBook, onBooks }: { me: Reader; bookmarks:
 function Past({ order }: { order: PastOrder }) {
   const { lang, L, pick, num } = useLang();
   const slugs = [...new Set(order.items.map((i) => i.slug))], n = order.items.reduce((a, i) => a + i.qty, 0);
-  const first = pick(bookBySlug(slugs[0]).title);
+  const first = pick(bookBySlug(slugs[0]).title), bill = billOf(order.items);
   const state = order.arrived ? L("Delivered", "পৌঁছে গেছে") : order.items.some((i) => i.format === "signed") ? L("Waiting to be signed", "সইয়ের অপেক্ষায়") : L("Being packed", "প্যাক হচ্ছে");
   return (
     <details className="past">
@@ -121,6 +123,7 @@ function Past({ order }: { order: PastOrder }) {
           );
         })}
       </ul>
+      <Sums bill={bill} fee={order.total - bill.total} brief />
     </details>
   );
 }
