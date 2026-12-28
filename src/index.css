@@ -777,17 +777,28 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
   .genre-in { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 24px; }
   .genre-name { font-size: min(15.3vw, 11svh); }
   .genre-name:lang(bn) { font-size: min(14.8vw, 11svh); } /* the longest name, অন্ধকার রূপকথা, fits the narrowest phone */
-  .genre-folio { display: none; }
   .genre-words { align-self: start; padding-top: 14px; }
   /* one large cover, and the others in a column beside it, exactly as high: as large as the room under the words
      and the width of the page allow, whichever is less. `--more` is how many stand in the column */
-  .genre-books { --gap: clamp(12px, 1.8vw, 20px); --room: 100cqh; --more: 2; --across: calc((100cqw - 0.664 * var(--gap)) / 1.008); container-type: size; grid-area: 3 / 1; align-self: stretch; grid-template-columns: auto auto; place-content: end start; gap: var(--gap); margin-top: clamp(18px, 3svh, 36px); }
-  .genre-page[data-books="4"] .genre-books { --more: 3; --across: calc((100cqw - 0.552 * var(--gap)) / 0.896); }
+  .genre-books { --gap: clamp(12px, 1.8vw, 20px); --room: 100cqh; --more: 2; --across: calc((100cqw - var(--beside, 0px) - 0.664 * var(--gap)) / 1.008); container-type: size; grid-area: 3 / 1; align-self: stretch; grid-template-columns: auto auto; place-content: end start; gap: var(--gap); margin-top: clamp(18px, 3svh, 36px); }
+  .genre-page[data-books="4"] .genre-books { --more: 3; --across: calc((100cqw - var(--beside, 0px) - 0.552 * var(--gap)) / 0.896); }
   .genre-page[data-books="1"] .genre-books { grid-template-columns: auto; --more: 1; --across: 116cqw; }
   .genre-books > .entry { position: relative; --high: min(var(--room), var(--across)); width: calc((var(--high) - var(--gap) * (var(--more) - 1)) / var(--more) * 0.672); }
   .genre-books > .entry:first-child { grid-row: 1 / span var(--more); width: calc(var(--high) * 0.672); }
   .genre-pages[data-still] .genre-books { container-type: inline-size; --room: 56svh; }
-  .genre-books .entry-words { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  .genre-books .entry-words, .genre-books:lang(bn) .entry-words { position: absolute; min-height: 0; padding: 0; }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .genre-folio { display: none; }
+  .genre-books .entry-words { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* a tablet has room for the words: under the large cover, and beside the small ones, on their foot */
+@media (min-width: 768px) and (max-width: 1100px) and (orientation: portrait) {
+  .genre-folio { grid-area: 2 / 1; align-self: end; padding: 0; }
+  .genre-books { --beside: clamp(132px, 17vw, 176px); margin-bottom: 64px; }
+  .genre-books:lang(bn) { margin-bottom: 70px; }
+  .genre-books > .entry:first-child > .entry-words { top: calc(100% + 14px); left: 0; width: 100%; }
+  .genre-books > .entry:not(:first-child) > .entry-words { bottom: 0; left: calc(100% + 16px); width: calc(var(--beside) - 16px); }
 }
 @media (max-width: 767px) {
   /* a row that is pushed along with a finger, with the next cover showing at the edge */
