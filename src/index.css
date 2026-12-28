@@ -540,6 +540,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .cart-pay::before { content: ""; position: absolute; z-index: -1; inset: -64px -100vmax 0; background: linear-gradient(transparent, var(--bg) 64px); pointer-events: none; } /* the list goes out under it */
 .cart-pay > p { display: flex; align-items: baseline; gap: 14px; }
 @media (max-width: 479px) { .cart-pay { gap: 16px; } .cart-pay .pill { padding-inline: 20px; } }
+@media (max-width: 359px) { .cart-pay { flex-wrap: wrap; gap: 12px 16px; } .cart-pay .pill { flex: 1 0 auto; } }
 @media (max-width: 767px) {
   .cart { padding-top: 56svh; }
   .cart-row { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 0 18px; }
@@ -587,6 +588,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .shelf-list > * { max-width: 1120px; margin-inline: auto; }
 .list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 24px; width: 100%; min-height: 60px; padding: 6px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); text-align: left; transition: padding 400ms var(--ease-out); }
 .list-row:last-child { border-bottom: 0; }
+.shelf-list .list-row { --soft: color-mix(in srgb, currentColor 90%, transparent); }
 .list-row > span { font-family: var(--text); font-weight: 400; }
 .list-row .title-3 { font-size: 27px; } /* Bengali, on the English pages too */
 @media (hover: hover) { .shelf-list:hover .list-row:not(:hover) { color: var(--soft); } }
@@ -612,6 +614,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .ask-line > span:lang(bn) { font-size: 19px; }
 .ask:is([data-full], :focus-within) .ask-line > span { opacity: 1; }
 .ask .field { height: 60px; padding: 24px 0 2px; border: 0; }
+.checkout :is(.field, input, button) { scroll-margin-block: 150px 90px; } /* the first field that is wrong, or one reached with the keyboard, never lies under the header */
 @media (hover: hover) { .ask-line:hover { border-color: currentColor; } }
 .ask-line:focus-within { border-color: currentColor; box-shadow: 0 1px 0 currentColor; }
 .ask .field:is(:focus, :focus-visible) { outline: none; box-shadow: none; }

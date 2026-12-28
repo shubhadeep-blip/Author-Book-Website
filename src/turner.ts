@@ -242,6 +242,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
   // ── the browser turns the posters: whether the stops are in force ──
   let since = 0, place = -1; // when the page last moved, and where to
   let few = false, free = false; // `free`: this swipe goes down the page, or is too far down it to reach the shelf
+  let back = false; // and this one comes back up towards it
   let start: { finger: number; page: number } | null = null; // where a swipe began, until it is clear which way it goes
   /** For a finger: leaves only the stops next to `at`, and none of them can be run past. Without `at` all are back, and
       whatever else moves the page, a screen reader or a link, goes through them to where it was going. */
@@ -260,10 +261,12 @@ export function onePerScroll(glide: Lenis | null): Turner {
       const by = e.touches[0].clientY - start.finger, shelf = stopY(SHELF);
       if (Math.abs(by) < 2) return;
       free = start.page >= shelf - 2 && (by < 0 || start.page > shelf + 5 * winPx());
+      back = !free && start.page > shelf + 2;
       start = null;
+      if (back && !run) snap(true); // at once: a quick flick is over before the next frame
     }
     if (e.type !== "touchstart") return;
-    free = false;
+    free = back = false;
     start = { finger: e.touches[0].clientY, page: window.scrollY };
     if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
     run = null;
@@ -277,6 +280,14 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (S.mode !== "home" || run || glide?.isScrolling === "smooth") return snap(false);
     if (calm) free = false;
     if (free) return snap(false);
+    if (y > shelf + 2 && calm && back) {
+      back = false;
+      if (y < shelf + winPx() * 0.4) { // it ran out just short of the shelf: bring it the rest of the way
+        snap(false);
+        if (glide) glide.scrollTo(shelf, { programmatic: false, lerp: glide.options.lerp }); else write(shelf);
+        return;
+      }
+    }
     if (y > shelf + 2) return snap(!calm && !start); // read in peace; in force as soon as a swipe goes back up, so that it ends at the shelf
     const i = Math.round(here()), there = Math.abs(y - stopY(i)) <= 2;
     if (!there) return;
