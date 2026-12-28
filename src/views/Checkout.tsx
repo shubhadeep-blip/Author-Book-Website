@@ -190,14 +190,16 @@ export default function Checkout({ items, ordered, onOrder, onBack, onAccount }:
         </details>
 
         <form ref={form} onSubmit={submit} noValidate>
-          <fieldset>
-            <legend className="title-2">{L("Contact", "যোগাযোগ")}</legend>
+          <div className="checkout-contact">
+            <fieldset>
+              <legend className="title-2">{L("Contact", "যোগাযোগ")}</legend>
+              {ask("email", L("Email, for the receipt", "ইমেল, রসিদের জন্য"), { type: "email", inputMode: "email" })}
+              {ask("phone", L("Mobile number, for the courier", "মোবাইল নম্বর, কুরিয়ারের জন্য"), { type: "tel", inputMode: "tel", before: "+91" })}
+            </fieldset>
             <p className="label checkout-known">
               {me ? L("From your account", "আপনার অ্যাকাউন্ট থেকে") : <>{L("Have an account?", "অ্যাকাউন্ট আছে?")} <button type="button" className="link-u" onClick={() => setDoor(true)}>{L("Log in", "লগ ইন")}</button></>}
             </p>
-            {ask("email", L("Email, for the receipt", "ইমেল, রসিদের জন্য"), { type: "email", inputMode: "email" })}
-            {ask("phone", L("Mobile number, for the courier", "মোবাইল নম্বর, কুরিয়ারের জন্য"), { type: "tel", inputMode: "tel", before: "+91" })}
-          </fieldset>
+          </div>
           <fieldset>
             <legend className="title-2">{L("Delivery address", "কোথায় পাঠাব")}</legend>
             {ask("name", L("Full name", "পুরো নাম"), { className: "ask-wide" })}

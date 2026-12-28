@@ -82,7 +82,7 @@ Most will be on phones, and many inside Facebook's or Instagram's own browser. *
 | Sells | Printed books, signed copies, e-books, audio stories. Released in phases (section 5). |
 | Books he can't sell directly | Stay on the shelf. The button opens the publisher's or a partner's shop. |
 | Payment | Online by default, cash on delivery for unsigned printed books only (section 9). |
-| Accounts | Buyers get one during checkout. Free readers give only an email, and the story arrives in their inbox. |
+| Accounts | One door for old and new readers: an email address, then a 6-digit code. No password. Never needed to buy or to read (9.2). Free readers give only an email, and the story arrives in their inbox. |
 | Signature idea | The site changes at 10 PM. |
 | Who runs it | He handles stock and orders by phone. Your team handles design and new book pages. |
 | Demo | Real titles and covers, open to anyone with the link and hidden from search engines. |
@@ -105,7 +105,7 @@ The Kolkata Book Fair runs from 22 January to 3 February 2027. Show him **before
 6. The 10 PM change, with a switch so you can trigger it in the meeting
 7. "Heard it? Now read it", with five stories
 8. Typing a dedication and seeing it on the title page (already built, needs the changes in 7.6)
-9. Cart and a checkout page. Both are pretend: nothing is sent, saved or charged
+9. Cart and a checkout page. Both are pretend: nothing is sent, saved or charged. A login and an account joined them on 29 December 2026, just as pretend
 10. The Bengali switch, on the home page and those five book pages
 11. "Where to start", with the new answers
 12. Tonight's story page, with a countdown and placeholder text
@@ -146,7 +146,8 @@ A forum, reader reviews, a mobile app, delivery outside India, print on demand, 
 /new/[slug]            Opening night for a new book
 /about                 About him, press kit, contact
 /cart  /checkout  /order/[id]
-/library               Buyer's orders and downloads
+/account               Log in or sign up; then orders, where you stopped reading, and your address
+/library               What a buyer has downloaded (Phase 2). May become a part of /account
 /help                  Delivery, returns, signed copies, contact
 /privacy  /terms
 /admin                 For him and your team
@@ -383,7 +384,7 @@ Every book carries a selling status. **All start as "partner" until permission i
 
 ### 9.2 Checkout
 
-**As built for the demo** (`src/views/Checkout.tsx`): one page, no account, no code. Contact (email, mobile), address, payment, and the order with its total beside it the whole time; on a phone the order folds into one line on top.
+**As built for the demo** (`src/views/Checkout.tsx`): one page, no account needed. Contact (email, mobile), address, payment, and the order with its total beside it the whole time; on a phone the order folds into one line on top.
 
 - A PIN code fills in the state, and the city where a district is one city (`src/pin.ts`). Both can be changed, and what was typed by hand is never replaced.
 - **Three strengths of words:** headings and what is typed or chosen are the darkest, everything else is quieter, and a price is bold only where it is the total. The name of a field moves up out of the way when it is filled.
@@ -394,7 +395,18 @@ Every book carries a selling status. **All start as "partner" until permission i
 - Nothing is sent, saved or charged, and the page says so at the top and after paying. "Fill in an example" types in a made-up reader, for the pitch.
 - Then a thank-you, which says what would happen next in the real shop, and the cart is empty.
 
-**In the real shop**, in this order: phone or email, address, delivery, payment. A 6-digit code confirms the phone only where cash is chosen, and creates the account for whoever wants one. No sign-up page and no password.
+**In the real shop**, in this order: phone or email, address, delivery, payment. A 6-digit code confirms the phone only where cash is chosen.
+
+**The account, as built for the demo** (`src/components/Door.tsx`, `src/views/Account.tsx`, `src/account.ts`):
+
+- **One door.** Email, then a 6-digit code. Whoever has an account is in; whoever is new is asked for a name, and has one. Nobody has to know which of the two they are, and there is no password to forget, to steal or to reset.
+- **Never in the way.** Everything can be read and bought without it. The checkout offers it beside "Contact", in a dialog, so nothing typed is lost; it fills in only what is still empty. The thank-you page offers to keep the order, and needs the code alone, because it knows the email and the name.
+- **What it is good for:** orders and how far they have come, the page where you stopped reading, and an address typed only once. Log out, remove the address, and delete it all, without having to ask anybody.
+- **It is a concept, and says so.** No email is sent, so the code is shown on the page. The account lives in the memory of the open page: reloading or closing it forgets everything, and nothing is written to the visitor's device.
+- "Fill in an example" is a made-up reader who has two orders already, for the pitch.
+- The reader's card beside it is the card of a lending library. It fills in as you type, and is stamped with the day the account was made.
+
+**To make it real**, once he has said yes: a login service that sends the codes and keeps the accounts (Shopify's, or Supabase if he refuses a monthly fee: section 13), an address for the site to send email from, a limit on how many codes can be asked for and tried, the privacy page, and a line that accounts are for adults. Only `src/account.ts` and the steps in `Door.tsx` have to change.
 
 - Payment page works for UPI, cards and net banking.
 - Show the full total, including delivery, in the cart before checkout starts.

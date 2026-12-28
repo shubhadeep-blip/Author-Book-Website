@@ -1,6 +1,6 @@
 # Hand-over: start here
 
-Last updated 28 December 2026. It is brought up to date with every "Good to go" (section 9), so the next person can pick it up.
+Last updated 29 December 2026. It is brought up to date with every "Good to go" (section 9), so the next person can pick it up.
 
 [`PRD.md`](PRD.md) says what the site is and why it works as it does. This file says where the work stands, what has been settled, and what comes next.
 
@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **29 December 2026, after midnight.** Log in and sign up, as a concept like the checkout: an email address, a 6-digit code, no password. Behind it an account with orders, where you stopped reading, and the address. It is in the header and the menu, fills in the checkout, and can keep an order after paying. Buying still needs no account. Nothing is sent or saved, and a reload forgets it all. The rest of the site is as it was.
 - **28 December 2026, in the evening.** Scrolling on phones, after trouble was reported from a real one. Found in tests: when the address bar slid away, the page could be thrown back to the shelf, and our code and the phone both tried to move it. Now the phone turns the posters itself, one swipe one book. The phone footer was turned over, so that the site ends on his name, him and the lamp. The checkout was audited and made calmer on every screen: three strengths of words, logos of four UPI apps to tap, no descriptions under the other ways to pay. The price of the three horror books is smaller. Otherwise the home page on a computer is as it was, but for slightly darker small print in two places.
 - **28 December 2026, by day.** Phones and tablets, section by section; the site on a computer was left as it is, and compared picture by picture to prove it. The posters and the shelf now scroll with the finger instead of behind it, nothing is drawn while they leave, and the address bar no longer opens gaps. Genres fill the page on phones and tablets, large tablets held upright get the tablet's layout, one swipe on the shelf is one book, and no sign of a Bengali title hides behind its book there; for that, titles on tablets and sideways phones are a little smaller. The one change on a computer: with animations turned off, a hard scroll no longer runs past the shelf. Tested on simulated phones only (section 3, point 1).
 - **28 December 2026, after midnight.** The genres were built again as a magazine, a page to each genre, which the team chose out of three new versions (the others are kept, below). The checkout is a real page now instead of a pop-up. The footer fits one window, nothing in it is cut off or touches, it has links and a way back to the top, and by night it is a dark room where only the lamp shows the brick wall. Two old faults went with it: pop-ups gave the keyboard its place back nowhere, and on a phone "back" missed the place by a third of a window.
@@ -29,7 +30,7 @@ Newest first, one line or two each. Keep the last ten.
 
 ### Waiting for an answer
 
-- **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, and now the whole checkout. A fluent reader should look at them.
+- **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, the whole checkout, and now the login and the account. A fluent reader should look at them.
 - **The UPI logos.** Three come from open sets of icons. BHIM's was drawn by us, its colours from memory: compare it with the real one. All four belong to their owners; the real shop would take them from its payment company.
 - **The offer of three books.** 10% off is our own suggestion (PRD 9.4), and he has not seen it. It is one number: `SET.off` in `src/site.config.ts`.
 - **His photograph.** It was cut from a public event poster, and we don't have the rights to it. Ask him for one of his own: a larger one would also be sharper. It is `src/assets/him/sayak-aman.webp`: cut out by hand along his outline, on nothing, and otherwise as it was taken. A new one needs the same crop, with his arm reaching the left edge.
@@ -69,6 +70,7 @@ npx tsc --noEmit -p . && npm run build
 
 Each of these was thought of and put aside. Ask before starting one.
 
+- A real login. It needs a service that sends the codes, a privacy page, and his yes (PRD 9.2)
 - Other Bengali fonts
 - A README
 - A design system document (`stripe-press-analysis.md` was measured for it)
@@ -81,7 +83,7 @@ He has not agreed to anything, so these matter more than any design point.
 
 - **Never write prose, quotes, dedications or notes and present them as his.** The sample pages use Rabindranath Tagore's "Kshudhita Pashan", which is out of copyright, and must keep naming him (`src/standIn.ts`).
 - **His photograph is not ours.** Don't alter his face or body, and use it nowhere but in this demo.
-- **No payments and no personal details.** The checkout looks real and is not: it checks what is typed, then forgets it. It must keep saying so at the top and after paying, and must never ask for a card or an account number. The email forms send nothing.
+- **No payments and no personal details.** The checkout looks real and is not: it checks what is typed, then forgets it. It must keep saying so at the top and after paying, and must never ask for a card or an account number. The email forms send nothing. **The login is a concept too:** the account is in the memory of the open page and nowhere else. Don't store it, not even in the browser, and don't connect it to a service before he has said yes.
 - **Hidden from search engines** (`index.html` and `vercel.json`).
 - **The footer always says "Concept, not an official site."** Every version of it.
 - Covers belong to the publishers. If he says no, take the site down.
@@ -122,6 +124,7 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Books, prices, rooms, stories, order, which genre section and footer show | `src/site.config.ts` |
 | The genres on the home page, all four versions | `src/sections/rooms/` |
 | Checkout, and what an order costs (the cart uses the same sum) | `src/views/Checkout.tsx`, `src/bill.ts`, `src/pin.ts` |
+| Logging in, and the account | `src/account.ts` (what is known, and the made-up reader), `src/components/Door.tsx` (email, code, name), `src/views/Account.tsx`, `src/components/ReaderCard.tsx` |
 | The UPI apps and their logos | `src/components/UpiApps.tsx` |
 | Colours of each book, room and section | `src/ink.ts` |
 | Paintings and their credits | `src/scenes.ts`, `src/assets/scenes/` |
@@ -163,6 +166,7 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **An address bar sliding away is a `resize`.** Never put the page back to a place on that event without checking that the width changed.
 - **The stops must be restored when the page comes to rest, not when the next finger lands:** that is too late for a quick flick.
 - **A field needs letters of 16px or more on a phone,** or an iPhone zooms the whole page in when it is tapped.
+- **In a `<fieldset>`, `position: absolute` measures from below its `<legend>`,** not from the top. What stands across from the heading goes outside it (`.checkout-contact`).
 - **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
 - **A sign under a Bengali letter must never hide behind the book:** ফুল (flower) then reads as ফল (fruit). `Deck.tsx` measures for it.
 - Some installed packages are not used by the site (react-query, react-form, react-router, zod, drei). They were left on purpose and are not sent to visitors.

@@ -607,13 +607,14 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .checkout, .account { position: relative; z-index: 30; display: grid; gap: 0 9%; max-width: 1240px; min-height: 100svh; margin-inline: auto; padding: calc(var(--head) + clamp(20px, 5svh, 56px)) var(--side) 96px; }
 html[data-light="night"] :is(.checkout, .account, .door) { --bad: #ff9d84; }
 .quiet-note { margin-top: 8px; text-wrap: pretty; }
-.quiet-note > button { display: inline-block; margin-block: -11px; padding-block: 11px; color: var(--ink); }
-.checkout fieldset { position: relative; display: grid; gap: 14px 32px; margin-top: 48px; }
+.quiet-note > button { display: inline-block; margin-block: -12px; padding-block: 12px; color: var(--ink); }
+.checkout fieldset { display: grid; gap: 14px 32px; margin-top: 48px; }
 .checkout legend { margin-bottom: 4px; }
 .checkout legend:lang(bn) { margin-bottom: 8px; }
-.checkout-known { position: absolute; z-index: 1; top: 4px; right: 0; } /* across from the heading, whose own box runs the whole width */
+.checkout-contact { position: relative; }
+.checkout-known { position: absolute; top: 4px; right: 0; } /* across from the heading. A fieldset would measure from below its heading, so this stands outside it */
 .checkout-known:lang(bn) { top: 7px; }
-.checkout-known > button { display: inline-block; margin-block: -11px; padding-block: 11px; color: var(--ink); }
+.checkout-known > button { display: inline-block; margin-block: -12px; padding-block: 12px; color: var(--ink); }
 /* A field is one line with its name on it. As soon as it is typed in, the name moves up out of the way and gets smaller. */
 .ask { position: relative; }
 .ask > label { position: absolute; z-index: 1; left: 0; top: 27px; font-size: var(--s-ui); line-height: 1.4; letter-spacing: var(--tight); white-space: nowrap; color: var(--soft); transform-origin: 0 0; transition: transform 320ms var(--ease-out); pointer-events: none; }
@@ -712,7 +713,7 @@ html[data-light="night"] :is(.checkout, .account, .door) { --bad: #ff9d84; }
 .door .ask { width: 100%; margin-top: 18px; }
 .door .pill { min-width: 200px; margin-top: 30px; }
 .door-end { margin-top: 18px; text-wrap: pretty; }
-.door-end > button, .account .link-u { display: inline-block; margin-block: -11px; padding-block: 11px; }
+.door-end > button, .account .link-u { display: inline-block; margin-block: -12px; padding-block: 12px; }
 .door-email { overflow-wrap: anywhere; color: var(--ink); }
 /* six places for six figures. There is one field, and it lies over all of them */
 .code { position: relative; width: 100%; margin-top: 26px; }
