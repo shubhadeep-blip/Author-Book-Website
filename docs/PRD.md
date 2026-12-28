@@ -168,7 +168,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 
 - **On the four posters, one scroll is one book.** However hard the flick, it moves to the next poster and stops there; from the last one it moves to the shelf. The next scroll counts as soon as the book has come to rest. It is the same with a wheel, a trackpad, a finger and the keys. Coming back up, a scroll stops at the shelf first.
 - **From the shelf down the page scrolls freely.** It goes exactly as far as it is scrolled, eased, and nothing locks or pulls it.
-- On the shelf: click a book, drag or swipe the row, use the arrow keys, or the arrow at either edge of the window.
+- On the shelf: click a book, drag or swipe the row, use the arrow keys, or the arrow at either edge of the window. On a phone one swipe moves one book, and a spine shows on either side of the one in front.
 - On a book's own page: the arrow keys, or the same two arrows.
 - The lower corners carry tonight's line and the way to all the books, level with the button in the middle.
 
@@ -196,7 +196,7 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 The shelf is one row with a gap between groups. Under it the genres have a section of their own. There are three versions to choose from, and the one before (`SHOWN.rooms`, or `?rooms=1` to `4` in the address):
 
 1. **Contents page.** All six names in one list, like the contents of a magazine, and beside it the books of the one that is chosen: the first large, exactly as high as the list, the others small on the same line. Pointing at a name, pressing it, or the arrow keys change the books and the colour of the page. One window high. On a phone the books stand on top and the list lies under the thumb.
-2. **Magazine** (shown, chosen on 28 December 2026). A whole page to each genre, in its own colours; the next one slides over it. The name is at the head, the books on the foot, always on one line; a book by itself is large. Six windows of scrolling. On a phone the covers stand without words under them, and the first of three is as high as the other two together.
+2. **Magazine** (shown, chosen on 28 December 2026). A whole page to each genre, in its own colours; the next one slides over it. The name is at the head, the books on the foot, always on one line; a book by itself is large. Six windows of scrolling. On phones and tablets held upright the first cover is large and the others stand in a column beside it, without words under them, and together they fill the page.
 3. **Catalogue.** Every book on one page, in rows by genre.
 4. **As it was.** The names pass one after another as you scroll, with the covers around them.
 
@@ -569,7 +569,7 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 
 **The book stands in the middle and the words arrange themselves around it.**
 
-- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); every book stands at the same height, a little over the foot of its title, and only a small screen may lower one slightly. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book: a sign may lose a twenty-fifth of the letter's size at most, or ফুল (flower) would read as ফল (fruit). One exception, asked for on 27 December 2026: on the first poster the book covers the end of the tail of ঘু, so that it stands as high as the other three. The loop of the sign stays in view (`DEEP` in `src/components/Deck.tsx`).
+- On a poster the title stands above the book, whole and in the middle, as large as the poster allows, and the book stands in front of its feet. The four featured titles share one size, the largest that fits all four (on a phone a long one may be a little smaller); every book stands at the same height, a little over the foot of its title, and only a small screen may lower one slightly. It never parts around the book. Every title is centred by its visible ink, has the same space between words in both languages, and is the same size as the others unless it is too long. It breaks into lines only where the window is narrow. No letter or vowel sign is ever lost behind the book: a sign may lose a twenty-fifth of the letter's size at most, or ফুল (flower) would read as ফল (fruit). One exception, asked for on 27 December 2026: on the first poster the book covers the end of the tail of ঘু, so that it stands as high as the other three. The loop of the sign stays in view (`DEEP` in `src/components/Deck.tsx`). On phones and tablets there is no exception: the whole loop would go in, so there the book stands a little lower instead.
 - In the sections, words part around the book as on a magazine spread: the large title on one side, the short text on the other. On narrow screens they stack, with the book between them.
 - Long passages are left-aligned, in a column that stands in the middle. Only short lines are centred.
 - Figures that turn are each given the width of the figure shown, so a number is always evenly spaced.
@@ -579,6 +579,8 @@ Sentence case everywhere. No brackets, no all capitals, no `+ plus signs +`.
 - One action has one name everywhere: "See the book", "Look inside", "Add to cart", "See it in the book".
 - Each screen carries as few separate pieces as it can: one name to a row in the list of stories, one line at the foot of a poster, no label that the shape of the thing already gives.
 - Low windows, such as a phone held sideways, have a layout of their own: caption left, buttons right, book between.
+- **Four layouts:** phone (up to 767px), tablet (768 to 1100px, held upright), low window (up to 500px high), and wide. A large tablet held upright is a tablet, not a computer.
+- On a phone or a tablet a section fills the whole screen when the browser's address bar slides away, and nothing jumps when it does.
 
 ### Rules for Bengali
 

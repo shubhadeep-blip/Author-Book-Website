@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **28 December 2026, by day.** Phones and tablets, section by section; the site on a computer was left as it is, and compared picture by picture to prove it. The posters and the shelf now scroll with the finger instead of behind it, nothing is drawn while they leave, and the address bar no longer opens gaps. Genres fill the page on phones and tablets, large tablets held upright get the tablet's layout, one swipe on the shelf is one book, and no sign of a Bengali title hides behind its book there.
 - **28 December 2026, after midnight.** The genres were built again as a magazine, a page to each genre, which the team chose out of three new versions (the others are kept, below). The checkout is a real page now instead of a pop-up. The footer fits one window, nothing in it is cut off or touches, it has links and a way back to the top, and by night it is a dark room where only the lamp shows the brick wall. Two old faults went with it: pop-ups gave the keyboard its place back nowhere, and on a phone "back" missed the place by a third of a window.
 - **27 December 2026, later still.** "Let's go" was settled as the words for catching up at the start of a turn, and written into `CLAUDE.md` so neither Claude mistakes it for "Good to go", which publishes.
 - **27 December 2026, at night.** An audit of every section and every word. English now has seven sizes of type instead of twenty; Bengali kept its own. Prices are bold. "Signed by Sayak" has a straight book and a button to buy. "Tonight" says at one glance what it is. The painting gave way to three horror books for 10% less. "Where to start" has a heading and two lists. Clubby names became plain ones ("Browse by genre", "Audio stories"). The footer was built again: a new cut-out, a brick wall, his name beside him.
@@ -56,7 +57,7 @@ npx tsc --noEmit -p . && npm run build
 
 ## 3. Next, in this order
 
-1. **Try it on a real Android phone**, on mobile data and inside Facebook's browser. Nobody has yet. Every measurement so far comes from a simulated phone.
+1. **Try it on a real Android phone and an iPhone**, on mobile data and inside Facebook's browser. The phone version was rebuilt on 28 December 2026 and measured on simulated phones only. Look at three things: does the page follow the finger, does anything jump when the address bar slides away, does the phone get warm.
 2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They are real recordings now, but were chosen and cut by measurement: nobody has listened to them on the site yet.
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
 4. **Look at the genres on a computer and settle them** (above), then clean up.
@@ -94,6 +95,7 @@ He has not agreed to anything, so these matter more than any design point.
 | Buttons | Four kinds: filled, outlined, underlined, round. One filled one to a screen |
 | Poster titles | All four in one size, whole and centred above the book, by day and by night |
 | Scrolling | **On the four posters and the shelf, one scroll is one step**, however hard the flick. Everything below scrolls freely |
+| Phones and tablets | Animations and words are the same as on a computer: make them lighter, don't leave them out |
 | Order of the books | One order everywhere: `SHELF` in `src/site.config.ts` |
 | Way back | Every nested page has one, top left, and it returns to the exact place |
 | Timeline rail and radio dial | Taken out: they made the middle feel tight |
@@ -152,6 +154,10 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **A new drawing on a book's page** must wait for the fonts, or it is kept in the wrong typeface.
 - **Look for a class name before using it.** All styles share one file. A kept footer and the book page both used `.spread`, and for a while every book lost its right-hand page.
 - **What decides a section's height must be known on the first render.** "Back" goes to its place at that moment; a section that grows a frame later pushes everything under it away.
+- **On a phone the window has two heights,** with the address bar and without. `100svh` is the small one: a section of that height leaves a strip open at its foot once the bar is gone. Use `var(--win)` in the styles and `winPx()` in the code for what has to fill the screen, and never `innerHeight`, which changes in the middle of a scroll.
+- **On phones and tablets the posters and the shelf lie on the page** (`Pinned` in `App.tsx`, `.pinned` in `index.css`), and the browser moves them. On a computer our own code does, so that both can be as smooth as they are. `TOUCH` in `src/stageState.ts` says which it is. Anything that moves with the page must not be moved a second time there.
+- **Only the posters and the shelf may hold a finger back.** A touch listener that can stop the scroll makes every swipe wait for our code (`hold()` in `src/turner.ts`).
+- **A field needs letters of 16px or more on a phone,** or an iPhone zooms the whole page in when it is tapped.
 - **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
 - **A sign under a Bengali letter must never hide behind the book:** ফুল (flower) then reads as ফল (fruit). `Deck.tsx` measures for it.
 - Some installed packages are not used by the site (react-query, react-form, react-router, zod, drei). They were left on purpose and are not sent to visitors.
@@ -159,6 +165,8 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 **When testing**
 
 - There are no automated tests in the repository. Changes were checked with browser scripts and by looking at pictures: 1440 × 860, 1920 × 1080, 768 × 1024, 844 × 390 and 390 × 844, in both languages, by day and by night, and with reduced motion.
+- For phones, test with the picture put together as a phone does it: `chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--use-vulkan=swiftshader", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] })`. The plain way shows cuts and gaps that are not there.
+- To compare two versions picture by picture, let everything come to rest first (30 seconds for the shelf): until then even one version differs from itself.
 - Without a graphics card the 3D is slow. Wait 10 seconds or more before a screenshot, or the book will still be on its way and seem to cover the words.
 - Run anything that measures scrolling or speed by itself. Several 3D pages at once give false failures.
 - To start in a given state: `localStorage["sa-lang"] = '"bn"'` for Bengali, `sessionStorage["sa-light"] = "night"` or `"day"` for the light.

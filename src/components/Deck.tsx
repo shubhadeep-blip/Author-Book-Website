@@ -6,7 +6,7 @@ import { DECK, type Parts } from "../motion";
 import { outlineAt, pileTop } from "../poses";
 import { isPale, lit, wear } from "../ink";
 import { useLang } from "../i18n";
-import { headPx, type Mode } from "../stageState";
+import { headPx, TOUCH, type Mode } from "../stageState";
 import { clearanceOf, onFonts, outlineOf, titleFace, widthOf } from "./Lettering";
 import { Buy } from "./Paper";
 
@@ -131,7 +131,13 @@ function fit(book: Book, { top, height, w, h }: Place, most: number) {
     for (let size = Math.min((w - side * 2) / Math.max(...lines.map((l) => widthOf(l, "bn"))), most); size > best.size; size *= 0.985) {
       const foot = Math.min(top + height * 0.2, ...feet.map(({ x, low }) => edge.top(x * size) - (low > SIGN ? low - SIGN : -TUCK) * size));
       const need = Math.max(...heads.map(({ x, high }) => ceiling(x * size) - foot + ((lines.length - 1) * line + high) * size));
-      if (need <= height * DROP) best = { size, line, foot: foot + Math.max(0, need), drop: Math.max(0, need - DEEP * size), lines };
+      if (need > height * DROP) continue;
+      const at = foot + Math.max(0, need);
+      // on a phone or a tablet the windows are so short that the signs themselves would go in: there the book stands lower instead
+      const signs = TOUCH ? Math.min(...feet.map(({ x, low }) => (low > SIGN ? edge.top(x * size) - (low - SIGN) * size : Infinity))) : Infinity;
+      const drop = Math.max(0, need - DEEP * size, at - signs);
+      if (TOUCH && w >= 560 && drop > height * 0.055) continue; // a tablet, or a phone on its side, has less room under the book
+      best = { size, line, foot: at, drop, lines };
     }
   }
   return best;
