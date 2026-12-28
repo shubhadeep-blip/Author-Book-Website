@@ -80,8 +80,9 @@ html[data-posters]:not([data-native]) { touch-action: pinch-zoom; } /* a finger 
 /* On a phone the browser turns them itself, and no swipe passes more than one. Under the shelf the page is free: its last stop is as long as the rest of it. */
 html[data-stops] { scroll-snap-type: y mandatory; }
 html[data-native][data-posters] { touch-action: pan-y pinch-zoom; } /* across, a finger turns the book */
-.stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start none; scroll-snap-stop: always; pointer-events: none; }
+.stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start none; pointer-events: none; }
 .stop[style*="bottom"] { height: auto; }
+.stop:not([style*="top"]) { bottom: 0; height: 1px; scroll-snap-align: end none; } /* the very end of the page: half a pixel short of it, the shelf would be the nearest place to stop */
 main:has(> .stop) { position: relative; } /* what they are measured in */
 html[data-posters]:not([data-slow]) { transition: none; } /* the posters have inks of their own: fading the page behind them would restyle all of it, frame after frame */
 html[data-leaf]:not([data-slow]) { transition: background-color var(--dusk) ease; }
@@ -600,13 +601,15 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .checkout-note > button { display: inline-block; margin-block: -11px; padding-block: 11px; color: var(--ink); }
 .checkout fieldset { display: grid; gap: 14px 32px; margin-top: 48px; }
 .checkout legend { margin-bottom: 4px; }
+.checkout legend:lang(bn) { margin-bottom: 8px; }
 /* A field is one line with its name on it. As soon as it is typed in, the name moves up out of the way and gets smaller. */
 .ask { position: relative; }
 .ask > label { position: absolute; z-index: 1; left: 0; top: 27px; font-size: var(--s-ui); line-height: 1.4; letter-spacing: var(--tight); white-space: nowrap; color: var(--soft); transform-origin: 0 0; transition: transform 320ms var(--ease-out); pointer-events: none; }
 .ask > label:lang(bn) { top: 25px; font-size: 17px; letter-spacing: 0; }
 .ask:is([data-full], :focus-within) > label { transform: translateY(-23px) scale(0.875); }
 .ask-line { display: flex; border-bottom: 1px solid color-mix(in srgb, currentColor 46%, transparent); } /* one line under all of it, "+91" too */
-.ask-line > span { padding: 27px 10px 0 0; font-size: var(--s-ui); line-height: 1.4; color: var(--soft); opacity: 0; transition: opacity 200ms ease; }
+.ask-line > span { display: flex; align-items: center; height: 60px; padding: 24px 10px 2px 0; font-size: var(--s-ui); letter-spacing: var(--tight); color: var(--soft); opacity: 0; transition: opacity 200ms ease; }
+.ask-line > span:lang(bn) { font-size: 19px; }
 .ask:is([data-full], :focus-within) .ask-line > span { opacity: 1; }
 .ask .field { height: 60px; padding: 24px 0 2px; border: 0; }
 @media (hover: hover) { .ask-line:hover { border-color: currentColor; } }
@@ -641,7 +644,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 @media (hover: hover) { .pay:not([data-off]) > label:hover .pay-name { color: inherit; } .pay:not([data-off]) > label:hover > input:not(:checked) { border-color: currentColor; background: color-mix(in srgb, currentColor 12%, transparent); } } /* a tint, not a dot: only the one that is chosen has a dot */
 .pay[data-off] > label { cursor: not-allowed; }
 .pay[data-off] :is(input, .pay-name) { opacity: 0.6; }
-.upi { display: flex; gap: 10px; }
+.upi { display: flex; gap: 10px; padding-block: 13px; }
 .upi > button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(35 26 18 / 0.1); transition: box-shadow 220ms ease, scale 420ms var(--ease-out), opacity 300ms ease; }
 .upi > button > svg { display: block; height: auto; }
 .upi > button[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 4.5px var(--ink); }
@@ -665,7 +668,8 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .order-fold[open] { padding-bottom: 20px; }
 .order-fold > summary { display: flex; align-items: center; gap: 14px; min-height: 52px; cursor: pointer; }
 .order-fold > summary > :last-child { margin-left: auto; }
-.order-fold[open] .order-list { margin-top: 12px; }
+.order-fold[open] .order-list { margin-top: 8px; }
+.order-fold[open] > summary > :is(.order-pile, :last-child) { display: none; } /* open, the list under it shows the same */
 .order-pile { display: flex; }
 .order-pile > .cover { width: 26px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 4px 8px -3px rgb(0 0 0 / 0.4); }
 .order-pile > .cover + .cover { margin-left: -13px; }
@@ -1124,7 +1128,7 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
    Everything is measured by how tall he is, and all of it fits one window. By day it is a flat poster. By night the
    room is dark, and the lamp is the only light: it shows the bricks, and falls on his name and on him from the right. */
 .foot-page[data-version="1"] { --soft: color-mix(in srgb, currentColor 92%, transparent); align-content: end; padding-block: clamp(40px, 9svh, 110px) 26px; overflow: clip; } /* on red the usual quieter shade is too weak to read */
-.desk { --him: min(51svh, 27vw, 640px); --lamp: calc(var(--him) * 0.8); --em: 5.4; display: grid; width: 100%; }
+.desk { --him: min(51svh, 27vw, 640px); --lamp: calc(var(--him) * 0.8); --lamp-right: max(0px, calc(var(--side) - 12px)); --em: 5.4; display: grid; width: 100%; }
 .desk:lang(bn) { --em: 4.4; }
 .desk-scene { position: relative; height: var(--him); margin-inline: calc(var(--side) * -1); }
 .desk-him { position: absolute; inset: 0; clip-path: inset(-20% 0 0); color: var(--accent); text-align: left; }
@@ -1143,9 +1147,10 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 .desk-name > :last-child { --from: rgb(255 226 190 / 0.44); --to: #ffe9cb; }
 .desk[data-lit] .desk-name { color: #75665f; }
 .desk[data-lit] .desk-name > .lettering::after { opacity: 1; }
-.desk-lamp { position: absolute; right: max(0px, calc(var(--side) - 12px)); bottom: calc(var(--lamp) * -0.025); /* its foot stands on the line */ width: var(--lamp); color: var(--ink); }
+.desk-lamp { position: absolute; right: var(--lamp-right); bottom: calc(var(--lamp) * -0.025); /* its foot stands on the line */ width: var(--lamp); color: var(--ink); }
 .desk-switch { display: block; width: 100%; border-radius: 12px; }
-.desk-switch:focus-visible { outline-offset: -16px; border-radius: 28px; }
+.desk-switch:focus-visible { outline: none; }
+.desk-switch:focus-visible + .desk-says { outline: 2px solid currentColor; outline-offset: 7px; border-radius: 3px; } /* not a box round the lamp: what the keyboard would do is said there */
 .desk-switch > svg { display: block; width: 100%; overflow: visible; }
 .desk-hold { cursor: grab; touch-action: none; }
 .desk-hold:active { cursor: grabbing; }
@@ -1163,11 +1168,12 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 /* the desk: a letter on the left, where else to go on the right, and the small print along its edge */
 .desk-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3.4svh, 34px) 40px; width: 100%; padding-top: clamp(22px, 3.8svh, 40px); text-align: left; }
 .desk-top::before { content: ""; position: absolute; inset: 0 calc(var(--side) * -1) auto; height: 1px; background: currentColor; opacity: 0.55; } /* the edge of the desk */
-.desk[data-lit] .desk-top::before { opacity: 1; background: radial-gradient(circle calc(var(--lamp) * 3.4) at calc(100% - var(--side) + 12px - var(--lamp) / 2) 0, #ffdcae, rgb(255 206 140 / 0.42) 34%, rgb(255 206 140 / 0.16) 78%); }
-.desk-top::after { content: ""; position: absolute; z-index: -1; right: calc(var(--side) * -1); top: 0; width: calc(var(--lamp) * 5); max-width: 100vw; height: 100%; background: radial-gradient(ellipse calc(var(--lamp) * 2.1) 90% at calc(100% - var(--side) + 12px - var(--lamp) / 2) 0, rgb(255 190 120 / 0.2), rgb(255 180 110 / 0.09) 38%, rgb(255 170 100 / 0.025) 70%, transparent); opacity: 0; transition: opacity 120ms ease; pointer-events: none; }
+.desk[data-lit] .desk-top::before { opacity: 1; background: radial-gradient(circle calc(var(--lamp) * 3.4) at calc(100% - var(--lamp-right) - var(--lamp) / 2) 0, #ffdcae, rgb(255 206 140 / 0.42) 34%, rgb(255 206 140 / 0.16) 78%); }
+.desk-top::after { content: ""; position: absolute; z-index: -1; right: calc(var(--side) * -1); top: 0; width: calc(var(--lamp) * 5); max-width: 100vw; height: 100%; background: radial-gradient(ellipse calc(var(--lamp) * 2.1) 90% at calc(100% - var(--lamp-right) - var(--lamp) / 2) 0, rgb(255 190 120 / 0.2), rgb(255 180 110 / 0.09) 38%, rgb(255 170 100 / 0.025) 70%, transparent); opacity: 0; transition: opacity 120ms ease; pointer-events: none; }
 .desk[data-lit] .desk-top::after { opacity: 1; animation: strike 560ms 90ms linear backwards; }
 .desk-top > .letter { max-width: none; margin: 0; text-align: left; }
 .desk-top > .letter > .letter-row { max-width: 520px; margin: 12px 0 0; }
+.short { display: none; }
 .desk-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; justify-items: start; }
 @media (max-width: 559px) { .desk-links > :nth-child(n + 5) { grid-column: 1 / -1; } }
 .desk-print { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 40px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
@@ -1181,13 +1187,37 @@ html[data-light="night"] .checkout { --bad: #ff9d84; }
 /* in a tall window his name stands over him, from edge to edge */
 @media (max-width: 1100px) and (orientation: portrait) {
   .foot-page[data-version="1"] { padding-top: calc(var(--head) + 10px); }
-  .desk { --him: min(72vw, 33svh); --lamp: calc(var(--him) * 0.58); }
-  .desk-scene { height: calc(var(--him) + var(--size) * 0.86); --size: calc((100vw - var(--side) * 2) / var(--em)); }
+  .desk { --him: min(72vw, 33svh); --lamp: calc(var(--him) * 0.8); --lamp-right: calc(var(--side) - var(--lamp) * 0.29); } /* its shade ends where the words do */
+  .desk-scene { height: calc(var(--him) + var(--size) * 1.16); --size: calc((100vw - var(--side) * 2) / var(--em)); } /* room for the tail of the y above his hair */
+  .desk:lang(bn) .desk-scene { height: calc(var(--him) + var(--size) * 1.3); }
   .desk-man { left: -5vw; }
   .desk-name { inset: 0 var(--side) auto; justify-content: space-between; gap: 0; --size: inherit; }
-  .desk-lamp { right: 0; }
   .desk-says { right: var(--side); }
 }
+/* A phone. A poster on top: his name, him, his lamp, and nothing else. Under the edge of the desk three things, each quieter
+   than the one before: the letter, on one line; where else to go; and what this site is. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .foot-page[data-version="1"] { padding-bottom: 22px; }
+  .desk { --him: min(76vw, 40svh); }
+  .desk-says { inset: calc(100% + 14px) var(--side) auto auto; width: max-content; max-width: none; text-align: right; } /* a caption, under the picture it belongs to */
+  .desk-top { gap: 0; padding-top: 68px; }
+  .desk-top > .letter > .title-1:not(:lang(bn)) { font-size: var(--s-name); line-height: 1.25; letter-spacing: -0.02em; }
+  .desk-top > .letter > .letter-row { gap: 0; max-width: none; margin-top: 2px; border-bottom: 1px solid color-mix(in srgb, currentColor 60%, transparent); }
+  .desk-top .letter-row:focus-within { border-color: currentColor; box-shadow: 0 1px 0 currentColor; }
+  .desk-top .letter-row > .field { min-height: 56px; border: 0; box-shadow: none; }
+  .desk-top .letter-row > .pill { min-height: 56px; margin-right: -2px; padding: 0 2px 0 16px; border: 0; border-radius: 6px; background: none; color: var(--ink); }
+  .desk-top .letter-state { margin-top: 8px; }
+  .desk-links { gap: 0 20px; margin-top: 14px; }
+  .desk-links .act { text-decoration: none; }
+  .desk-links > :nth-child(n + 5) { grid-column: auto; }
+  .desk-links .long { display: none; }
+  .desk-links .short { display: inline; }
+  .desk-print { position: relative; gap: 0; margin-top: 18px; padding-top: 0; border: 0; }
+  .desk-print > p { padding-top: 0; }
+  .desk-print .concept { display: flex; align-items: center; min-height: 44px; font-weight: 400; color: var(--ink); }
+  .desk-print > .act { position: absolute; top: 0; right: 0; flex-direction: row-reverse; font-size: inherit; font-weight: 400; text-decoration: none; }
+}
+@media (max-width: 339px) { .desk-print > .act { position: static; } }
 
 /* 2: a postcard, painted on one side */
 .post { display: grid; justify-items: center; gap: 22px; width: 100%; }

@@ -56,6 +56,7 @@ export default function Home({
       <h1 className="sr-only">{L("Books by Sayak Aman", "সায়ক আমানের বই")}</h1>
       {/* where a swipe may come to rest: on a poster, on the shelf, and anywhere below it */}
       {NATIVE && STOPS.map((at, i) => <i key={i} className="stop" style={{ top: `${(at * SECTION * 100).toFixed(3)}svh`, bottom: i === STOPS.length - 1 ? 0 : undefined }} aria-hidden />)}
+      {NATIVE && <i className="stop" aria-hidden />}
       {/* the scroll length that carries the books, the shelf’s arrival and its rest */}
       <div style={{ height: `calc(${SECTION * PINNED * 100}svh + var(--win))` }}>
       <div ref={(el) => { DECK.pin = el; }} style={{ height: "100svh" }} />

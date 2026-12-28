@@ -11,7 +11,7 @@
 // out: they must not catch the page while a link carries it past them, nor while it is being read.
 import type Lenis from "lenis";
 import { LAST, panelAt, panelY, shelfRestY, heroRestY } from "./motion";
-import { NATIVE, S, clamp01 } from "./stageState";
+import { NATIVE, S, clamp01, winPx } from "./stageState";
 
 /** The shelf comes after the last poster. */
 const SHELF = LAST + 1;
@@ -241,16 +241,30 @@ export function onePerScroll(glide: Lenis | null): Turner {
 
   // ── the browser turns the posters: whether the stops are in force ──
   let since = 0, place = -1; // when the page last moved, and where to
-  let few = false;
-  /** Leaves only the stops next to `at`; without it, all of them are back. */
+  let few = false, free = false; // `free`: this swipe goes down the page, or is too far down it to reach the shelf
+  let start: { finger: number; page: number } | null = null; // where a swipe began, until it is clear which way it goes
+  /** For a finger: leaves only the stops next to `at`, and none of them can be run past. Without `at` all are back, and
+      whatever else moves the page, a screen reader or a link, goes through them to where it was going. */
   const only = (at?: number) => {
     if (at === undefined && !few) return;
     few = at !== undefined;
-    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => { el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : ""; });
+    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => {
+      el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : "";
+      el.style.scrollSnapStop = at !== undefined ? "always" : "";
+    });
   };
   const pressed = (e: TouchEvent) => {
     down = e.touches.length > 0;
-    if (e.type !== "touchstart" || S.mode !== "home") return;
+    if (S.mode !== "home") return;
+    if (e.type === "touchmove" && start) {
+      const by = e.touches[0].clientY - start.finger, shelf = stopY(SHELF);
+      if (Math.abs(by) < 2) return;
+      free = start.page >= shelf - 2 && (by < 0 || start.page > shelf + 5 * winPx());
+      start = null;
+    }
+    if (e.type !== "touchstart") return;
+    free = false;
+    start = { finger: e.touches[0].clientY, page: window.scrollY };
     if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
     run = null;
     // this swipe can end next door or here, and there is nothing further on for it to reach, however hard it is
@@ -261,7 +275,9 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (y !== place) { place = y; since = now; }
     const calm = !down && now - since > 200;
     if (S.mode !== "home" || run || glide?.isScrolling === "smooth") return snap(false);
-    if (y > shelf + 2) return snap(!calm); // read in peace; in force from the first touch, so that a swipe back up ends at the shelf
+    if (calm) free = false;
+    if (free) return snap(false);
+    if (y > shelf + 2) return snap(!calm && !start); // read in peace; in force as soon as a swipe goes back up, so that it ends at the shelf
     const i = Math.round(here()), there = Math.abs(y - stopY(i)) <= 2;
     if (!there) return;
     if (calm) rest = i;
