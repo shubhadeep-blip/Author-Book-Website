@@ -19,9 +19,11 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@100,500&display=swap" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@100,300&display=swap" />
     <!-- ─── The opening ───
-         What is seen while the 3D books are got ready: his name and how far it is, between crop marks. They part, his books go by from the foot of the window to its top, the one
+         What is seen while the 3D books are got ready: his name and how far it is, between crop marks. They part, his books go by, the one
          on the first poster stops in the middle, the marks close on it, and that frame opens until it is the whole window. It is written here so that it is there before
-         any of the site's code, and it plays by itself: nothing moves in it but transform and opacity, which run on however busy the page is. `src/opening.ts` says when it goes. `?load=0` in the address leaves it out -->
+         any of the site's code, and it plays by itself: nothing moves in it but transform and opacity, which run on however busy the page is. `src/opening.ts` says when it goes. `?load=0` in the address leaves it out.
+         There are two of it, to choose between. In the first the books come from the right, his name stands above them and flies to its place in the header, and the count stands below.
+         `?load=1` shows the other: from the foot of the window to its top, with the words on either side. What is only for the first is marked `data-row` -->
     <script>
       // whether there is one: said here, so that already the first thing painted has its colour
       (function () {
@@ -38,7 +40,7 @@
         document.querySelector("meta[name=theme-color]").content = night ? "#0c0e13" : "#eae3d5";
         root.style.setProperty("--o-i", night ? "#efe6d6" : "#241c14");
         root.setAttribute("data-opening", night ? "night" : "day");
-        window.OPENING = { bn: kept(localStorage, "sa-lang") === "bn", night: night };
+        window.OPENING = { bn: kept(localStorage, "sa-lang") === "bn", night: night, row: asked !== "1" };
       })();
     </script>
     <style>
@@ -85,11 +87,23 @@
       #opening[data-here] :is(.o-word, .o-mark) { transition: opacity 400ms ease, transform var(--part) var(--parting); }
       #opening .o-count > span { display: block; will-change: transform; }
       #opening[data-type] .o-word { opacity: 1; } /* its letters are here */
+      /* the row: his name above the books, the count below, each in the middle. `--from` is how far, and at first they stand one under the other */
+      #opening[data-row] { --from: calc((var(--tall) / 2 + var(--near)) * 1.09 + clamp(14px, 2.6svh, 28px) + 12px); }
+      #opening[data-row] .o-run b { left: calc(var(--wide) / -2 + (var(--wide) + var(--gap)) * var(--n, 0)); top: calc(var(--tall) / -2); }
+      #opening[data-row] .o-word { left: 0; right: 0; width: max-content; margin: 0 auto; text-align: center; }
+      #opening[data-row] .o-name { top: calc(50% - var(--from) - 12px); } #opening[data-row] .o-count { top: calc(50% + var(--from) - 12px); }
+      #opening[data-row]:not([data-here]) .o-name { transform: translateY(calc(var(--from) - 12px)); } #opening[data-row]:not([data-here]) .o-count { transform: translateY(calc(12px - var(--from))); }
+      #opening .o-word s, #opening .o-fly s { display: inline-block; text-decoration: none; will-change: transform; transform-origin: 50% calc(50% - 0.315em); } /* a letter; a whole word in Bengali */
+      #opening .o-fly { position: absolute; display: block; margin: 0; white-space: pre; font-style: normal; color: var(--o-i); will-change: transform; } /* his name in the letters of the header, on the ground: `opening.ts` puts it there */
+      #opening .o-fly s { position: absolute; top: 0; }
+      #opening .o-n { overflow: hidden; }
       /* the crop marks: about the words, wide apart while the books go by, close about the cover when all is ready */
       #opening .o-mark { --h: calc((var(--wide) / 2 + var(--near)) * var(--sx)); --v: calc((var(--tall) / 2 + var(--near)) * var(--sy)); position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 0; will-change: transform; transform: translate(calc(var(--h) * 1.09), calc(var(--v) * 1.24)); transition: opacity 400ms ease; }
       #opening .o-mark::before { content: ""; position: absolute; inset: 0; transform: scale(var(--sx), var(--sy)); border: solid currentColor; border-width: 0 1.25px 1.25px 0; }
       #opening[data-type] .o-mark { opacity: 1; }
+      #opening[data-row] .o-mark { transform: translate(calc(var(--h) * 1.24), calc(var(--v) * 1.09)); }
       #opening:not([data-here]) .o-mark { transform: translate(calc((var(--half) + 16px) * var(--sx)), calc(23px * var(--sy))); }
+      #opening[data-row]:not([data-here]) .o-mark { transform: translate(calc((var(--half) + 16px) * var(--sx)), calc(35px * var(--sy))); }
       #opening[data-close] .o-mark { transform: translate(var(--h), var(--v)); transition: transform 460ms cubic-bezier(0.5, 0, 0.1, 1); }
       #opening .o-up, #opening .o-down { transition: opacity 380ms ease; }
       #opening[data-close] .o-up, #opening[data-close] .o-down { opacity: 0; }
@@ -99,10 +113,13 @@
       #opening[data-leave] .o-side, #opening[data-leave] .o-word, #opening[data-leave] .o-mark { transition: transform var(--leaving) var(--move); }
       #opening[data-leave] .o-n { transform: translateY(calc(var(--y) * -1 - 1px)); } #opening[data-leave] .o-s { transform: translateY(calc(var(--y) + 1px)); }
       #opening[data-leave] :is(.o-w, .o-name) { transform: translateX(calc(var(--x) * -1 - 1px)); } #opening[data-leave] :is(.o-e, .o-count) { transform: translateX(calc(var(--x) + 1px)); }
+      #opening[data-row][data-leave] .o-count { opacity: 0; transform: translateY(calc(var(--y) + 1px)); transition: transform var(--leaving) var(--move), opacity 320ms ease; }
+      #opening[data-row][data-leave] .o-name { transform: var(--home, translateY(calc(var(--y) * -1 - 1px))); }
       #opening[data-leave] .o-mark { transform: translate(calc(var(--h) + var(--x) * var(--sx)), calc(var(--v) + var(--y) * var(--sy))); }
       #opening[data-leave] .o-star { opacity: 0; transition: opacity 180ms ease; }
       #opening[data-leave="flat"] .o-star { opacity: 1; transform: var(--to); transition: transform var(--leaving) var(--move); } /* no 3D: the cover itself goes to its place */
       #opening[data-leave="alone"] .o-star { opacity: 1; transform: translateY(calc(var(--y) * -1 - var(--tall) - 40px)); transition: transform var(--leaving) var(--move); } /* the book is not here yet: the cover goes on the way of the others */
+      #opening[data-row][data-leave="alone"] .o-star { transform: translateX(calc(var(--x) * -1 - var(--wide) - 40px)); }
       @media (prefers-reduced-motion: reduce) {
         #opening .o-word { transform: none !important; } #opening .o-mark { transform: translate(var(--h), var(--v)) !important; transition: none !important; }
         #opening .o-up, #opening .o-down { display: none; }
@@ -118,20 +135,21 @@
       (function () {
         var o = window.OPENING, box = document.getElementById("opening");
         if (!o) return;
-        var UP = 6, DOWN = 2, BEAT = 420, RUN = 1600, TO = 88, SLOW = 6000; // books before it and after; how long the words stand alone at least and how long the books take, in ms; how far the count comes in that time, and how long it takes over the rest if it has to wait
+        var ROW = o.row, UP = 6, DOWN = ROW ? 5 : 2, COVERS = 8, BEAT = 420, RUN = 1600, TO = 88, SLOW = 6000; // books before it and after (a wide window shows four at either side of it); how many covers there are to take in turn; how long the words stand alone at least and how long the books take, in ms; how far the count comes in that time, and how long it takes over the rest if it has to wait
         var still = matchMedia("(prefers-reduced-motion: reduce)").matches, ease = [0.5, 0, 0.1, 1];
         var figs = function (v) { return o.bn ? String(v).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }) : v; };
-        var books = function (from, n, at) { for (var s = "", k = 0; k < n; k++) s += '<b style="--n:' + (at + k) + ";--at:" + ((from + k) / (UP + DOWN - 1)) * 100 + '%"></b>'; return s; };
+        var books = function (from, n, at) { for (var s = "", k = 0; k < n; k++) s += '<b style="--n:' + (at + k) + ";--at:" + (((from + k) % COVERS) / (COVERS - 1)) * 100 + '%"></b>'; return s; };
         for (var rows = [], n = 0; n <= 100; n++) rows.push(figs(n) + "%");
         box.lang = o.bn ? "bn" : "en";
+        if (ROW) box.setAttribute("data-row", "");
         box.innerHTML = '<p class="o-sr">' + (o.bn ? "বইগুলো আসছে" : "The books are on their way") + '</p><div aria-hidden="true"><i class="o-ground"></i>' +
           "nswe".replace(/./g, '<i class="o-side o-$&"></i>') + '<div class="o-run"><div class="o-up">' + books(0, UP, -UP) + '</div><div class="o-down">' + books(UP, DOWN, 1) + '</div><div class="o-star"><b></b></div></div>' +
           '<span class="o-word o-name">' + (o.bn ? "সায়ক আমান" : "Sayak Aman") + '</span><span class="o-word o-count"><span>' + rows.join("\n") + "</span></span>" +
           [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(function (s) { return '<i class="o-mark" style="--sx:' + s[0] + ";--sy:" + s[1] + '"></i>'; }).join("") + "</div>";
-        var run = box.querySelector(".o-run"), star = run.lastChild.firstChild, words = box.querySelectorAll(".o-word"), count = words[1].firstChild, tall;
-        var measure = function () { tall = star.offsetHeight; box.style.setProperty("--x", (box.clientWidth - star.offsetWidth) / 2 + "px"); box.style.setProperty("--y", (box.clientHeight - tall) / 2 + "px"); };
+        var run = box.querySelector(".o-run"), star = run.lastChild.firstChild, words = box.querySelectorAll(".o-word"), count = words[1].firstChild, tall, wide;
+        var measure = function () { tall = star.offsetHeight; wide = star.offsetWidth; box.style.setProperty("--x", (box.clientWidth - wide) / 2 + "px"); box.style.setProperty("--y", (box.clientHeight - tall) / 2 + "px"); };
         var pair = function () { // the two words as one, in the middle: the count as wide as it is in the end but one figure
-          var a = words[0].offsetWidth, b = (words[1].offsetWidth * 3) / 4, gap = parseFloat(getComputedStyle(words[0]).fontSize) * 1.2, half = (a + gap + b) / 2;
+          var a = words[0].offsetWidth, b = (words[1].offsetWidth * 3) / 4, gap = parseFloat(getComputedStyle(words[0]).fontSize) * 1.2, half = ROW ? a / 2 : (a + gap + b) / 2;
           box.style.setProperty("--half", half + "px"); box.style.setProperty("--name", a - half + "px"); box.style.setProperty("--space", gap + "px");
         };
         measure();
@@ -156,7 +174,7 @@
           box.setAttribute("data-here", "");
           tell(had, 99, function (n) { return n <= TO ? (bend((n - had) / (TO - had)) * RUN) / all : (RUN + SLOW * Math.pow((n - TO) / (99 - TO), 1.5)) / all; }, all);
           o.run = still ? star.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease" })
-            : run.animate([{ transform: below(), easing: "cubic-bezier(" + ease + ")" }, { transform: "translateY(0)" }], { duration: RUN, fill: "forwards" }); // the easing on the step itself: Safari passes over it anywhere else
+            : run.animate([{ transform: below(), easing: "cubic-bezier(" + ease + ")" }, { transform: "translate(0, 0)" }], { duration: RUN, fill: "forwards" }); // the easing on the step itself: Safari passes over it anywhere else
           run.style.transform = "";
         };
         // everything is ready: the marks close, and the count comes to its end with them
@@ -166,7 +184,9 @@
           box.setAttribute("data-close", "");
         };
         var pics = [star, run.firstChild.firstChild].map(function (el) { return getComputedStyle(el).backgroundImage.replace(/^.*url\(["']?|["']?\)[^)]*$/g, ""); }), left = pics.length;
-        var below = function () { return "translateY(" + Math.ceil(tall * (1.12 * UP + 0.5) + box.clientHeight / 2 + 30) + "px)"; };
+        var below = function () { // the first of them just outside the window: at its foot, or to the right of it
+          return ROW ? "translate(" + Math.ceil((wide + tall * 0.12) * UP + (wide + box.clientWidth) / 2 + 30) + "px, 0)" : "translate(0, " + Math.ceil(tall * (1.12 * UP + 0.5) + box.clientHeight / 2 + 30) + "px)";
+        };
         run.style.transform = below(); // drawn already, but out of sight
         var seen = function () { // the words are there: from now on they count, and stand alone for a moment
           if (box.hasAttribute("data-type")) return;
