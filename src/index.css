@@ -739,6 +739,7 @@ html[data-light="night"] :is(.checkout, .account, .door) { --bad: #ff9d84; }
 .door .door-or + .ask { margin-top: 4px; }
 .door-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; width: 100%; margin-top: 24px; }
 .door-go > .pill { margin-top: 0; }
+@media (max-width: 479px) { .door-go { row-gap: 14px; } }
 .door-go > .link-u { min-height: 44px; color: var(--ink); }
 .who { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 16px; width: 100%; margin-top: 26px; padding-block: 16px; border-block: 1px solid var(--hair); }
 .who-mark { grid-row: 1 / span 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgb(35 26 18 / 0.14); }
