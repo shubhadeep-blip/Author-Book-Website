@@ -8,6 +8,7 @@ import { S, TOUCH, BOOK_H, BOOK_W, CAM_Z, FOV, VIEW_H, lerp, type PageSide } fro
 import { DECK, M, PINNED, follow, sectionPx, smoother, tick } from "../motion";
 import { makePose, shelfTick, slipcasePose } from "../poses";
 import { isHeld } from "../play";
+import { opening } from "../opening";
 import BookModel from "./Book";
 
 // A rounder penumbra: sixteen samples where three.js takes five, which shows as grain.
@@ -284,7 +285,7 @@ function Clock() {
 
     // a machine that cannot keep up is given fewer pixels to fill, not fewer frames
     was.dpr ||= gl.getPixelRatio();
-    if (was.same || document.hidden || (TOUCH && S.ready.size < S.order.length)) return; // on a phone the frames in which a book arrives are late for another reason
+    if (was.same || !S.live || document.hidden || (TOUCH && S.ready.size < S.order.length)) return; // on a phone the frames in which a book arrives are late for another reason
     was.seen++;
     if (M.dt > 0.024) was.late++;
     if (was.seen < (TOUCH ? 40 : 90)) return;
@@ -337,10 +338,16 @@ function Books({ onReady }: { onReady: () => void }) {
         await gl.compileAsync(scene, camera);
         S.ready.add(slug);
         if (S.live) continue;
+        if (opening.on) { // the opening covers the page still: the books of all four posters are got ready behind it, as fast as may be
+          opening.book();
+          if (FEATURED.every((s) => S.ready.has(s))) await opening.gone; // the rest when it is out of the way
+          continue;
+        }
         S.live = true;
         onReady();
       }
     })();
+    void opening.left.then(() => { if (!gone && !S.live && S.ready.size) { S.live = true; onReady(); } });
     return () => { gone = true; };
   }, [gl, scene, camera, onReady]);
   return here.map((b) => <BookModel key={b.slug} book={b} />);

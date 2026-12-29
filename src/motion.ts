@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
 import { lit } from "./ink";
+import { opening } from "./opening";
 import { groundsNow, measureAgain, scrubAll } from "./scrub";
 import { NATIVE, S, TOUCH, clamp01, lerp, winPx, type BookPageView, type HomeView } from "./stageState";
 
@@ -339,7 +340,7 @@ export function tick(at?: number) {
   M.now = now;
   M.dt = dt;
   if (S.live) since += dt;
-  if (S.live || now > 700) said += Math.min(0.2, was / 1000); // `now` counts from when the page was asked for
+  if (S.live || (now > 700 && !opening.on)) said += Math.min(0.2, was / 1000); // `now` counts from when the page was asked for
 
   if (navSeen !== S.nav) {
     navStart = navSeen ? now : -1e9; // the first painting is simply there

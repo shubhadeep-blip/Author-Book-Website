@@ -106,6 +106,14 @@ export default function BookModel({ book }: { book: Book }) {
     const g = root.current;
     const { to, from } = st;
     const dt = M.dt;
+    if (!S.live) { // the opening still covers it: drawn where it is going to stand, so that nothing has to be made ready once it is seen
+      placeBook(book, to);
+      g.position.copy(to.p);
+      g.quaternion.copy(to.q);
+      g.scale.setScalar(to.s);
+      g.visible = to.on;
+      return;
+    }
 
     // ── place ──
     if (st.nav !== S.nav) {

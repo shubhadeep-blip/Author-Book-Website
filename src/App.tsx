@@ -5,6 +5,7 @@ import { useAccount } from "./account";
 import { S, TOUCH, VIEW_H, onePage, winPx, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
 import { DECK, LAST, PINNED, SECTION, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
+import { opening } from "./opening";
 import { onePerScroll, type Turner } from "./turner";
 import { FOLIOS, SPREADS, TITLE_PAGE, printAhead } from "./textures";
 import { SECTIONS, lit, type Ink } from "./ink";
@@ -250,7 +251,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   useEffect(() => {
     history.scrollRestoration = "manual";
     window.addEventListener("pagehide", trail.keepPlace);
-    if (!glOK) S.live = true; // the covers are pictures, and already there
+    if (!glOK) void opening.left.then(() => { S.live = true; }); // the covers are pictures, and already there
+    if (!glOK) opening.all();
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => {
       S.reduced = mq.matches;
@@ -317,7 +319,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   const stageUp = useCallback(() => setStageReady(true), []);
   const noStage = useCallback(() => {
-    S.live = true;
+    opening.all();
+    void opening.left.then(() => { S.live = true; });
     setSolid(false);
     setFlat(true);
   }, []);
