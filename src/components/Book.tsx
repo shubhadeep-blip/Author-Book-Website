@@ -9,7 +9,8 @@ import { Leaf, Stack, boards, headband, makeOf } from "../binding";
 import { COVERS, repeat } from "../matter";
 import { S, BOOK_H as H, BOOK_W as W, VIEW_H, clamp01, lerp } from "../stageState";
 import { M, Q_ENTER, RATE, follow, smoother } from "../motion";
-import { makePose, placeBook } from "../poses";
+import { opening } from "../opening";
+import { makePose, placeBook, placeCover } from "../poses";
 import { ease, lifted, playTurn } from "../play";
 
 const OPEN_S = 1.15; // seconds to open or close
@@ -116,6 +117,11 @@ export default function BookModel({ book }: { book: Book }) {
     }
 
     // ── place ──
+    if (opening.place && book.slug === S.front) { // it takes the place of the opening's last cover, and goes on from there
+      placeCover(opening.place, T, st.at);
+      opening.place = null;
+      st.started = g.visible = true;
+    }
     if (st.nav !== S.nav) {
       st.nav = S.nav;
       from.on = st.started && g.visible;

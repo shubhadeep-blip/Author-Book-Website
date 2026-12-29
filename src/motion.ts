@@ -134,9 +134,10 @@ let said = 0;
  */
 function setWords({ title, from, to, lines, img }: Parts, d: number, away: number, leaving: boolean, side: number) {
   const h = DECK.rect.height, still = S.reduced, f = Math.max(0, -d, away), far = Math.abs(d);
-  const open = still ? 1 : smoother(0.8, 0.03, d) * smoother(0.15, 1.1, since);
+  const wait = opening.played ? 0.3 : 0; // the opening's frame has to be wider than a title first, or it is seen in pieces beside the book
+  const open = still ? 1 : smoother(0.8, 0.03, d) * smoother(0.15 + wait, 1.1 + wait, since);
   const aside = smoother(0, 0.4, side), read = leaving ? Math.max(left.open, M.open) : M.open;
-  const seen = (still ? 1 : 1 - (leaving ? smoother(0, 0.13, f) : smoother(0.01, 0.12, f))) * (1 - aside) * (1 - read);
+  const seen = (still || !wait ? 1 : smoother(wait, wait + 0.35, since)) * (still ? 1 : 1 - (leaving ? smoother(0, 0.13, f) : smoother(0.01, 0.12, f))) * (1 - aside) * (1 - read);
   const lag = still ? 0 : d * h * (d > 0 ? -0.1 : 0.05);
   title.forEach((el, i) => {
     const x = lerp(from[i][0], to[i][0], open), y = lerp(from[i][1], to[i][1], open);
@@ -145,13 +146,13 @@ function setWords({ title, from, to, lines, img }: Parts, d: number, away: numbe
     put(el, "visibility", seen < 0.004 ? "hidden" : "inherit");
   });
   lines.forEach((el, i) => {
-    const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, said - 0.13 * i);
+    const o = still ? 1 : leaving ? 0 : (d > 0 ? 1 - smoother(0.012, 0.17 - 0.03 * i, d) : 1 - smoother(0.02 + 0.025 * i, 0.15 + 0.03 * i, far)) * smoother(0.75, 1.25, said - wait - 0.13 * i);
     // going, the first line leads: they never run into each other, and are gone before the book is over them
     put(el, "transform", still ? "" : `translate3d(0, ${(d > 0 ? 16 * (1 - o) - d * h : d * h * (0.07 + 0.09 * (lines.length - 1 - i))).toFixed(2)}px, 0)`);
     put(el, "opacity", o.toFixed(3));
     put(el, "visibility", o < 0.02 ? "hidden" : "inherit");
   });
-  if (img) put(img, "transform", still ? "" : `translate3d(0, ${(-d * 36).toFixed(3)}%, 0) scale(${(1.04 + 0.14 * far + 0.035 * side).toFixed(4)})`);
+  if (img) put(img, "transform", still ? "" : `translate3d(0, ${(-d * 36).toFixed(3)}%, 0) scale(${(1.04 + 0.14 * far + 0.035 * side + (opening.played ? 0.16 * (1 - smoother(0, 1.9, since)) : 0)).toFixed(4)})`); // out of the opening's frame it comes to rest a little after that
 }
 
 export const DECK = {

@@ -82,6 +82,11 @@ const glOK = (() => {
 const stage = glOK ? import("./components/Stage") : null;
 stage?.catch(() => {}); // `Guard` sees to it
 const Stage = lazy(() => stage!);
+/** Without 3D books there is nothing to wait for: the opening's last cover becomes the printed one on the poster. */
+const flatOpening = () => {
+  opening.all();
+  opening.flat = () => DECK.panels.get(S.front ?? "")?.querySelector<HTMLElement>(".flat-cover");
+};
 /** Where the 3D books cannot be had, or fail, the page goes on with flat covers. */
 class Guard extends Component<{ onFail: () => void; children: ReactNode }> {
   state = { failed: false };
@@ -252,7 +257,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     history.scrollRestoration = "manual";
     window.addEventListener("pagehide", trail.keepPlace);
     if (!glOK) void opening.left.then(() => { S.live = true; }); // the covers are pictures, and already there
-    if (!glOK) opening.all();
+    if (!glOK) flatOpening();
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => {
       S.reduced = mq.matches;
@@ -319,7 +324,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 
   const stageUp = useCallback(() => setStageReady(true), []);
   const noStage = useCallback(() => {
-    opening.all();
+    flatOpening();
     void opening.left.then(() => { S.live = true; });
     setSolid(false);
     setFlat(true);

@@ -103,6 +103,16 @@ const shelf = {
 
 const depthFix = (z: number) => (CAM_Z - z) / CAM_Z; // keep screen position at another depth
 
+/** A book `thick` through, face on and exactly over a cover that lies in the window: the last one of the opening. */
+export function placeCover({ x, y, tall }: { x: number; y: number; tall: number }, thick: number, out: Pose) {
+  const high = tall * unit(), from = DECK.stage?.getBoundingClientRect().top ?? 0;
+  out.s = (high * CAM_Z) / (BOOK_H * CAM_Z + (high * thick) / 2); // its face is nearer than its middle, and so looks larger
+  const near = depthFix((out.s * thick) / 2);
+  out.p.set(worldX(x) * near, worldY(y - from) * near, 0);
+  out.q.copy(Q_COVER);
+  out.on = true;
+}
+
 /** Advance the shelf's own movement (choosing, re-arranging) by one frame. */
 export function shelfTick() {
   playTick(M.dt);
