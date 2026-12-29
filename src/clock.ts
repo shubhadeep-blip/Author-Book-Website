@@ -71,6 +71,3 @@ export const lampChoice = (): Light | null => {
   return v === "day" || v === "night" ? v : null;
 };
 export const setLampChoice = (v: Light | null) => write(LAMP, v);
-
-/** Read once, so the featured books never change while somebody is looking at them. */
-export const LIGHT_ON_ARRIVAL: Light = lampChoice() ?? (isOnAir() ? "night" : "day");

@@ -77,6 +77,10 @@ Everything else follows from four choices.
 
 - **The sounds, built again.** Each thing on the site that is touched was named first (a leaf, a board, a shelf, a felt pen, a chain, a box), then given a real recording of just that: 46 of them, all in the public domain. Links, prices and forms stay silent.
 
+### 30 December: one front door
+
+- The site opens with *Ghumghat* for everybody. Until now it opened with four horror books by night, which looked clever and read as a mistake: two people sent each other the same link and saw different sites.
+
 ---
 
 ## Tried and dropped
@@ -92,6 +96,7 @@ Kept here so that nobody has to try them twice.
 | Three or four years on screen at once | Cut-off numbers and covers running together |
 | Heavy English headlines | Shouted over the Bengali titles, which should lead |
 | Made-up sounds | Did not sound like paper, or like books |
+| Other books on the posters by night | The same link has to open the same site for everybody. The light may change, the books may not |
 | Sounds from the big free libraries (Pixabay, Mixkit) | Their terms don't allow the files to be passed on by themselves, and this repository is public. Freesound's public-domain ones may go anywhere |
 | One loudness for every sound | What only scrolls by has to be half as loud as what a hand does, or it tires |
 | The checkout as a pop-up | An order needs a page of its own |

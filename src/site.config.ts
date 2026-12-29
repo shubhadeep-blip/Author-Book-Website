@@ -2,7 +2,6 @@
 // The author, the rooms, the books and the audio stories. Facts come from public
 // pages listed in docs/PRD.md, section 19, and still need the author’s confirmation.
 // The descriptions are ours, not his: replace them once he has approved a text.
-import { LIGHT_ON_ARRIVAL } from "./clock";
 import type { Bi } from "./i18n";
 
 const COVERS = import.meta.glob("./assets/covers/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -312,8 +311,9 @@ export const SHELF = [
 ];
 export const inRoom = (id: RoomId) => SHELF.map(bookBySlug).filter((b) => b.room === id);
 
-/** Four neighbours from that list turn past before the shelf. The last joins the shelf. */
-const opening = SHELF.indexOf(LIGHT_ON_ARRIVAL === "night" ? "noyti-raktakto-rabibar" : "ghumghat");
+/** Four neighbours from that list turn past before the shelf: the same for everybody, at every hour. The last joins the shelf.
+    The preloader ends on the cover of the first (`.o-star` in `index.html`). */
+const opening = SHELF.indexOf("ghumghat");
 export const FEATURED = SHELF.slice(opening, opening + 4);
 
 // ─── Arranging the shelf ────────────────────────────────────────────────────

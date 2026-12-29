@@ -75,9 +75,8 @@
       }
       #opening .o-up, #opening .o-down { --pic: url("/src/assets/opening/books.webp"); --size: 800% 100%; }
       #opening .o-star { --pic: url("/src/assets/covers/ghumghat.webp"); }
-      [data-opening="night"] #opening .o-star { --pic: url("/src/assets/covers/noyti-raktakto-rabibar.webp"); }
       #opening .o-star b::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(255 246 242 / 0.07); opacity: 0; transition: opacity 420ms ease; } /* as the light of the 3D scene falls on it, so that nothing changes when the 3D book takes its place */
-      [data-opening="night"] #opening .o-star b::after { background: rgb(116 106 92 / 0.26); }
+      [data-opening="night"] #opening .o-star b::after { background: rgb(128 80 53 / 0.19); }
       #opening[data-close]:not([data-leave="flat"]) .o-star b::after { opacity: 1; }
       /* his name and how far it is, on either side */
       #opening .o-word { position: absolute; top: calc(50% - 12px); height: 24px; overflow: hidden; font: 400 clamp(14px, 1vw, 18px)/24px "O Mono", ui-monospace, monospace; letter-spacing: -0.01em; white-space: pre; opacity: 0; transition: opacity 400ms ease; will-change: transform; }

@@ -178,15 +178,15 @@ There was a radio dial here. It was taken out: a rail across the foot of every p
 | | By day | 10 PM to 5 AM, India time |
 |---|---|---|
 | Light | Pale fog | Near black, one warm lamp |
-| Featured books | Ghumghat, Sayaknama, Taldighite Bhasiye Debo, Bhalobesechhilo Jara | Noyti Raktakto Rabibar, Hawar Raat, Midnight Horror, Kuashar Phool |
 | Opening line | "A free story, tonight at 10." with a countdown | "Tonight's free story is open until 5." |
 | Tonight's story | Closed, or have it emailed | Open to everyone |
 
-- If someone has the page open at exactly 10 PM, the light goes down over 8 seconds. The featured books change only on the next visit, so nothing jumps while they read.
+- If someone has the page open at exactly 10 PM, the light goes down over 8 seconds.
+- **The hour changes the light, never the books.** The four posters are the same for everybody at any time, on every screen: Ghumghat first, then Sayaknama, Taldighite Bhasiye Debo and Bhalobesechhilo Jara. Until 30 December 2026 the nights opened with four horror books. Two people who opened the link at different hours saw two different sites, and took it for a fault.
 - A lamp in the header changes the light by hand at any hour. Pressed, its string is drawn, the lamp tips, the bulb catches or cools, and the string swings to rest. It changes the look, not the story's hours. We remember the choice for that visit. The sound button stands next to it; on phones both are in the menu.
 - By night the corners of the window fall away and a warm light follows the pointer: a wide pool, and a brighter middle that gets there first. It lights the wall behind the books and the words, and never changes the colour of a title. No blend modes: they made every frame late. The light is drawn once as a picture with fine noise in it (`src/lamplight.ts`), since a plain gradient this dark shows rings.
 - With reduced motion turned on, the change is a simple fade.
-- The last book in each list becomes the centre of the shelf, and its painting melts into the shelf's wall.
+- The last of the four becomes the centre of the shelf, and its painting melts into the shelf's wall.
 
 **[Ask him]** We chose 10 PM because a Midnight Horror Station post announced a story for "exactly ten at night". Confirm that's a habit.
 
@@ -309,7 +309,7 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 
 ### 8.1 Home
 
-**Before it: the preloader.** While the books of the four posters are got ready, something of his is seen instead of an empty poster. His name and a count from 0 to 100% stand together in the middle, between four crop marks, in Geist Mono. They part to the sides, and his books go by between them from the foot of the window to its top. The one on the first poster (another one by night) stops in the middle. When everything is ready the marks close on it and the count reaches 100%. Then that frame opens until it is the whole window: the flat cover turns into the 3D book, and the title and the words come in behind it. So there is no cut between the preloader and the site. The team chose this version. A second one is kept, and `?load=2` shows it: there the books go from right to left, his name stands above them and flies to its place in the header, and the count stands below and fades.
+**Before it: the preloader.** While the books of the four posters are got ready, something of his is seen instead of an empty poster. His name and a count from 0 to 100% stand together in the middle, between four crop marks, in Geist Mono. They part to the sides, and his books go by between them from the foot of the window to its top. The one on the first poster, *Ghumghat*, stops in the middle. When everything is ready the marks close on it and the count reaches 100%. Then that frame opens until it is the whole window: the flat cover turns into the 3D book, and the title and the words come in behind it. So there is no cut between the preloader and the site. The team chose this version. A second one is kept, and `?load=2` shows it: there the books go from right to left, his name stands above them and flies to its place in the header, and the count stands below and fades.
 
 It plays for about two seconds and opens for a little more than one; the page can be used before that is over. The count is honest: it stops short of 100% while a book is missing. It goes with the first book alone after three seconds, and without any after six. A tap ends it sooner. It is seen when the home page is opened, not on pages opened by their address, nor on the way back. With reduced motion nothing goes by: the book stands between its marks, and fades. Without 3D the printed cover goes to its place on the poster by itself.
 
@@ -734,7 +734,7 @@ The site must refuse to show a sample, sell a format or publish a cover when its
 |---|---|
 | `src/site.config.ts` | Replace all nine books and the author. Remove `TRILOGY`, `COUNTRIES`, `paperbackPrice` and `ebookPrice` |
 | `src/site.config.ts`, `thickness()` | Page range is fixed at 128 to 436. Change it to 176 to 526, or *Sera 45* comes out too thick |
-| `src/App.tsx` | `#` addresses become real ones. Separate day and night featured lists. Rename the `id-` storage keys |
+| `src/App.tsx` | `#` addresses become real ones. Rename the `id-` storage keys |
 | `src/components/Chrome.tsx` | Remove the country list and speech voice. New "Where to start" answers |
 | `src/textures.ts` | Bengali fonts, spacing and font check. Use cover images. Remove the nine drawn motifs and the invented barcode |
 | `src/views/Detail.tsx` | Buttons follow `selling`. Real details replace the fixed size, weight, typefaces and materials |
@@ -869,7 +869,7 @@ Take these to the pitch. The first five decide whether there is a shop.
 
 ## 18. The pitch, in five minutes
 
-1. Hand him your phone, open at *Kuashar Phool* in the fog. Say nothing for ten seconds.
+1. Hand him your phone, open at *Kuashar Phool* in the fog (its own page: it isn't one of the four posters). Say nothing for ten seconds.
 2. "2.2 million plays. How many of them know it's a book?" Show the audio stories.
 3. On the shelf, bring *Sayaknama* forward. Night turns to day. "It isn't only horror."
 4. Type his name into a dedication and let him see it on the page.
