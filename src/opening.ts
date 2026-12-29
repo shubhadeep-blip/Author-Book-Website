@@ -90,13 +90,14 @@ if (opening.on && box && own) {
       fontFamily: look.fontFamily, fontSize: look.fontSize, fontWeight: look.fontWeight, fontStretch: look.fontStretch, letterSpacing: look.letterSpacing, wordSpacing: look.wordSpacing });
     const set = (into: HTMLElement) => letters.map((l) => { const s = document.createElement("s"); s.textContent = l === " " ? "\u00a0" : l; into.append(s); return s; });
     const news = set(dark);
-    news.forEach((s, i) => { s.style.left = `${b.each[i].left - box2.left}px`; });
+    news.forEach((s, i) => { s.style.left = `${b.each[i].left - box2.left}px`; s.style.opacity = "0"; }); // or it is seen up there for a moment before it starts
     mono.textContent = "";
     const olds = set(mono);
     sky.append(dark);
-    // the heavy Bengali letters are narrower, so at one width they are taller: they grow to that from the line they hang from, 0.315 of their size above the middle, which `dy` lays on the other
-    const high = own.bn ? (size / (size2 * k)) * 0.93 : 1;
-    const dx = a.mid - b.mid, dy = a.y - b.y + (size2 * k - size) * 0.315, up = sky.offsetHeight, from = `translate(${dx}px, ${dy}px) scale(${k})`;
+    // the heavy Bengali letters are narrower, so at one width they are taller: they grow to that from the line they hang from (a third of their size above the middle), which `dy` lays on the other
+    const high = own.bn ? (size / (size2 * k)) * 0.96 : 1;
+    const dx = a.mid - b.mid, dy = a.y - b.y + (own.bn ? size2 * k * 0.328 - size * 0.309 : 0), up = sky.offsetHeight, from = `translate(${dx}px, ${dy}px) scale(${k})`;
+    dark.style.transform = from;
     const go = (el: HTMLElement, one: string, two: string) => el.animate([{ transform: one, easing: "cubic-bezier(0.72, 0, 0.16, 1)" }, { transform: two }], { duration: leaving, fill: "both" });
     return () => {
       go(dark, from, `translate(0px, ${up}px) scale(1)`); // what carries it goes up by as much
@@ -105,7 +106,7 @@ if (opening.on && box && own) {
       const turn = leaving * 0.32;
       letters.forEach((_, i) => {
         const by = a.each[i].mid - b.each[i].mid * k; // from its place in one word to its place in the other
-        olds[i].animate([{ transform: "translateX(0px) scaleY(1)", opacity: 1, easing: "ease-in-out" }, { opacity: 1, offset: 0.35 }, { transform: `translateX(${-by}px) scaleY(${1 / high})`, opacity: 0 }], { duration: turn, fill: "both" });
+        olds[i].animate([{ transform: "translateX(0px) scaleY(1)", opacity: 1, easing: "ease-in-out" }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.75 }, { transform: `translateX(${-by}px) scaleY(${1 / high})`, opacity: 0 }], { duration: turn, fill: "both" });
         news[i].animate([{ transform: `translateX(${by / k}px) scaleY(${high})`, opacity: 0, easing: "ease-in-out" }, { opacity: 1, offset: 0.65 }, { transform: "translateX(0px) scaleY(1)", opacity: 1 }], { duration: turn, fill: "both" });
       });
     };

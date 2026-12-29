@@ -93,9 +93,9 @@
       #opening[data-row] .o-word { left: 0; right: 0; width: max-content; margin: 0 auto; text-align: center; }
       #opening[data-row] .o-name { top: calc(50% - var(--from) - 12px); } #opening[data-row] .o-count { top: calc(50% + var(--from) - 12px); }
       #opening[data-row]:not([data-here]) .o-name { transform: translateY(calc(var(--from) - 12px)); } #opening[data-row]:not([data-here]) .o-count { transform: translateY(calc(12px - var(--from))); }
-      #opening .o-word s, #opening .o-fly s { display: inline-block; text-decoration: none; will-change: transform; transform-origin: 50% calc(50% - 0.315em); } /* a letter; a whole word in Bengali */
+      #opening .o-word s, #opening .o-fly s { display: inline-block; text-decoration: none; will-change: transform; transform-origin: 50% calc(50% - 0.309em); } /* a letter; a whole word in Bengali */
       #opening .o-fly { position: absolute; display: block; margin: 0; white-space: pre; font-style: normal; color: var(--o-i); will-change: transform; } /* his name in the letters of the header, on the ground: `opening.ts` puts it there */
-      #opening .o-fly s { position: absolute; top: 0; }
+      #opening .o-fly s { position: absolute; top: 0; transform-origin: 50% calc(50% - 0.328em); }
       #opening .o-n { overflow: hidden; }
       /* the crop marks: about the words, wide apart while the books go by, close about the cover when all is ready */
       #opening .o-mark { --h: calc((var(--wide) / 2 + var(--near)) * var(--sx)); --v: calc((var(--tall) / 2 + var(--near)) * var(--sy)); position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 0; will-change: transform; transform: translate(calc(var(--h) * 1.09), calc(var(--v) * 1.24)); transition: opacity 400ms ease; }
@@ -123,6 +123,7 @@
       @media (prefers-reduced-motion: reduce) {
         #opening .o-word { transform: none !important; } #opening .o-mark { transform: translate(var(--h), var(--v)) !important; transition: none !important; }
         #opening .o-up, #opening .o-down { display: none; }
+        #opening .o-run { transition: none !important; } /* or the page's own rule for this setting holds the cover back for a frame */
         #opening[data-leave] { opacity: 0; transition: opacity 300ms ease; }
         #opening[data-leave] * { transform: none; transition: none; }
         #opening[data-leave] .o-ground { visibility: visible; } #opening[data-leave] .o-star { opacity: 1; }
