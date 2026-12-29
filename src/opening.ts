@@ -7,8 +7,8 @@ const box = document.getElementById("opening"), root = document.documentElement;
 /** How long it takes to play, and so the least it stays; when it goes with the first book alone; and when
     without any: in ms from the moment it started. */
 const PLAYS = 1850, ENOUGH = 3200, AT_MOST = 4600;
-/** How long it takes to go, in ms. */
-const LEAVING = 1250;
+/** How long it takes to go, in ms, and when so much of the page is seen that it can be moved. */
+const LEAVING = 1250, FREE = 650;
 
 /** The books of the four posters. */
 const ALL = 4;
@@ -41,9 +41,13 @@ if (opening.on && box) {
   box.addEventListener("pointerdown", hurry);
   window.addEventListener("wheel", hold, { capture: true, passive: false });
   window.addEventListener("keydown", key, { capture: true });
-  const end = () => {
+  const free = () => {
     window.removeEventListener("wheel", hold, { capture: true });
     window.removeEventListener("keydown", key, { capture: true });
+    box.style.pointerEvents = "none";
+  };
+  const end = () => {
+    free();
     box.remove();
     for (const a of ["data-opening", "data-ready"]) root.removeAttribute(a);
     for (const v of ["--o-g", "--o-i", "--o-star"]) root.style.removeProperty(v);
@@ -58,7 +62,7 @@ if (opening.on && box) {
     root.toggleAttribute("data-ready", true); // the page has its own colour again
     leave();
     // two frames for the first book to be drawn where it starts from, and then off
-    requestAnimationFrame(() => requestAnimationFrame(() => { box.toggleAttribute("data-leave", true); setTimeout(end, still ? 320 : LEAVING); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { box.toggleAttribute("data-leave", true); setTimeout(free, FREE); setTimeout(end, still ? 320 : LEAVING); }));
   };
   requestAnimationFrame(watch);
 } else { leave(); go(); }

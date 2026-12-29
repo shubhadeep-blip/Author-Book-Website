@@ -2,7 +2,7 @@
 
 Last updated 29 December 2026. It is brought up to date with every "Good to go" (section 9), so the next person can pick it up.
 
-[`PRD.md`](PRD.md) says what the site is and why it works as it does. This file says where the work stands, what has been settled, and what comes next.
+[`PRD.md`](PRD.md) says what the site is and why it works as it does. [`LOG.md`](LOG.md) tells how it was made, day by day, and what was tried and dropped. This file says where the work stands, what has been settled, and what comes next.
 
 **This repository is public.** Never put passwords, email addresses, phone numbers or private messages in it, commit messages included.
 
@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **29 December 2026, in the afternoon.** The last edits before the pitch. Books by year: one scroll is one year, on phones and with a trackpad on a computer, where the same fault was found; on a phone the covers of a full year overlap, and a tap brings one forward. The three horror books are about a third larger on phones. A preloader, in four versions to choose from (below), behind which the books of all four posters are got ready. And a log of the whole design and development, `LOG.md`.
 - **29 December 2026, by day.** Phones, after trouble on a real one, and this time tested in Safari's own engine as well, which had never been done. It found four faults Chrome never showed: the big titles were measured in the wrong width of the font, so with the site in Bengali they stood up to 80 px off centre, cut off at the edge, and in English in different sizes; the page jumped by itself when a finger touched the third book, the fourth or the shelf; "Read next" had no covers; on a computer, in Bengali, the arch over the free story turned square as it opened. All mended. All four posters now have one size of title on every screen, the computer included, and a book's name stands clearly above its description everywhere. The login puts Google and Apple first and the email below them. They are part of the concept: nothing of theirs is opened or connected.
 - **29 December 2026, after midnight.** Log in and sign up, as a concept like the checkout: an email address, a 6-digit code, no password. Behind it an account with orders, where you stopped reading, and the address. It is in the header and the menu, fills in the checkout, and can keep an order after paying. Buying still needs no account. Nothing is sent or saved, and a reload forgets it all. The rest of the site is as it was.
 - **28 December 2026, in the evening.** Scrolling on phones, after trouble was reported from a real one. Found in tests: when the address bar slid away, the page could be thrown back to the shelf, and our code and the phone both tried to move it. Now the phone turns the posters itself, one swipe one book. The phone footer was turned over, so that the site ends on his name, him and the lamp. The checkout was audited and made calmer on every screen: three strengths of words, logos of four UPI apps to tap, no descriptions under the other ways to pay. The price of the three horror books is smaller. Otherwise the home page on a computer is as it was, but for slightly darker small print in two places.
@@ -31,6 +32,7 @@ Newest first, one line or two each. Keep the last ten.
 
 ### Waiting for an answer
 
+- **Which preloader.** 1 a lamp warms up and its light opens the site, 2 his 17 books are put on a shelf and one is taken out, 3 a cloth cover opens, 4 a clock goes round to Kolkata time. Compare them with `?try` in the address, or see one with `?load=1` to `?load=4`; `?load=0` is without. The shelf is shown until it is settled: `SHOWN` in the first script of `index.html`. It is seen on the home page only, for about two to three seconds, longer on a slow machine but never more than about five. Then delete the others there, their button in `src/try.tsx`, and, unless it is the shelf, `src/assets/opening/`.
 - **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, the whole checkout, and now the login (also "Continue with Google") and the account. A fluent reader should look at them.
 - **The Google and Apple marks** on the login belong to them. The real login would use their official buttons, and follow their rules for them.
 - **The UPI logos.** Three come from open sets of icons. BHIM's was drawn by us, its colours from memory: compare it with the real one. All four belong to their owners; the real shop would take them from its payment company.
@@ -102,7 +104,7 @@ He has not agreed to anything, so these matter more than any design point.
 | Poster titles | All four in one size on every screen, whole and centred above the book, by day and by night |
 | A book and its description | The name leads: larger or stronger. The description under it is smaller and a little paler |
 | Login | Google, then Apple, then the email. No password |
-| Scrolling | **On the four posters and the shelf, one scroll is one step**, however hard the flick. Everything below scrolls freely |
+| Scrolling | **On the four posters, the shelf and his years, one scroll is one step**, however hard the flick. Everything else scrolls freely |
 | Phones and tablets | Animations and words are the same as on a computer: make them lighter, don't leave them out |
 | Order of the books | One order everywhere: `SHELF` in `src/site.config.ts` |
 | Way back | Every nested page has one, top left, and it returns to the exact place |
@@ -142,7 +144,8 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Posters and their titles | `src/components/Deck.tsx`, `src/components/Lettering.tsx`, `src/faces.ts` (the title font, for Safari) |
 | 3D: the scene, one book, where each stands | `src/components/Stage.tsx`, `src/components/Book.tsx`, `src/poses.ts` |
 | Printed pages and covers in the 3D books | `src/textures.ts`, `src/binding.ts`, `src/matter.ts` |
-| One scroll, one book | `src/turner.ts` |
+| One scroll, one book; one scroll, one year | `src/turner.ts`; the years themselves in `src/sections/Years.tsx` |
+| The preloader | drawn by `index.html` (styles, four templates, two small scripts), timed by `src/opening.ts` |
 | Everything that moves with the scroll | `src/motion.ts`, `src/scrub.ts` |
 | Way back, and where each page was left | `src/trail.ts` |
 | Ten o'clock, Kolkata time | `src/clock.ts` |
@@ -167,6 +170,9 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **On a phone the window has two heights,** with the address bar and without. `100svh` is the small one: a section of that height leaves a strip open at its foot once the bar is gone. Use `var(--win)` in the styles and `winPx()` in the code for what has to fill the screen, and never `innerHeight`, which changes in the middle of a scroll.
 - **On phones and tablets the posters and the shelf lie on the page** (`Pinned` in `App.tsx`, `.pinned` in `index.css`), and the browser moves them. On a computer our own code does, so that both can be as smooth as they are. `TOUCH` in `src/stageState.ts` says which it is. Anything that moves with the page must not be moved a second time there.
 - **On phones and tablets the browser turns the posters** (`NATIVE` in `src/stageState.ts`): invisible stops lie down the page (`.stop`), and `src/turner.ts` only says when they are in force (`data-stops`) and which ones a swipe can reach. Don't move the page there from a touch listener: our code and the phone's own momentum then fight. Only old devices still get the finger code, `hold()`.
+- **The stops must lie in the page in the order they are met** (posters, shelf, years, foot), since both browsers count them.
+- **Chrome lets go of a page only where a stop is more than a window away.** Within one window above the years it pulled a reader on to 2018. A row of small stops there (`.stop-fine`) lets the page rest anywhere. Safari doesn't need them.
+- **The preloader moves only by `transform` and `opacity`,** which run on while the 3D books keep the page busy. Its class names begin with `o-`: `.leaf`, `.lines` and `.name` were taken, and one of them hid it.
 - **An address bar sliding away is a `resize`.** Never put the page back to a place on that event without checking that the width changed.
 - **Safari and Chrome need the stops handled differently** (`APPLE` in `src/stageState.ts`). Safari remembers the stop it rests on by its number: hide an earlier one and the page jumps to another book. Chrome runs past `scroll-snap-stop: always` when the swipe is very hard, so there the far ones are hidden during a swipe.
 - **Safari's canvas ignores "condensed".** It then measures and draws the titles in the wide letters. `src/faces.ts` gives the narrow ones a name of their own: use `titleFont()` for any title drawn on a canvas.
@@ -185,6 +191,7 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - For phones, test with the picture put together as a phone does it: `chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--use-vulkan=swiftshader", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] })`. The plain way shows cuts and gaps that are not there.
 - Test swipes on phones with real touches (`Input.dispatchTouchEvent`, with a time on each one), hard and soft, at 390 × 664, 844 × 390 and 820 × 1180, several times over: some faults came once in ten. `window.scrollTo` shows none of them.
 - **Test Safari as well.** `apt-get install webkit2gtk-driver xvfb` gives its engine on Linux; drive it through `WebKitWebDriver`. Its window goes no narrower than about 450px. Chrome's own phone view is still Chrome, and shows none of Safari's faults.
+- **Add `?load=0` to the address in tests,** or the preloader is still there. While it is, scrolling and keys are held.
 - To compare two versions picture by picture, let everything come to rest first (30 seconds for the shelf): until then even one version differs from itself.
 - Without a graphics card the 3D is slow. Wait 10 seconds or more before a screenshot, or the book will still be on its way and seem to cover the words.
 - Run anything that measures scrolling or speed by itself. Several 3D pages at once give false failures.

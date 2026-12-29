@@ -33,7 +33,7 @@ export function Try() {
   };
   return (
     <div className="try" lang="en">
-      <span>Opening{OPENINGS.map((name, i) => <button key={name} data-word="" aria-pressed={document.documentElement.dataset.opened === String(i + 1)} onClick={() => window.location.assign(`${window.location.pathname}?try&load=${i + 1}`)}>{name}</button>)}</span>
+      <span>Preloader{OPENINGS.map((name, i) => <button key={name} data-word="" aria-pressed={document.documentElement.dataset.opened === String(i + 1)} onClick={() => window.location.assign(`${window.location.pathname}?try&load=${i + 1}`)}>{name}</button>)}</span>
       {(Object.keys(TRY) as Part[]).map((part) => (
         <span key={part}>{NAME[part]}{TRY[part].map((name, i) => <button key={name} title={name} aria-pressed={at[part] === i + 1} onClick={() => show(part, i + 1)}>{i + 1}</button>)}</span>
       ))}

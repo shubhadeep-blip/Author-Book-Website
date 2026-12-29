@@ -1,6 +1,6 @@
 # Sayak Aman: website PRD
 
-Version 1, 25 December 2026; last changed 27 December 2026. Written for whoever designs and builds the site. **Where the work stands now, and what comes next, is in [HANDOVER.md](HANDOVER.md).**
+Version 1, 25 December 2026; last changed 29 December 2026. Written for whoever designs and builds the site. **Where the work stands now, and what comes next, is in [HANDOVER.md](HANDOVER.md).**
 
 **Status: this is a pitch.** Sayak Aman has not agreed to the site yet. Everything about him here comes from public pages, listed in section 19. Items marked **[Ask him]** need his answer before launch, and section 16 collects them in one list.
 
@@ -309,6 +309,8 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 
 ### 8.1 Home
 
+**Before it: the preloader.** While the books of the four posters are got ready, something of his is seen instead of an empty poster. Four versions were made, one is to be chosen: a lamp that warms up and opens the site with its light; his 17 books being put on a shelf, from which the first is taken out; a book bound in cloth that opens; a clock that goes round to Kolkata time, past the star at ten. It plays for about two seconds and goes as soon as the books are there: after three seconds with the first one alone, and after five in any case. A tap ends it sooner. It is seen when the home page is opened, not on pages opened by their address, nor on the way back. With reduced motion it stands still and fades.
+
 1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
 3. **The genres.** A magazine page to each of the six, one sliding over the other (7.3).
@@ -319,10 +321,12 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 8. **Three horror books**, for 10% less than one by one: the covers fan out as you arrive, with each price, the old total struck through and the new one. A painting stood here before. It was a pause that nobody could make sense of, so it gave way on 27 December 2026 to an offer that was hidden in the cart.
 9. **About Sayak.** 60 words that light up as they are read, then his books by year. All his books stand on one
    shelf with their spines out. As you scroll the year turns like a counter, that year's books turn to
-   face you, and the ones before turn back. Scrolling only picks the year: each turn takes its own time
+   face you, and the ones before turn back. **One scroll is one year**, by swipe, trackpad, wheel or key;
+   past the last year the page goes on freely. Scrolling only picks the year: each turn takes its own time
    and can be interrupted, so nothing is ever caught half way. A spine that is pointed at lifts and says
    its name; clicked, it goes to its year. A cover that faces you opens the book. "Skip the years", at the
-   bottom right, goes on to the footer. In a narrow window the books come one at a time.
+   bottom right, goes on to the footer. In a narrow window the covers of a full
+   year overlap: a tap, or a finger drawn sideways, brings one forward, and a second tap opens it.
 10. **Footer.** Him, a letter when there is news, YouTube, picture credits where else to go, and the concept line. The first is shown; five are kept, in `src/sections/footers/`:
     1. **His desk.** One window high. He leans in from the left edge, in colour, his name stands beside him, and at the other end of the same desk stands a pleated lamp. No letter crosses his face or touches the lamp, and they slide together as the page arrives. On the desk: the letter with its field under it, six links, the small print, and the way back to the top. On an upright tablet his name stands over him. **On a phone the order is turned over**, so that the site ends on a whole picture: first the letter, on one line with its button at the end of it, the six links in two columns, and what this site is; then his name from edge to edge, him, and the lamp, standing on the foot of the screen.
        **By day** it is a flat red poster. **By night** it is a dark room, and the lamp is its only light: it shows that the wall is brick, throws the two arcs a table lamp throws, and falls on his name and on him from the right. The string can be held and drawn, and gives at a certain pull; it swings back, the room goes dark in a fifth of a second, the bulb flickers on, and the whole site has turned to night. The lit wall is worked out by `scripts/wall.py`, not photographed. The shade over him by night is a layer cut to his outline: his photograph itself is not changed.
@@ -628,7 +632,7 @@ Books move slowly and settle, with nothing bouncing. The site may be tense, but 
 - Nothing is painted twice. The paintings are stored with their printing baked in, and are laid over
   each book's colour inside one element, so the browser never runs a full-screen filter or blend
   while the page moves. Every style is written only when it changes, so a still frame costs nothing.
-- Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked (`src/turner.ts`). On phones and tablets a turn takes as long as the swipe gives it.
+- Turning from one poster to the next takes a second, and gathering the shelf a second and a half: quick to answer, slow to come to rest. Below the shelf the scroll has weight and is never locked, except on his years, where one scroll is one year (`src/turner.ts`). On phones and tablets a turn takes as long as the swipe gives it.
 - Five things move with the scroll itself. The words of a spread come together around its book and part again as it leaves. A band of light crosses every printed cover. Covers tip a few degrees with the speed of the page and come upright as it stops. The star rises beside the words and crosses the sky above them. The years turn like the counter of an old radio.
 - A frame that would look like the last is not drawn again, and nothing is drawn that is out of sight.
 - Buttons give a little when pressed. Light slides over a cover that is pointed at. An arrow leans the way it leads. That is all: nothing else moves for its own sake.
