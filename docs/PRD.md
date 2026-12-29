@@ -82,7 +82,7 @@ Most will be on phones, and many inside Facebook's or Instagram's own browser. *
 | Sells | Printed books, signed copies, e-books, audio stories. Released in phases (section 5). |
 | Books he can't sell directly | Stay on the shelf. The button opens the publisher's or a partner's shop. |
 | Payment | Online by default, cash on delivery for unsigned printed books only (section 9). |
-| Accounts | One door for old and new readers: an email address, then a 6-digit code. No password. Never needed to buy or to read (9.2). Free readers give only an email, and the story arrives in their inbox. |
+| Accounts | One door for old and new readers: Google, Apple, or an email address with a 6-digit code. No password. Never needed to buy or to read (9.2). Free readers give only an email, and the story arrives in their inbox. |
 | Signature idea | The site changes at 10 PM. |
 | Who runs it | He handles stock and orders by phone. Your team handles design and new book pages. |
 | Demo | Real titles and covers, open to anyone with the link and hidden from search engines. |
@@ -399,14 +399,14 @@ Every book carries a selling status. **All start as "partner" until permission i
 
 **The account, as built for the demo** (`src/components/Door.tsx`, `src/views/Account.tsx`, `src/account.ts`):
 
-- **One door.** Email, then a 6-digit code. Whoever has an account is in; whoever is new is asked for a name, and has one. Nobody has to know which of the two they are, and there is no password to forget, to steal or to reset.
-- **Never in the way.** Everything can be read and bought without it. The checkout offers it beside "Contact", in a dialog, so nothing typed is lost; it fills in only what is still empty. The thank-you page offers to keep the order, and needs the code alone, because it knows the email and the name.
+- **One door, three ways.** Google and Apple come first: people know them, and there is nothing to type. Below them the email, then a 6-digit code. Whoever has an account is in; whoever is new gets one (after a code, a name is asked for; Google and Apple bring it along). Nobody has to know which of the two they are, and there is no password to forget, to steal or to reset.
+- **Never in the way.** Everything can be read and bought without it. The checkout offers it beside "Contact", in a dialog, so nothing typed is lost; it fills in only what is still empty. The thank-you page offers to keep the order, with the email already filled in.
 - **What it is good for:** orders and how far they have come, the page where you stopped reading, and an address typed only once. Log out, remove the address, and delete it all, without having to ask anybody.
-- **It is a concept, and says so.** No email is sent, so the code is shown on the page. The account lives in the memory of the open page: reloading or closing it forgets everything, and nothing is written to the visitor's device.
+- **It is a concept, and says so.** Google and Apple open nothing: a line says that their own window would stand there, and a made-up reader continues. Never draw a copy of their login pages. No email is sent, so the code is shown on the page. The account lives in the memory of the open page: reloading or closing it forgets everything, and nothing is written to the visitor's device.
 - "Fill in an example" is a made-up reader who has two orders already, for the pitch.
 - The reader's card beside it is the card of a lending library. It fills in as you type, and is stamped with the day the account was made.
 
-**To make it real**, once he has said yes: a login service that sends the codes and keeps the accounts (Shopify's, or Supabase if he refuses a monthly fee: section 13), an address for the site to send email from, a limit on how many codes can be asked for and tried, the privacy page, and a line that accounts are for adults. Only `src/account.ts` and the steps in `Door.tsx` have to change.
+**To make it real**, once he has said yes: a login service that sends the codes and keeps the accounts (Shopify's, or Supabase if he refuses a monthly fee: section 13), a registration of the site with Google (free) and with Apple (a paid developer membership, renewed every year), an address for the site to send email from, a limit on how many codes can be asked for and tried, the privacy page, and a line that accounts are for adults. Only `src/account.ts`, `SignIn.tsx` and the steps in `Door.tsx` have to change.
 
 - Payment page works for UPI, cards and net banking.
 - Show the full total, including delivery, in the cart before checkout starts.
