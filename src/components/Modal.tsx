@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { sound } from "../audio";
 import { holdPage } from "../hold";
 
 /** A native dialog: keeps focus inside, closes on Escape or a click outside. */
@@ -19,8 +20,10 @@ export default function Modal({
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>("[data-first]")?.focus(); // or the browser picks the first button there is
     const letGo = holdPage(d);
+    sound.sheet(true);
     return () => {
       letGo();
+      sound.sheet(false);
       d.close();
       if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); // the dialog is already gone from the page, so the browser no longer does it
     };

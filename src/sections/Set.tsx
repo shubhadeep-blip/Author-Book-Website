@@ -3,7 +3,8 @@ import { SET, bookBySlug, priceFor } from "../site.config";
 import { smoother } from "../motion";
 import { useLang } from "../i18n";
 import { Cover, Price } from "../components/Paper";
-import { Lines, usePart, useScrub, useStill } from "../components/Reveal";
+import { Lines, usePart, usePast, useScrub, useStill } from "../components/Reveal";
+import { sound } from "../audio";
 
 const BOOKS = SET.slugs.map(bookBySlug);
 const LIST = BOOKS.reduce((a, b) => a + priceFor(b, "print"), 0), OFF = Math.round(LIST * SET.off);
@@ -20,7 +21,8 @@ export default function Set({ done, onBook, onAdd, onCart }: {
   const still = useStill();
   const wrap = useRef<HTMLElement>(null), spread = useRef<HTMLDivElement>(null), fan = useRef<HTMLDivElement>(null);
   usePart(wrap, spread);
-  useScrub(wrap, ["start 0.8", "start 0"], (p) => fan.current?.style.setProperty("--dealt", (still ? 1 : smoother(0, 1, p)).toFixed(4)));
+  const spreads = usePast(0.3, (out) => { if (out) sound.fan(); });
+  useScrub(wrap, ["start 0.8", "start 0"], (p) => { const dealt = still ? 1 : smoother(0, 1, p); fan.current?.style.setProperty("--dealt", dealt.toFixed(4)); spreads(dealt); });
   const percent = Math.round(SET.off * 100);
   return (
     <section ref={wrap} id="set" data-ground="set" className="sec one" data-block>

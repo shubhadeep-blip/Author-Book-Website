@@ -4,6 +4,7 @@
 // advanced once per frame, so they can never drift apart.
 import * as THREE from "three";
 import { FEATURED, bookBySlug } from "./site.config";
+import { sound } from "./audio";
 import { lit } from "./ink";
 import { opening } from "./opening";
 import { groundsNow, measureAgain, scrubAll } from "./scrub";
@@ -309,6 +310,20 @@ export function put(el: HTMLElement | null | undefined, prop: string, value: str
 /** Forget what was written, so the next frame sets everything again. */
 const forget = () => { written = new WeakMap(); };
 
+/** What is heard of the posters: each as it leaves its place, once, and the books as they come together on the shelf. */
+const heard = { stop: 0, pos: 0, left: false, shelf: false };
+function hear(jumped: boolean, dt: number) {
+  const { pos } = M, at = Math.round(pos), quick = Math.abs(pos - heard.pos) / dt;
+  heard.pos = pos;
+  if (jumped || (Math.abs(pos - at) < 0.1 && quick < 1.2)) { heard.stop = at; heard.left = false; }
+  else if (!heard.left && Math.abs(pos - heard.stop) > 0.14) {
+    heard.left = true;
+    if (heard.stop !== LAST || pos < LAST) sound.poster(Math.sign(pos - heard.stop)); // the last of them gives way to the shelf
+  }
+  if (jumped || pos < LAST + 0.1) heard.shelf = jumped && pos > LAST;
+  else if (!heard.shelf && pos > LAST + 0.22) { heard.shelf = true; sound.gather(); }
+}
+
 /** Jump the smoothed scroll to the real one, e.g. after a change of view. */
 export function snapScroll() {
   M.y = window.scrollY;
@@ -395,6 +410,7 @@ export function tick(at?: number) {
       const next = M.pos + Math.max(-step, Math.min(step, goal - M.pos));
       M.pos = up && !slow ? Math.min(next, Math.max(LAST, M.pos)) : next;
     }
+    hear(jump, dt);
     jump = false;
     M.shelf = clamp01(M.pos - LAST);
     reportHome(release);

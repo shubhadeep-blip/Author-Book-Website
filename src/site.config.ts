@@ -386,3 +386,5 @@ export const STORIES: Story[] = [
 // ─── The physical book ──────────────────────────────────────────────────────
 /** Board thickness in scene units, from the shortest book (176 pages) to the longest (526). */
 export const thickness = (b: Book) => 1.0 + ((b.pages - 176) / (526 - 176)) * 1.1;
+/** How heavy a book is in the hand, 0 to 1: the boards weigh something too. It is heard when one is put down. */
+export const heft = (b: Book) => Math.min(1, ((b.pages - 176) / (526 - 176)) * 0.8 + (b.binding === "hardcover" ? 0.2 : 0));

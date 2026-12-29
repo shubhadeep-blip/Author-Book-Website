@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { ROOMS, inRoom } from "../../site.config";
 import { useLang } from "../../i18n";
+import { sound } from "../../audio";
 import { lit, wear } from "../../ink";
 import { put } from "../../motion";
 import { winPx } from "../../stageState";
@@ -19,7 +20,7 @@ export default function Pages({ light, onBook, onGo }: Genres) {
   const still = useStill(), night = light === "night";
   const count = useCount();
   const wrap = useRef<HTMLElement>(null), pages = useRef<(HTMLElement | null)[]>([]);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(0), seen = useRef(0);
   useScrub(wrap, PINNED_SCENE, (p) => {
     const t = p * LAST;
     pages.current.forEach((el, n) => {
@@ -27,7 +28,10 @@ export default function Pages({ light, onBook, onGo }: Genres) {
       put(el?.firstElementChild as HTMLElement, "translate", gone ? `0 ${(gone * -9).toFixed(2)}svh` : "none");
       put(el?.lastElementChild as HTMLElement, "opacity", (gone * 0.5).toFixed(3));
     });
-    setAt(Math.min(LAST, Math.round(t)));
+    const now = Math.min(LAST, Math.round(t));
+    if (now !== seen.current) sound.gloss(now - seen.current);
+    seen.current = now;
+    setAt(now);
   });
   // the keyboard can step back to a book that a later page lies over: its own page comes back to the top
   const reach = (n: number, book: Element) => {

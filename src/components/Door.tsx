@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EXAMPLE, enter, join, newCode } from "../account";
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 import { isEmail } from "./Chrome";
 import Ask, { figures } from "./Ask";
 import { COMPANIES, type Company } from "./SignIn";
@@ -56,6 +57,7 @@ export default function Door({ page = false, email: given = "", name: called = "
       return;
     }
     setBad(null);
+    sound.tick();
     setRight(true); // seen for a moment, before the page goes on
     wait.current = window.setTimeout(() => {
       if (enter(email, lang)) onIn();
@@ -89,6 +91,7 @@ export default function Door({ page = false, email: given = "", name: called = "
     if (right) return;
     const miss = (why: string) => { setBad(why); root.current?.querySelector("input")?.focus(); };
     if (step === "with") {
+      sound.tick();
       if (!enter(who.email, lang)) join(who.email, who.name);
       onIn();
     } else if (step === "start") {

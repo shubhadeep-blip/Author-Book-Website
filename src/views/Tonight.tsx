@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
+import { sound } from "../audio";
 import { isOnAir, useClock } from "../clock";
 import { useLang } from "../i18n";
 import { Lines } from "../components/Reveal";
@@ -11,6 +12,7 @@ const OPEN = { "--open": 1, "--said": 1 } as CSSProperties; // the window, as th
 export default function Tonight({ onBack }: { onBack: () => void }) {
   const { lang, L } = useLang();
   const air = useClock(isOnAir);
+  useEffect(() => { sound.night(0.8); return () => sound.night(0); }, []);
   return (
     <main className="view" data-block>
       <section key={String(air)} className={`stage tonight fade !relative ${air ? "tale-top" : ""}`} style={OPEN} data-said>

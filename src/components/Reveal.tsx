@@ -37,6 +37,16 @@ export function useScrub(ref: RefObject<HTMLElement | null>, offset: Offset, set
   return at;
 }
 
+/** Tells `run` when a value handed to it passes `at`: true on the way up, false on the way down. Where it stands at first says nothing. */
+export function usePast(at: number, run: (up: boolean) => void) {
+  const over = useRef<boolean | null>(null);
+  return (v: number) => {
+    const now = v > at;
+    if (over.current !== null && over.current !== now) run(now);
+    over.current = now;
+  };
+}
+
 /** Whatever wears `--lean` in here tips a little with the speed of the page, and comes upright as it stops. */
 export function useLean(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {

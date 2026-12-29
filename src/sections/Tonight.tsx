@@ -1,4 +1,5 @@
-import { useRef, type Ref } from "react";
+import { useEffect, useRef, type Ref } from "react";
+import { sound } from "../audio";
 import { isOnAir, useClock } from "../clock";
 import sky from "../assets/night/sky.webp";
 import star from "../assets/night/star.webp";
@@ -42,6 +43,9 @@ export default function TonightTeaser() {
     put(star.current, "transform", cross ? `translate3d(${(-cross * 40).toFixed(2)}vw, ${(rise * 52).toFixed(2)}svh, 0) rotate(${(-cross * 200).toFixed(1)}deg) scale(${(1 - 0.5 * cross).toFixed(3)})` : "none");
     put(star.current, "opacity", (still ? 1 : smoother(0.08, 0.24, p)).toFixed(3));
   });
+  // the night outside is heard as the window opens on it, and stays behind with it
+  useScrub(wrap, ["start end", "end start"], (p) => sound.night(smoother(0.12, 0.5, p) * (1 - smoother(0.7, 0.94, p))));
+  useEffect(() => () => sound.night(0), []);
   return (
     <section ref={wrap} id="tonight" data-ground="tonight" data-rest={still ? undefined : 0.86} className="relative z-30" style={{ height: still ? undefined : "calc(140svh + var(--win))" }} data-block>
       <div ref={stage} className="stage tonight">

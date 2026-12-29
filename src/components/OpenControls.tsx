@@ -3,6 +3,7 @@ import type { Book } from "../site.config";
 import { FOLIOS, loadFonts, pageDataURL } from "../textures";
 import { S, onePage } from "../stageState";
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 import { useLow } from "./Reveal";
 import { Arrow, Cross, SoundIcon } from "./Icons";
 
@@ -39,7 +40,7 @@ export default function OpenControls({
       <div className="tab bar pointer-events-auto flex flex-wrap items-center justify-center px-1 py-1.5 !rounded-[28px] sm:gap-x-4 sm:px-4" role="toolbar" aria-label={L("Reading tools", "পড়ার সরঞ্জাম")}>
         <span className="flex items-center">
           <button className="hit link" onClick={() => onTurn(-1)} disabled={one ? page <= 1 : spread <= 0} aria-label={L("Previous page", "আগের পাতা")}><Arrow dir="left" /></button>
-          <button className="link h-11 w-[58px] text-center sm:w-[104px]" onClick={async () => setCopied(await onCopyLink())} title={L("Copy a link to this page", "এই পাতার লিঙ্ক কপি করুন")}>
+          <button className="link h-11 w-[58px] text-center sm:w-[104px]" onClick={async () => { const ok = await onCopyLink(); setCopied(ok); if (ok) sound.tick(); }} title={L("Copy a link to this page", "এই পাতার লিঙ্ক কপি করুন")}>
             <span className="sr-only">{L("Pages", "পাতা")} </span>{copied ? (one ? L("Copied", "কপি হল") : L("Link copied", "লিঙ্ক কপি হয়েছে")) : `${num(one ? page : `${spread * 2 + 1}–${spread * 2 + 2}`)} / ${num(FOLIOS)}`}
           </button>
           <button className="hit link" onClick={() => onTurn(1)} disabled={last} aria-label={L("Next page", "পরের পাতা")}><Arrow dir="right" /></button>

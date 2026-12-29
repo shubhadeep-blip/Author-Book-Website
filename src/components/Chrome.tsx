@@ -94,6 +94,8 @@ export function Header({
       document.removeEventListener("keydown", esc, true);
     };
   }, [open]);
+  const shown = useRef(open);
+  useEffect(() => { if (shown.current !== open) sound.sheet(open); shown.current = open; }, [open]);
   const then = (fn: () => void) => () => { fn(); setOpen(false); };
   const places: [SectionId, string][] = [
     ["shelf", L("Books", "বই")],
@@ -230,7 +232,7 @@ export function EmailForm({ id, label, button, done, quiet = false, large = fals
     e.preventDefault();
     const ok = isEmail(email);
     setState(ok ? "ok" : "bad");
-    if (ok) setEmail("");
+    if (ok) { setEmail(""); sound.post(); }
   };
   return (
     <form onSubmit={submit} noValidate className="letter" data-large={large || undefined}>

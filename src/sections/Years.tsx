@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { BOOKS, thickness, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
+import { sound } from "../audio";
 import { BOOK_H, BOOK_W, NATIVE, lerp } from "../stageState";
 import { onFonts, widthOf } from "../components/Lettering";
 import { Cover, lightAt } from "../components/Paper";
@@ -208,9 +209,14 @@ function Shelf({ onBook, onGo }: Ways) {
     return () => see.disconnect();
   }, []);
 
+  const heard = useRef(0);
+  useEffect(() => { if (now !== heard.current) sound.year(facing.length, now - heard.current); heard.current = now; }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** One of the books of this year is brought forward. */
+  const bring = (i: number) => { if (i !== ahead) sound.shelf(i > ahead ? 1 : -1, 0.8); setPicked(i); };
   const goTo = (i: number) => {
     const { from, to } = scene.current!, k = YEARS.indexOf(ROW[i].year);
-    setPicked(i);
+    if (k === now) bring(i); else setPicked(i);
     if (k !== now) onGo(from + ((to - from) * k) / LAST_YEAR);
   };
   // a finger drawn across the covers of a year
@@ -220,7 +226,7 @@ function Shelf({ onBook, onGo }: Ways) {
     const { x, y } = press.current, dx = e.clientX - x, next = facing[facing.indexOf(ahead) - Math.sign(dx)];
     if (!single || Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(e.clientY - y) * 1.3) return;
     press.current.drawn = true;
-    if (next !== undefined) setPicked(next);
+    if (next !== undefined) bring(next);
   };
   const skip = () => { const el = wrap.current!; onGo(el.getBoundingClientRect().bottom + window.scrollY); };
   return (

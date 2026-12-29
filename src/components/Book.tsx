@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import type { Book } from "../site.config";
+import { heft, type Book } from "../site.config";
 import {
   PageSurface, SPREADS, backFoil, backTexture, bandTexture, coverTexture, endpaperTexture, printedSpine, spineFoil, spineTexture,
 } from "../textures";
@@ -10,6 +10,7 @@ import { COVERS, repeat } from "../matter";
 import { S, BOOK_H as H, BOOK_W as W, VIEW_H, clamp01, lerp } from "../stageState";
 import { M, Q_ENTER, RATE, follow, smoother } from "../motion";
 import { opening } from "../opening";
+import { sound } from "../audio";
 import { makePose, placeBook, placeCover } from "../poses";
 import { ease, lifted, playTurn } from "../play";
 
@@ -96,6 +97,7 @@ export default function BookModel({ book }: { book: Book }) {
   }, []);
 
   const st = useRef({
+    landed: -1, // the change of view in which it came to lie on the stack
     nav: -1, from: makePose(), to: makePose(), at: makePose(), started: false, age: 0,
     open: 0, // 0..1, linear in time
     spread: 0, next: 0, turn: -1, dir: 1, // turn: -1 idle, else 0..1
@@ -133,6 +135,8 @@ export default function BookModel({ book }: { book: Book }) {
     st.age += dt;
     // the first appearance counts as a change of view too
     const k = S.reduced ? 1 : Math.min(M.navK, smoother(0, 1, st.age / 1.15));
+    const at = S.mode === "cart" ? S.cart.indexOf(book.slug) : 0;
+    let down = k > 0.95; // it lies where it is to lie
     if (k < 1) {
       if (!to.on && from.on) {
         // no place in this view: sink away
@@ -148,12 +152,16 @@ export default function BookModel({ book }: { book: Book }) {
           to.s = lerp(from.s, to.s, k);
         } else {
           // new to this view: rise into place, or drop onto the stack
-          const at = S.mode === "cart" ? S.cart.indexOf(book.slug) : 0;
           if (S.mode === "detail" || (S.mode === "home" && M.shelf < 0.4)) to.q.slerpQuaternions(Q_ENTER, _q.copy(to.q), k);
           const kk = S.mode === "cart" ? smoother(0, 1, clamp01(M.navK * 1.6 - 0.6 * (at / Math.max(1, S.cart.length)))) : k;
+          down = kk > 0.965;
           to.p.y = lerp(to.p.y + (S.mode === "cart" ? VIEW_H * 1.1 : -VIEW_H * 1.1), to.p.y, kk);
         }
       }
+    }
+    if (S.mode === "cart" && to.on && down && st.landed !== S.nav) { // heard once; those that come together from the shelf, one after the other
+      if (st.started && !S.reduced) sound.laid(heft(book), 0.8, from.on ? 0.07 * at : 0);
+      st.landed = S.nav;
     }
     if (to.on) {
       const { at } = st; // the pose without any play
@@ -185,6 +193,7 @@ export default function BookModel({ book }: { book: Book }) {
       st.spread = st.next;
       st.next = want;
       st.turn = 0;
+      if (isOpen) sound.page(st.dir); // here, and not where it was asked for: pressed twice, the second leaf waits for the first
     }
     if (st.turn >= 0) {
       st.turn += S.reduced ? 1 : dt / TURN_S;

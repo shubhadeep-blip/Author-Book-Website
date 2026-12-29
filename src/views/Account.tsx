@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { BOOKS, bookBySlug, priceFor } from "../site.config";
 import { dropPlace, erase, leave, useAccount, type Account as Reader, type PastOrder } from "../account";
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 import { billOf } from "../bill";
 import Sums from "../components/Bill";
 import Door from "../components/Door";
 import ReaderCard, { dayOf } from "../components/ReaderCard";
 import { Cover, Price } from "../components/Paper";
+import { useStill } from "../components/Reveal";
 import { Arrow, Chevron } from "../components/Icons";
 
 /** The way in and, once in, what a reader comes back for: their orders, the page they stopped at, and the address they don't have to type again. */
@@ -28,9 +30,11 @@ export default function Account({ bookmarks, onOpenBook, onBooks, onIn }: {
 
 function Inside({ me, bookmarks, onOpenBook, onBooks }: { me: Reader; bookmarks: Record<string, number>; onOpenBook: (slug: string) => void; onBooks: () => void }) {
   const { L, pick, num } = useLang();
+  const still = useStill();
   const [sure, setSure] = useState(false); // about deleting it all
   const head = useRef<HTMLDivElement>(null), keep = useRef<HTMLButtonElement>(null), erasing = useRef<HTMLButtonElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), []); // so that it is read out
+  useEffect(() => sound.stamp(still ? 0.1 : 0.62), []); // eslint-disable-line react-hooks/exhaustive-deps -- when the date comes down on the card: `.ticket-stamp`
   const reading = BOOKS.filter((b) => bookmarks[b.slug] > 1);
   const card = <ReaderCard name={me.name} email={me.email} since={me.since} />;
   const { place } = me;

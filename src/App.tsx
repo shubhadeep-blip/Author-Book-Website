@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Lenis from "lenis";
-import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format, type RoomId } from "./site.config";
+import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, heft, roomById, type Arrange, type Format, type RoomId } from "./site.config";
 import { useAccount } from "./account";
 import { S, TOUCH, VIEW_H, onePage, winPx, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
@@ -127,10 +127,12 @@ function scrollTo(y: number, smooth: boolean) {
   turner?.halt();
   if (glide && smooth) {
     glide.resize();
-    const screens = Math.abs(y - window.scrollY) / window.innerHeight;
-    glide.scrollTo(y, { duration: Math.min(2.6, 0.9 + 0.22 * screens), easing: inOut });
+    const screens = Math.abs(y - window.scrollY) / window.innerHeight, duration = Math.min(2.6, 0.9 + 0.22 * screens);
+    if (screens > 1.5) sound.hush(duration * 0.78);
+    glide.scrollTo(y, { duration, easing: inOut });
     return;
   }
+  sound.hush(0.35); // put down somewhere else, the page has passed nothing
   glide?.reset(); // or it would carry on from where it was
   window.scrollTo({ top: y, behavior: "instant" });
 }
@@ -171,6 +173,7 @@ function useLight() {
     was.current = air;
     if (!falling) return;
     setSlow(true);
+    sound.strike();
     const t = setTimeout(() => setSlow(false), 9000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,8 +239,8 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const words = written(dedications[current] ?? NO_DEDICATION);
 
   // the latest values, for listeners that are attached once
-  const live = useRef({ route, mode, home, selected, order, soundOn, current, hl, aim, dedications });
-  live.current = { route, mode, home, selected, order, soundOn, current, hl, aim, dedications };
+  const live = useRef({ solid, route, mode, home, selected, order, soundOn, current, hl, aim, dedications });
+  live.current = { solid, route, mode, home, selected, order, soundOn, current, hl, aim, dedications };
 
   // ── from a mouse to a finger, or back ──
   // A tablet put into its keyboard, or the phone view of a browser's tools: how the posters are moved was settled for
@@ -356,7 +359,6 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   /** The next book along takes the place of this one: Back then leads out of the books, not through them all. */
   const beside = useCallback((dir: 1 | -1) => {
     const { order, current } = live.current, n = order.length;
-    sound.shelf(dir);
     trail.swap(`#/book/${order[(order.indexOf(current) + dir + n) % n]}`);
   }, []);
   const openBook = useCallback((slug: string) => {
@@ -400,6 +402,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       if (d > n / 2) d -= n;
       if (d < -n / 2) d += n;
       showBook(current, d < 0 ? -1 : 1);
+      if (mode === "detail") sound.shelf(d < 0 ? -1 : 1);
     }
   }, [mode, current, page, order]);
 
@@ -430,9 +433,22 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   sound.on = soundOn;
   const before = useRef(mode);
   useEffect(() => {
-    if (mode === "open") sound.open(); else if (before.current === "open") sound.close();
+    const from = before.current, zone = was.current?.zone;
     before.current = mode;
-  }, [mode]);
+    if (from === mode) return;
+    if (mode === "open") sound.open(S.reduced);
+    else if (from === "open") sound.close();
+    else if (mode === "detail") { if (from === "home" && zone === "hero") sound.lift(); else sound.pull(); } // from its poster it is already in front
+    else if (mode === "home" && from === "detail" && zone === "shelf") sound.tuck();
+    else if (mode === "cart" && cart.length && (!solid || S.reduced)) sound.laid(); // otherwise each is heard as it comes to lie there: `Book.tsx`
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // on its own page it is turned in the hand as the page is scrolled
+  const face = useRef({ slug: current, side: 0 });
+  useEffect(() => {
+    const was = face.current;
+    face.current = { slug: current, side: bookPage.side };
+    if (mode === "detail" && turning && was.slug === current && was.side !== bookPage.side) sound.handled();
+  }, [mode, current, turning, bookPage.side]);
   useEffect(() => { if (mode === "open" && stageReady) return printAhead(book); }, [mode, book, stageReady]);
 
   /** Pick a book out on the shelf, from anywhere on the site. */
@@ -517,6 +533,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     if (k === arrange) return;
     setArrange(k);
     S.arranged++;
+    if (flat) sound.sheet(true); else sound.sort();
   };
 
   // ── turning pages ──
@@ -526,7 +543,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const spread = (r.page - 1) >> 1;
     const next = onePage() ? r.page + dir : (spread + dir) * 2 + 1;
     if (next < 1 || next > SPREADS * 2) return;
-    if ((next - 1) >> 1 !== spread) sound.page(dir);
+    if (!live.current.solid && (next - 1) >> 1 !== spread) sound.page(dir); // the 3D book says it itself, as the leaf goes
     setBookmarks((m) => ({ ...m, [r.slug]: next }));
     replace({ ...r, page: next });
   }, [setBookmarks]);
@@ -536,6 +553,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     const blocked = (e: Event) => !!(e.target as Element).closest?.("button, a, input, summary, dialog, [data-block], [data-slot], header, .tab, .sheet");
     // one press: what it landed on, what it turned into, and how fast it is going
     let start: { x: number; y: number; hit: string | null; doing: null | "spin" | "row"; lx: number; ly: number; t: number; v: number; acc: number; steps: number } | null = null;
+    let inked = 0; // when the highlighter last moved
     const stepPx = (e: PointerEvent) => (e.pointerType === "touch" ? Math.min(180, Math.max(110, S.size.w * 0.34)) : 92); // drag this far and the next book turns out
     const track = (e: PointerEvent) => {
       const p = S.pointer;
@@ -553,6 +571,9 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       if (!d) return;
       const p = S.pagePoint?.(S.pointer.nx, S.pointer.ny), last = d.points[d.points.length - 1];
       if (p && p.side === d.side && Math.hypot(p.x - last.x, p.y - last.y) > 0.006) {
+        const now = e.timeStamp;
+        sound.mark(Math.hypot(p.x - last.x, p.y - last.y) / Math.max(0.008, (now - inked) / 1000) / 1.6);
+        inked = now;
         d.points.push({ x: p.x, y: p.y });
         S.strokesTick++;
       }
@@ -585,6 +606,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       const { mode, hl } = live.current;
       if (mode === "open" && hl) {
         const p = S.pagePoint?.(S.pointer.nx, S.pointer.ny);
+        if (p) inked = e.timeStamp;
         if (p) S.drawing = { color: hl, side: p.side, spread: (S.page - 1) >> 1, points: [{ x: p.x, y: p.y }] };
       }
     };
@@ -593,6 +615,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       start = null;
       if (d) {
         S.drawing = null;
+        sound.unmark();
         S.strokesTick++;
         if (d.points.length > 1) { const slug = S.slug; setStrokes((m) => ({ ...m, [slug]: [...(m[slug] ?? []), d] })); }
         return;
@@ -623,7 +646,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         }
       }
     };
-    const cancel = () => { letGo(); start = null; S.drawing = null; S.pointer.free = S.pointer.on = false; };
+    const cancel = () => { sound.unmark(); letGo(); start = null; S.drawing = null; S.pointer.free = S.pointer.on = false; };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
@@ -665,8 +688,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   }, [beside, back, turn, select]);
 
   // ── cart ──
-  const add = useCallback((slug: string, format: Format, inscription?: string) => {
-    sound.laid();
+  const put = useCallback((slug: string, format: Format, inscription?: string) => {
     setCart((c) => {
       // "one more" goes to the line already there, whatever its dedication
       const key = inscription ? `${slug}|${format}|${inscription}` : c.find((i) => i.slug === slug && i.format === format)?.key ?? `${slug}|${format}|`;
@@ -675,10 +697,19 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         : [...c, { key, slug, format, qty: 1, inscription }];
     });
   }, [setCart]);
+  const add = (slug: string, format: Format, inscription?: string) => { sound.laid(heft(bookBySlug(slug))); put(slug, format, inscription); };
   /** The three books of the set, whichever of them are not in the cart yet. */
-  const addSet = () => SET.slugs.filter((slug) => !cart.some((i) => i.slug === slug)).forEach((slug) => add(slug, "print"));
+  const addSet = () => {
+    const missing = SET.slugs.filter((slug) => !cart.some((i) => i.slug === slug));
+    sound.boxed(missing.map((slug) => heft(bookBySlug(slug))));
+    missing.forEach((slug) => put(slug, "print"));
+  };
   const inCart = (slug: string, f: Format) => cart.reduce((a, i) => a + (i.slug === slug && i.format === f ? i.qty : 0), 0);
-  const changeQty = (key: string, d: number) => setCart((c) => c.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0));
+  const changeQty = (key: string, d: number) => {
+    const line = cart.find((i) => i.key === key);
+    if (line) { if (d > 0) sound.laid(heft(bookBySlug(line.slug))); else sound.taken(); }
+    setCart((c) => c.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0));
+  };
   const removeOne = (slug: string, f: Format) => {
     const line = [...cart].reverse().find((i) => i.slug === slug && i.format === f);
     if (line) changeQty(line.key, -1);
@@ -704,7 +735,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         away={under && passed.down}
         here={mode !== "home" ? null : home.ground ? placeOf(home.ground) : home.zone === "shelf" ? "shelf" : null}
         cartCount={cart.reduce((a, i) => a + i.qty, 0)}
-        onLang={setLang}
+        onLang={(l) => { sound.sheet(true); setLang(l); }}
         light={light}
         onLight={choose}
         onHome={() => goSection("top")}
@@ -752,7 +783,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
           onArrange={onArrange}
           flat={flat}
           canUnflat={solid}
-          onFlat={setFlat}
+          onFlat={(v) => { if (v) sound.sheet(true); else sound.sort(); setFlat(v); }}
           onOpenBook={openBook}
           onViewBook={viewBook}
           onShow={showOnShelf}
@@ -803,13 +834,13 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
             onTurn={turn}
             onClose={back}
             hl={hl}
-            setHl={setHl}
+            setHl={(v) => { sound.cap(v !== null); setHl(v); }}
             soundOn={soundOn}
             setSoundOn={setSoundOn}
             marked={(strokes[current] ?? []).some((s) => s.spread === spread)}
-            onClear={() => setStrokes((m) => ({ ...m, [current]: (m[current] ?? []).filter((s) => s.spread !== spread) }))}
+            onClear={() => { sound.sheet(false); setStrokes((m) => ({ ...m, [current]: (m[current] ?? []).filter((s) => s.spread !== spread) })); }}
             onCopyLink={copyLink}
-            onAdd={canSell(book) ? () => { add(current, "print"); go("#/cart"); } : undefined}
+            onAdd={canSell(book) ? () => { put(current, "print"); go("#/cart"); } /* there it is heard as it lands on the others */ : undefined}
           />
         </>
       )}
@@ -817,7 +848,7 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         <Cart
           items={cart}
           onQty={changeQty}
-          onRemove={(key) => setCart((c) => c.filter((i) => i.key !== key))}
+          onRemove={(key) => { sound.taken(); setCart((c) => c.filter((i) => i.key !== key)); }}
           onBook={viewBook}
           onBack={goHome}
           onCheckout={() => go("#/checkout")}

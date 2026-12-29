@@ -6,7 +6,8 @@ import { winPx } from "../stageState";
 import { useLang } from "../i18n";
 import type { Dedication } from "../components/DedicationForm";
 import { Way, lightAt } from "../components/Paper";
-import { Lines, PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
+import { Lines, PINNED_SCENE, usePast, useScrub, useStill } from "../components/Reveal";
+import { sound } from "../audio";
 
 /**
  * A signed copy. The book stands closed and straight in the middle of the page and opens as it is scrolled,
@@ -26,13 +27,17 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
   const still = useStill();
   const wrap = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
   const b = bookBySlug("kuashar-phool");
+  const opens = usePast(0.42, sound.board);
   useScrub(wrap, PINNED_SCENE, (p) => {
     const el = stage.current!, open = still ? 1 : smoother(0.04, 0.72, p);
     el.style.setProperty("--open", open.toFixed(4));
     el.style.setProperty("--ruled", (still ? 1 : smoother(0.62, 0.9, p)).toFixed(4));
     el.toggleAttribute("data-open", open > 0.6);
+    opens(open);
     lightAt(el, 0.34 + open * 0.7);
   });
+  /** Every letter is heard as it is written, and none as it is taken back. */
+  const write = (key: keyof Dedication, words: string) => { if (words.length > value[key].length) sound.pen(); onChange({ ...value, [key]: words }); };
   /** Reached with the keyboard before the book is open: open it. */
   const reveal = () => {
     const el = wrap.current!;
@@ -68,7 +73,7 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
                 <span className="folio-line">
                   <input
                     id="signed-name" maxLength={30} autoComplete="off" lang={lang} placeholder={L("Who is it for?", "কার জন্য?")}
-                    value={value.name} onFocus={reveal} onChange={(e) => onChange({ ...value, name: e.target.value })}
+                    value={value.name} onFocus={reveal} onChange={(e) => write("name", e.target.value)}
                   />
                   {left("name", 30)}
                 </span>
@@ -76,7 +81,7 @@ export default function Signed({ value, onChange, qty, onAdd, onLess, onOpenBook
                 <span className="folio-line">
                   <textarea
                     id="signed-message" rows={2} maxLength={60} autoComplete="off" lang={lang} placeholder={L("A message, if you like", "একটা কথা, ইচ্ছে হলে")}
-                    value={value.message} onFocus={reveal} onChange={(e) => onChange({ ...value, message: e.target.value.replace(/\n/g, " ") })}
+                    value={value.message} onFocus={reveal} onChange={(e) => write("message", e.target.value.replace(/\n/g, " "))}
                   />
                   {left("message", 60)}
                 </span>

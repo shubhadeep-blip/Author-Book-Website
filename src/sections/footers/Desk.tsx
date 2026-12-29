@@ -37,7 +37,7 @@ export default function Desk({ light, onLight, onSection }: Lamp & { onSection: 
   });
   const drawn = useMotionValue(0), angle = useMotionValue(0);
   const string = useRef<SVGGElement>(null), lamp = useRef<SVGGElement>(null), svg = useRef<SVGSVGElement>(null);
-  const held = useRef<{ x: number; y: number; moved: boolean; ready: boolean } | null>(null), busy = useRef(false), swallowed = useRef(false);
+  const held = useRef<{ x: number; y: number; moved: boolean; heard: boolean; ready: boolean } | null>(null), busy = useRef(false), swallowed = useRef(false);
   const night = light === "night", now = useRef(night);
   useEffect(() => { now.current = night; }, [night]);
   // a switch, not a sunset: while this is in sight the room changes at once (at ten o'clock it still takes its time)
@@ -98,7 +98,7 @@ export default function Desk({ light, onLight, onSection }: Lamp & { onSection: 
     if (still || busy.current || e.button) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drawn.stop(); angle.stop();
-    held.current = { x: e.clientX, y: e.clientY, moved: false, ready: true };
+    held.current = { x: e.clientX, y: e.clientY, moved: false, heard: false, ready: true };
   };
   const move = (e: PointerEvent<SVGElement>) => {
     const h = held.current;
@@ -106,6 +106,7 @@ export default function Desk({ light, onLight, onSection }: Lamp & { onSection: 
     const k = 400 / (svg.current?.clientWidth || 400), dx = (e.clientX - h.x) * k, dy = (e.clientY - h.y) * k;
     if (Math.hypot(dx, dy) > 4) h.moved = true;
     if (!h.moved) return;
+    if (!h.heard) { h.heard = true; sound.chain(); }
     const far = LENGTH * (1 - Math.exp(-Math.max(0, Math.hypot(dx * 0.5, HANG + dy) - HANG) / LENGTH)); // it draws harder the further it is out
     drawn.set(far);
     angle.set(Math.max(-38, Math.min(38, (Math.atan2(-dx, HANG + Math.max(-20, dy)) * 180) / Math.PI)));
@@ -118,6 +119,7 @@ export default function Desk({ light, onLight, onSection }: Lamp & { onSection: 
     if (!h?.moved) return; // a press: the button hears it
     swallowed.current = true;
     window.setTimeout(() => { swallowed.current = false; }, 0);
+    if (!h.ready) sound.slack();
     release();
   };
 

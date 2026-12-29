@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { STORIES, bookBySlug, canSell } from "../site.config";
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 import { EASE_OUT } from "../providers";
 import { Buy, LitCover } from "../components/Paper";
 import { Lines, Roll, usePart } from "../components/Reveal";
@@ -29,7 +30,7 @@ export default function Listen({ onBook }: { onBook: (slug: string) => void }) {
           <p className="lead">{L("His stories play on the radio and on YouTube. Pick one you know to see its book.", "ওঁর গল্প রেডিও আর ইউটিউবে শোনা যায়। যেটা চেনেন বেছে নিন, বইটা দেখিয়ে দেব।")}</p>
           <div className="stories" role="group" aria-label={L("Audio stories", "অডিও গল্প")}>
             {KNOWN.map((s, i) => (
-              <button key={s.id} className="story" onClick={() => choose({ at: i, dir: i >= at ? 1 : -1 })} aria-pressed={i === at}>
+              <button key={s.id} className="story" onClick={() => { const dir = i >= at ? 1 : -1; if (i !== at) sound.radio(dir); choose({ at: i, dir }); }} aria-pressed={i === at}>
                 <span lang={lang} className="title-2">{pick(s.title)}</span>
               </button>
             ))}

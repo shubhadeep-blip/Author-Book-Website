@@ -1,4 +1,5 @@
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 
 /** Whom a signed copy is for, and a short message. */
 export interface Dedication { name: string; message: string }
@@ -15,7 +16,7 @@ export default function DedicationForm({ id, value, onChange }: { id: string; va
       </label>
       <input
         id={`${id}-${key}`} className="field" maxLength={max} autoComplete="off" placeholder={hint}
-        value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}
+        value={value[key]} onChange={(e) => { if (e.target.value.length > value[key].length) sound.pen(); onChange({ ...value, [key]: e.target.value }); }}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import { billOf } from "../bill";
 import { placeOfPin } from "../pin";
 import { EXAMPLE, keepOrder, useAccount, type Account, type Place } from "../account";
 import { useLang } from "../i18n";
+import { sound } from "../audio";
 import { isEmail } from "../components/Chrome";
 import { Cover, Price } from "../components/Paper";
 import { Lines } from "../components/Reveal";
@@ -111,6 +112,7 @@ export default function Checkout({ items, ordered, onOrder, onBack, onAccount }:
     });
     setTried(false);
     setSeen({});
+    sound.written();
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -119,6 +121,7 @@ export default function Checkout({ items, ordered, onOrder, onBack, onAccount }:
     if (first) return form.current?.querySelector<HTMLInputElement>(`#at-${first}`)?.focus();
     const { email, ...place } = Object.fromEntries(KEYS.map((k) => [k, v[k].trim()])) as typeof EMPTY, total = bill.total + fee;
     if (me) keepOrder(items, total, place);
+    sound.packed();
     onOrder({ email, place, items, total });
   };
 
@@ -140,7 +143,7 @@ export default function Checkout({ items, ordered, onOrder, onBack, onAccount }:
   const way = (id: Pay, name: string, { under, beside, off = false }: { under?: string; beside?: ReactNode; off?: boolean } = {}) => (
     <div className="pay" data-on={how === id || undefined} data-off={off || undefined}>
       <label>
-        <input type="radio" name="pay" value={id} checked={how === id} disabled={off} onChange={() => setPay(id)} />
+        <input type="radio" name="pay" value={id} checked={how === id} disabled={off} onChange={() => { sound.tick(); setPay(id); }} />
         <span><span className="pay-name">{name}</span>{under && <span className="label">{under}</span>}</span>
       </label>
       {beside}
@@ -218,7 +221,7 @@ export default function Checkout({ items, ordered, onOrder, onBack, onAccount }:
                 <div className="upi" role="group" aria-label={L("Pay with a UPI app", "কোন UPI অ্যাপে দেবেন")}>
                   {UPI_APPS.map((a) => {
                     const on = how === "upi" && app === a.id;
-                    return <button key={a.id} type="button" aria-pressed={on} aria-label={a.name} title={a.name} onClick={() => { setPay("upi"); setApp(on ? null : a.id); }}>{a.mark}</button>;
+                    return <button key={a.id} type="button" aria-pressed={on} aria-label={a.name} title={a.name} onClick={() => { sound.tick(); setPay("upi"); setApp(on ? null : a.id); }}>{a.mark}</button>;
                   })}
                 </div>
               ),
