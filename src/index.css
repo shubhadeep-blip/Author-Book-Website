@@ -422,9 +422,9 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 @media (max-height: 700px) { .poster-words > .pill, .ways { margin-top: 12px; } .poster-words { gap: 5px; } }
 /* on a small screen the caption keeps a little of that air, without crowding the book */
 @media (max-width: 767px) { .poster-words { gap: 5px; } .poster-words > .pill { margin-top: 18px; } }
+@media (min-height: 501px) { .deck[data-mode="home"] .poster-words > .title-3 { font-size: 28px; line-height: 1.16; letter-spacing: -0.026em; } } /* the largest `--s-name` and the smallest `--s-title` */
 @media (max-width: 767px) and (min-height: 501px) {
   .deck[data-mode="home"] .poster-words { gap: 7px; }
-  .deck[data-mode="home"] .poster-words > .title-3 { font-size: var(--s-title); line-height: 1.16; letter-spacing: -0.026em; }
   .deck[data-mode="home"] .poster-words > .hook:lang(en) { min-height: 2lh; font-size: var(--s-ui); line-height: 1.42; } /* room for two lines, so that every name stands at the same height */
 }
 @media (max-width: 340px) { .deck[data-mode="home"] .poster-words > .title-3 { font-size: var(--s-name) !important; } } /* the longest one would take two lines */
@@ -1096,7 +1096,7 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 
 /* tonight: an arched window that opens until it is all there is */
 .tonight { --shut: calc(1 - var(--open, 0)); --half: min(21svh, 34vw); display: grid; align-content: center; justify-items: center; height: var(--win); padding: var(--head) var(--side) var(--bar); text-align: center; }
-.tonight-window { position: absolute; inset: 0; background: var(--bg); clip-path: inset(calc(var(--shut) * 17svh) calc(var(--shut) * (50vw - var(--half))) calc(var(--shut) * 15svh) round calc(var(--shut) * 60vw) calc(var(--shut) * 60vw) 0 0); }
+.tonight-window { --arch: min(var(--shut) * 60vw, 50vw - var(--shut) * (50vw - var(--half)), 100svh - var(--shut) * 32svh); /* never more than fits: Safari then drops the curve altogether */ position: absolute; inset: 0; background: var(--bg); clip-path: inset(calc(var(--shut) * 17svh) calc(var(--shut) * (50vw - var(--half))) calc(var(--shut) * 15svh) round var(--arch) var(--arch) 0 0); }
 .tale-top { height: 88svh; height: round(down, 88svh, 1px); } /* the first lines of the story show under it; it ends on a whole pixel, or a light line shows there */
 .tale-top > .tonight-window::after { content: ""; position: absolute; inset: auto 0 0; height: 34svh; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 58%, transparent) 52%, var(--bg)); pointer-events: none; } /* the trees stand in the dark the story is told in */
 .night-sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: calc(1.2 - 0.2 * var(--open, 0)); }
