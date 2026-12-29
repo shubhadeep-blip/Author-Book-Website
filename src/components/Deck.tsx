@@ -106,7 +106,6 @@ const SIGN = 0.04; // and of a sign: without its foot, a flower (ফুল) woul
 const DEEP = 0.2; // under a short window the title may go this much further in, so that every book stands in the same place on its poster
 const DROP = 0.09; // only where that is not enough may a book stand lower than the others, by this share of its place
 const MOST = { h: 0.236, w: 0.31 }; // the size of every title, as a share of the window: whichever is smaller
-const ALIKE = (w: number) => (w < 768 ? 1.25 : 1); // on a phone a long title may be this much smaller than the rest; elsewhere they are all one size
 
 const placeOf = () => ({ top: DECK.rest!.offsetTop, height: DECK.rest!.offsetHeight, w: DECK.rest!.offsetWidth, h: DECK.win!.offsetHeight }); // not `innerWidth`: a phone may report another while the page loads
 type Place = ReturnType<typeof placeOf>;
@@ -143,11 +142,11 @@ function fit(book: Book, { top, height, w, h }: Place, most: number) {
   return best;
 }
 
-/** The featured titles are read one after another, so they are all of one size, and no other title is larger. */
+/** The featured titles are read one after another, so they are all of one size, in every window: that of the one that needs the most room. No other title is larger. */
 let known = { key: "", size: 0 };
 function standard(at: Place) {
   const most = Math.min(at.h * MOST.h, at.w * MOST.w), key = Object.values(at).join() + FEATURED.map((s) => widthOf(bookBySlug(s).title.bn, "bn")).join();
-  if (known.key !== key) known = { key, size: Math.min(most, ALIKE(at.w) * Math.min(...FEATURED.map((s) => fit(bookBySlug(s), at, most).size))) };
+  if (known.key !== key) known = { key, size: Math.min(...FEATURED.map((s) => fit(bookBySlug(s), at, most).size)) };
   return known.size;
 }
 
@@ -158,6 +157,7 @@ function arrange(book: Book): Setting {
   if (arranged.get(book.slug)?.key !== key) arranged.set(book.slug, { key, as: setTitle(book, at, most) });
   return arranged.get(book.slug)!.as;
 }
+onFonts(() => { known.key = ""; arranged.clear(); }); // before any poster asks
 function setTitle(book: Book, at: Place, most: number): Setting {
   const { size, line, foot, lines, drop } = fit(book, at, most), last = foot - FOOT * size - at.top - at.height / 2;
   // centred by what is seen of it, not by its box

@@ -10,8 +10,8 @@
 // so it keeps up with the finger however busy the page is. Here the stops are only put in force and
 // out: they must not catch the page while a link carries it past them, nor while it is being read.
 import type Lenis from "lenis";
-import { LAST, panelAt, panelY, shelfRestY, heroRestY } from "./motion";
-import { NATIVE, S, clamp01, winPx } from "./stageState";
+import { LAST, panelAt, panelY, shelfRestY, heroRestY, step } from "./motion";
+import { APPLE, NATIVE, S, clamp01, winPx } from "./stageState";
 
 /** The shelf comes after the last poster. */
 const SHELF = LAST + 1;
@@ -65,7 +65,7 @@ export interface Turner {
 export function onePerScroll(glide: Lenis | null): Turner {
   // everything here is counted in panels, as `M.pos` is: 0 the first poster, `SHELF` the shelf
   let run: { from: number; to: number; k: number; time: number; ease: (t: number) => number } | null = null;
-  let last = 0;
+  let last = 0, lately = 0; // when the last frame was, and how long it took
   const here = () => panelAt(window.scrollY);
   const write = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
   const root = document.documentElement;
@@ -241,21 +241,18 @@ export function onePerScroll(glide: Lenis | null): Turner {
 
   // ── the browser turns the posters: whether the stops are in force ──
   let since = 0, place = -1; // when the page last moved, and where to
-  let few = false, free = false; // `free`: this swipe goes down the page, or is too far down it to reach the shelf
+  let free = false; // `free`: this swipe goes down the page, or is too far down it to reach the shelf
   let back = false; // and this one comes back up towards it
   let start: { finger: number; page: number } | null = null; // where a swipe began, until it is clear which way it goes
-  /** For a finger: leaves only the stops next to `at`, and none of them can be run past. Without `at` all are back, and
-      whatever else moves the page, a screen reader or a link, goes through them to where it was going. */
+  /** For a finger: leaves only the stops next to `at`, as Chrome's engine lets the hardest swipes run past the others in spite of
+      `scroll-snap-stop`. Without `at` all are back, and whatever else moves the page, a screen reader or a link, goes through them
+      to where it was going. Safari keeps to them by itself, and must be left alone: it knows the stop it is on by its number, and
+      with one taken out before it, it went on to the next poster as soon as a finger touched the third. */
+  let few = false;
   const only = (at?: number) => {
-    if (at === undefined && !few) return;
+    if (APPLE || (at === undefined && !few)) return;
     few = at !== undefined;
-    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => {
-      el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : "";
-      el.style.scrollSnapStop = at !== undefined ? "always" : "";
-      // the shelf's stop reaches down to the end of the page, so that nothing there is pulled; to a swipe from above it is
-      // only a point, or the hardest ones would end somewhere further down it
-      if (i === SHELF) el.style.height = at !== undefined && at <= SHELF ? "1px" : "";
-    });
+    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => { el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : ""; });
   };
   const pressed = (e: TouchEvent) => {
     down = e.touches.length > 0;
@@ -273,8 +270,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
     start = { finger: e.touches[0].clientY, page: window.scrollY };
     if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
     run = null;
-    // this swipe can end next door or here, and there is nothing further on for it to reach, however hard it is
-    only(window.scrollY > stopY(SHELF) + 2 ? SHELF + 1 : Math.round(here()));
+    only(window.scrollY > stopY(SHELF) + 2 ? SHELF + 1 : Math.round(here())); // this swipe can end next door or here, however hard it is
   };
   const watch = (now: number) => {
     const y = window.scrollY, shelf = stopY(SHELF);
@@ -307,8 +303,9 @@ export function onePerScroll(glide: Lenis | null): Turner {
   window.addEventListener("resize", resized);
   return {
     frame(now) {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // after a hiccup it goes on from where it was, and skips nothing
+      const real = Math.max(0, (now - last) / 1000), dt = step(real, lately);
       last = now;
+      lately = real;
       if (NATIVE) watch(now);
       else if (!finger) hold(S.mode === "home" && (!!run || window.scrollY <= stopY(SHELF) + 2));
       if (finger?.ours && !finger.still) write(panelY(finger.p));

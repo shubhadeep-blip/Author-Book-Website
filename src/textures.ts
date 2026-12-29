@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { FORMS, SITE, roomById, thickness, type Book } from "./site.config";
+import { titleFont, titleReady } from "./faces";
 import { digits } from "./i18n";
 import { BOOK_H, isNarrow, type Stroke } from "./stageState";
 import { COVERS, SWATCH, pulp, weave } from "./matter";
@@ -23,18 +24,17 @@ function drawMark(ctx: Ctx, x: number, y: number, size: number, color: string, l
 
 // ─── What the books are drawn from: typefaces and cover images ──────────────
 /** Titles wear the same face here as on the rest of the site. */
-const TITLE = `"Anek Bangla", system-ui, sans-serif`;
-const title = (px: number) => `800 condensed ${px}px ${TITLE}`;
+const title = (px: number) => `${titleFont(px)}, system-ui, sans-serif`;
 const TEXT = `"Noto Serif Bengali", Georgia, serif`;
 const TEXT_EN = `"Geist", system-ui, sans-serif`;
 const PLAIN = `"Anek Bangla", system-ui, sans-serif`;
-const FACES = [title(40), `400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `400 22px "Geist"`];
+const FACES = [`400 30px "Noto Serif Bengali"`, `400 20px "Anek Bangla"`, `400 22px "Geist"`];
 /** Resolves once the faces drawn onto the books are available (or after a short wait). */
 export function loadFonts(): Promise<unknown> {
   if (!document.fonts?.load) return Promise.resolve();
   return Promise.race([
     // a font arrives in parts, one per script: ask for Bengali as well as Latin
-    Promise.all(FACES.map((f) => document.fonts.load(f, "অক্ষর ৪৫ Aa").catch(() => null))),
+    titleReady.then(() => Promise.all([title(40), ...FACES].map((f) => document.fonts.load(f, "অক্ষর ৪৫ Aa").catch(() => null)))),
     new Promise((r) => setTimeout(r, 5000)),
   ]);
 }

@@ -95,6 +95,8 @@ document.documentElement.toggleAttribute("data-touch", TOUCH);
  */
 export const NATIVE = TOUCH && CSS.supports("scroll-snap-stop", "always");
 document.documentElement.toggleAttribute("data-native", NATIVE);
+/** Safari's engine: every browser on an iPhone or an iPad. */
+export const APPLE = /Apple/.test(navigator.vendor);
 let win = 0, ruler: HTMLElement | null = null;
 window.addEventListener("resize", () => { win = 0; });
 /**

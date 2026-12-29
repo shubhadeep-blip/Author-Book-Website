@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Lenis from "lenis";
 import { BOOKS, FEATURED, SET, SITE, arranged, bookBySlug, canSell, groupOf, roomById, type Arrange, type Format, type RoomId } from "./site.config";
+import { useAccount } from "./account";
 import { S, TOUCH, VIEW_H, onePage, winPx, type BookPageView, type HomeView, type Mode, type Stroke } from "./stageState";
 import { STACK, dragBy, letGo, pickUp, row } from "./play";
 import { DECK, LAST, PINNED, SECTION, heroRestY, reportAgain, shelfRestY, showBook, snapScroll, tick } from "./motion";
@@ -231,6 +232,19 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // the latest values, for listeners that are attached once
   const live = useRef({ route, mode, home, selected, order, soundOn, current, hl, aim, dedications });
   live.current = { route, mode, home, selected, order, soundOn, current, hl, aim, dedications };
+
+  // ── from a mouse to a finger, or back ──
+  // A tablet put into its keyboard, or the phone view of a browser's tools: how the posters are moved was settled for
+  // the other one when the page was loaded, and half of each does not work. The home page is loaded again, where nothing
+  // typed can be lost by it; the visitor stays where they were.
+  const me = useAccount();
+  useEffect(() => {
+    if (mode !== "home" || me) return;
+    const mq = window.matchMedia("(pointer: coarse)"), on = () => { if (mq.matches !== TOUCH) location.reload(); };
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [mode, me]);
 
   // ── one-time setup ──
   useEffect(() => {

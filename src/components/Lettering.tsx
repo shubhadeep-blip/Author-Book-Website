@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { titleFont, titleReady } from "../faces";
 
 // as in .lettering: the space between words and, for each script, the line and what is kept free
 // under the last line for whatever hangs there
 const SPACE = 0.11;
 const FIT = { bn: { line: 1.08, tail: 0.16 }, en: { line: 0.94, tail: 0.16 } };
 /** The title face of the script `text` is in, as a canvas asks for it. */
-export const titleFace = (px: number, text = "\u0995") => (/[\u0980-\u09ff]/.test(text) ? `800 condensed ${px}px "Anek Bangla"` : `500 ${px}px "Geist"`);
+export const titleFace = (px: number, text = "\u0995") => (/[\u0980-\u09ff]/.test(text) ? titleFont(px) : `500 ${px}px "Geist"`);
 
 /** Widths of the words at 1px, measured in the real typeface. */
 const known = new Map<string, number>();
@@ -33,6 +34,12 @@ export function widthOf(word: string, lang: string) {
   return w;
 }
 
+/** A canvas may have a word in a wider face than the page has (see `faces.ts`): how much narrower it is to be drawn. */
+function squeezeOf(pen: CanvasRenderingContext2D, word: string, px: number, lang: string) {
+  const k = (widthOf(word, lang) * px) / (pen.measureText(word).width || 1);
+  return Math.abs(k - 1) > 0.008 && k > 0.5 && k < 1.5 ? k : 1;
+}
+
 /** How far right of its own starting point a word's ink begins, at 1px: every line is moved by
     this much, so that letters of different shapes still stand on one edge. */
 const edges = new Map<string, number>();
@@ -44,7 +51,7 @@ function edgeOf(word: string, lang: string) {
     pen ??= document.createElement("canvas").getContext("2d");
     if (!pen) return 0;
     pen.font = titleFace(100, word);
-    e = -pen.measureText(word).actualBoundingBoxLeft / 100;
+    e = (-pen.measureText(word).actualBoundingBoxLeft / 100) * squeezeOf(pen, word, 100, lang);
     edges.set(key, e);
   }
   return e;
@@ -63,11 +70,14 @@ const plateOf = (text?: string) => {
 function inkOf(line: string, foot: boolean) {
   const pen = plate!;
   pen.clearRect(0, 0, WIDE, HIGH);
-  // on the page the space may come from another typeface: the words stand here as far apart as they do there
-  const spaces = line.split(" ").length - 1;
-  pen.wordSpacing = "0px";
-  if (spaces) pen.wordSpacing = `${(widthOf(line, "bn") * EM - pen.measureText(line).width) / spaces}px`;
-  pen.fillText(line, 4 - edgeOf(line.split(" ")[0], "bn") * EM, BASE);
+  // word by word, each where the page has it: there the space may come from another typeface, and not every canvas can be told how wide it is
+  const start = 4 - edgeOf(line.split(" ")[0], "bn") * EM;
+  line.split(" ").forEach((word, i, words) => {
+    const before = i ? widthOf(words.slice(0, i + 1).join(" "), "bn") - widthOf(word, "bn") : 0;
+    pen.setTransform(squeezeOf(pen, word, EM, "bn"), 0, 0, 1, start + before * EM, 0);
+    pen.fillText(word, 0, BASE);
+  });
+  pen.setTransform(1, 0, 0, 1, 0, 0);
   const { data } = pen.getImageData(0, 0, WIDE, HIGH), found = new Int16Array(WIDE).fill(foot ? -999 : 999);
   for (let x = 0; x < WIDE; x++) {
     for (let i = 0; i < HIGH; i++) {
@@ -107,12 +117,14 @@ export function outlineOf(line: string) {
 
 // typefaces arrive in pieces, some of them late: whatever was measured without them is measured again
 const waiting = new Set<() => void>();
-document.fonts?.addEventListener("loadingdone", () => {
+const again = () => {
   known.clear();
   edges.clear();
   clearances.clear();
   waiting.forEach((measure) => measure());
-});
+};
+document.fonts?.addEventListener("loadingdone", again);
+void titleReady.then(again);
 /** Calls back whenever a typeface has arrived. Returns how to stop. */
 export function onFonts(measure: () => void) {
   waiting.add(measure);

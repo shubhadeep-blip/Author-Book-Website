@@ -52,7 +52,7 @@
 @media (max-width: 380px) { :root { --words: 220px; } } /* a long name takes a line more */
 @media (max-width: 767px) and (min-height: 501px) {
   :root:lang(bn) { --words: 176px; } /* there the title behind the book is its name */
-  .deck[data-mode="home"] { --words: 176px; } /* and on the home page there is one button */
+  .deck[data-mode="home"] { --words: 184px; } /* and on the home page there is one button */
   .deck[data-mode="home"]:lang(bn) { --words: 146px; }
 }
 /* a window too low for words under a book, as a phone held sideways: they stand to either side of it. `LOW` in the scripts */
@@ -80,9 +80,11 @@ html[data-posters]:not([data-native]) { touch-action: pinch-zoom; } /* a finger 
 /* On a phone the browser turns them itself, and no swipe passes more than one. Under the shelf the page is free: its last stop is as long as the rest of it. */
 html[data-stops] { scroll-snap-type: y mandatory; }
 html[data-native][data-posters] { touch-action: pan-y pinch-zoom; } /* across, a finger turns the book */
-.stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start none; pointer-events: none; }
-.stop[style*="bottom"] { height: auto; }
-.stop:not([style*="top"]) { bottom: 0; height: 1px; scroll-snap-align: end none; } /* the very end of the page: half a pixel short of it, the shelf would be the nearest place to stop */
+/* where a phone comes to rest: a point for each poster and one for the shelf, which no swipe runs past. They are never changed while the
+   page is open: Safari counts them, and goes to another poster by itself if one is put in or taken out */
+.stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start none; scroll-snap-stop: always; pointer-events: none; }
+.stop-below { bottom: 0; height: auto; scroll-snap-stop: normal; } /* from there to the end of the page: whatever is higher than the window may be stopped at anywhere */
+.stop-end { bottom: 0; scroll-snap-align: end none; scroll-snap-stop: normal; } /* the very end of the page: half a pixel short of it, the shelf would be the nearest place to stop */
 main:has(> .stop) { position: relative; } /* what they are measured in */
 html[data-posters]:not([data-slow]) { transition: none; } /* the posters have inks of their own: fading the page behind them would restyle all of it, frame after frame */
 html[data-leaf]:not([data-slow]) { transition: background-color var(--dusk) ease; }
@@ -415,9 +417,22 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .poster-title > span { position: absolute; left: 50%; top: calc(var(--top) + (100svh - var(--top) - var(--base) - var(--words)) / 2); will-change: transform; }
 .poster-words { position: absolute; left: var(--side); right: var(--side); bottom: var(--base); display: grid; justify-items: center; gap: 8px; text-align: center; }
 .poster-words > .pill { margin-top: 26px; pointer-events: auto; }
+/* on the home page the name leads and the sentence about the book stands back: another size, another strength, and air between them */
+.poster-words > .hook { color: var(--soft); }
 @media (max-height: 700px) { .poster-words > .pill, .ways { margin-top: 12px; } .poster-words { gap: 5px; } }
 /* on a small screen the caption keeps a little of that air, without crowding the book */
 @media (max-width: 767px) { .poster-words { gap: 5px; } .poster-words > .pill { margin-top: 18px; } }
+@media (max-width: 767px) and (min-height: 501px) {
+  .deck[data-mode="home"] .poster-words { gap: 7px; }
+  .deck[data-mode="home"] .poster-words > .title-3 { font-size: var(--s-title); line-height: 1.16; letter-spacing: -0.026em; }
+  .deck[data-mode="home"] .poster-words > .hook:lang(en) { min-height: 2lh; font-size: var(--s-ui); line-height: 1.42; } /* room for two lines, so that every name stands at the same height */
+}
+@media (max-width: 340px) { .deck[data-mode="home"] .poster-words > .title-3 { font-size: var(--s-name) !important; } } /* the longest one would take two lines */
+@media (max-width: 767px) and (min-height: 501px) and (max-height: 660px) { /* the shortest windows: what can be spared goes to the book */
+  .deck[data-mode="home"] { --words: 166px; --base: 20px; }
+  .deck[data-mode="home"]:lang(bn) { --words: 134px; }
+  .deck[data-mode="home"] .poster-words > .pill { margin-top: 10px; }
+}
 
 /* By night the corners of the room fall away, and a lamp follows the pointer: a wide pool, and a warmer middle
    that gets there first. They light the wall, behind the books and the words. The grain keeps the dark from

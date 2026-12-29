@@ -221,7 +221,10 @@ const NAV_MS = 950;
 const SWAP_MS = 1050;
 let navSeen = 0;
 let navStart = -1e9;
-let last = 0;
+let last = 0, lately = 0;
+/** Seconds from one frame to the next, `real` ones. After a hiccup things go on from where they were, and skip nothing; but
+    where every frame is slow, they still take the time they should: `before` is how long the last one took. */
+export const step = (real: number, before: number) => Math.min(real, Math.max(0.05, Math.min(0.34, before)));
 let homeKey = "";
 
 /** To the nearest pixel of the screen: a painting whose edge falls between two shows a light line there. */
@@ -330,8 +333,9 @@ const speed: Damped = { v: 0, vel: 0 };
 export function tick(at?: number) {
   const now = at || performance.now();
   S.glide?.(now); // the page itself first, so everything below reads the same scroll
-  const was = now - last, dt = Math.min(0.05, Math.max(0.001, was / 1000));
+  const was = now - last, dt = Math.max(0.001, step(was / 1000, lately));
   last = now;
+  lately = was / 1000;
   M.now = now;
   M.dt = dt;
   if (S.live) since += dt;
