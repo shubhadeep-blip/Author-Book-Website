@@ -22,8 +22,8 @@
          What is seen while the 3D books are got ready: his name and how far it is, between crop marks. They part, his books go by, the one
          on the first poster stops in the middle, the marks close on it, and that frame opens until it is the whole window. It is written here so that it is there before
          any of the site's code, and it plays by itself: nothing moves in it but transform and opacity, which run on however busy the page is. `src/opening.ts` says when it goes. `?load=0` in the address leaves it out.
-         There are two of it, to choose between. In the first the books come from the right, his name stands above them and flies to its place in the header, and the count stands below.
-         `?load=1` shows the other: from the foot of the window to its top, with the words on either side. What is only for the first is marked `data-row` -->
+         The books go from the foot of the window to its top, with the words on either side. A second version is kept, and `?load=2` shows it: there they come from the right, his name stands
+         above them and flies to its place in the header, and the count stands below. What is only for that one is marked `data-row` -->
     <script>
       // whether there is one: said here, so that already the first thing painted has its colour
       (function () {
@@ -40,7 +40,7 @@
         document.querySelector("meta[name=theme-color]").content = night ? "#0c0e13" : "#eae3d5";
         root.style.setProperty("--o-i", night ? "#efe6d6" : "#241c14");
         root.setAttribute("data-opening", night ? "night" : "day");
-        window.OPENING = { bn: kept(localStorage, "sa-lang") === "bn", night: night, row: asked !== "1" };
+        window.OPENING = { bn: kept(localStorage, "sa-lang") === "bn", night: night, row: asked === "2" };
       })();
     </script>
     <style>
