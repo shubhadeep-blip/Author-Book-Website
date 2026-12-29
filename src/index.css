@@ -216,7 +216,7 @@ summary::-webkit-details-marker { display: none; }
 .price[data-size="s"], .price[data-size="s"]:lang(bn) { font-weight: inherit; font-stretch: 100%; font-size: inherit; }
 .price[data-size="l"] { font-size: var(--s-name); letter-spacing: -0.02em; }
 .price[data-size="l"]:lang(bn) { font-size: 27px; letter-spacing: 0; }
-.price-was { margin-right: 0.5em; font-weight: 400; line-height: 1; opacity: 0.82; text-decoration-thickness: 1px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.price-was { margin-right: 0.5em; font-weight: 400; line-height: 1; opacity: 0.92; text-decoration-thickness: 1px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; padding: 0 5px; border-radius: 999px; background: currentColor; font-size: 12px; font-weight: 500; line-height: 1; animation: count 420ms var(--ease-out); }
 .count > span { color: var(--bg); }
@@ -417,8 +417,8 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 .poster-title > span { position: absolute; left: 50%; top: calc(var(--top) + (100svh - var(--top) - var(--base) - var(--words)) / 2); will-change: transform; }
 .poster-words { position: absolute; left: var(--side); right: var(--side); bottom: var(--base); display: grid; justify-items: center; gap: 8px; text-align: center; }
 .poster-words > .pill { margin-top: 26px; pointer-events: auto; }
-/* on the home page the name leads and the sentence about the book stands back: another size, another strength, and air between them */
-.poster-words > .hook { color: var(--soft); }
+/* wherever a book is named and then described, the name leads and the sentence stands back */
+:is(.poster-words, .caption) > .hook, .listen-known > .lead { color: color-mix(in srgb, currentColor 88%, transparent); } /* still 4.5 to 1 on the strongest ground */
 @media (max-height: 700px) { .poster-words > .pill, .ways { margin-top: 12px; } .poster-words { gap: 5px; } }
 /* on a small screen the caption keeps a little of that air, without crowding the book */
 @media (max-width: 767px) { .poster-words { gap: 5px; } .poster-words > .pill { margin-top: 18px; } }
@@ -518,7 +518,7 @@ dialog::backdrop { background: rgba(2, 3, 8, 0.66); animation: fade 300ms ease b
 }
 .next-book { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; translate: 0 calc((0.5 - var(--p, 0.5)) * -60px); }
 .next-book:last-of-type { translate: 0 calc((0.5 - var(--p, 0.5)) * 150px); }
-.next-book > :first-child { margin-bottom: 20px; transition: translate 500ms var(--ease-out); }
+.next-book > :first-child { width: 100%; /* or Safari makes the cover as wide as nothing */ margin-bottom: 20px; transition: translate 500ms var(--ease-out); }
 @media (hover: hover) { .next-book:hover > :first-child { translate: 0 -8px; } }
 .next-book > .label { max-width: 22em; text-wrap: balance; }
 .book-end { text-wrap: balance; display: grid; justify-items: center; gap: 22px; padding: clamp(24px, 4svh, 48px) var(--side) clamp(140px, 22svh, 220px); text-align: center; }
@@ -1034,7 +1034,7 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 #start .around { row-gap: clamp(20px, 3.4svh, 34px); }
 #start .around-foot { min-height: 0; }
 @media (max-height: 760px) { #start { --book: clamp(104px, 24svh, 180px); } }
-@media (max-width: 767px) and (min-height: 501px) { #start { --book: min(19svh, 44vw); } #start .start-head { margin-bottom: 22px; } #start .around { row-gap: 16px; } .listen-cover { width: min(30svh, 62vw) !important; } }
+@media (max-width: 767px) and (min-height: 501px) { #start { --book: min(19svh, 44vw); } #start .start-head { margin-bottom: 22px; } #start .around { row-gap: 24px; } .listen-cover { width: min(30svh, 62vw) !important; } }
 
 /* heard it: the names, the book, what is known */
 .listen { align-items: start; }
@@ -1056,6 +1056,7 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 .listen-known > .title-2 { margin-bottom: 6px; }
 .listen-known > .pill { margin-top: 26px; }
 .listen-heard { gap: 2px; }
+.listen-heard > .label { color: color-mix(in srgb, currentColor 92%, transparent); } /* small, on a strong ground */
 .listen .figure:not(:lang(bn)) { font-size: var(--s-title); line-height: 1.16; } /* it speaks for the story, under a headline of its own */
 @media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) {
   .listen-list { justify-items: end; }
