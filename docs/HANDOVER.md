@@ -69,6 +69,8 @@ npx tsc --noEmit -p . && npm run build
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
 4. **Look at the genres on a computer and settle them** (above), then clean up.
 5. **Rehearse the pitch** (PRD, section 18). Menu → "For the meeting" sets the clock to ten seconds before ten, so the light goes down in front of him.
+6. **Decide how the link looks when it is sent.** In WhatsApp or Messenger it now shows bare text: there is no picture and no line for it. If he is to get the link by message, that is the first thing he sees. It would have to say that it is a concept.
+7. **Take a film of the site along,** on the phone or laptop used for the pitch, in case there is no internet in the room.
 
 ### Only after the team says yes
 
