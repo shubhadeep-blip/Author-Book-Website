@@ -75,6 +75,8 @@ Everything else follows from four choices.
 - The three horror books about a third larger on phones.
 - **A preloader.** The first four ideas were a lamp that warms up, his 17 books being put on a shelf, a cloth cover that opens, and a clock that goes round to Kolkata time. None was right. The one that stayed follows the opening of theartofdocumentary.com, with books in place of film stills: his name and a count to 100% part, his books go by, the one on the first poster stops between crop marks, and that frame opens into the site. One variation was built beside it: the books from right to left, his name above them and the count below, and his name flying to its place in the header at the end. The team compared the two and kept the first.
 
+- **The sounds, built again.** Each thing on the site that is touched was named first (a leaf, a board, a shelf, a felt pen, a chain, a box), then given a real recording of just that: 46 of them, all in the public domain. Links, prices and forms stay silent.
+
 ---
 
 ## Tried and dropped
@@ -90,6 +92,8 @@ Kept here so that nobody has to try them twice.
 | Three or four years on screen at once | Cut-off numbers and covers running together |
 | Heavy English headlines | Shouted over the Bengali titles, which should lead |
 | Made-up sounds | Did not sound like paper, or like books |
+| Sounds from the big free libraries (Pixabay, Mixkit) | Their terms don't allow the files to be passed on by themselves, and this repository is public. Freesound's public-domain ones may go anywhere |
+| One loudness for every sound | What only scrolls by has to be half as loud as what a hand does, or it tires |
 | The checkout as a pop-up | An order needs a page of its own |
 | A password on the site | One more step between him and the demo |
 | Preloaders with a lamp, a shelf, a cloth cover, a clock | Little scenes of their own, that ended before the site began. The one that stayed turns into the first poster |

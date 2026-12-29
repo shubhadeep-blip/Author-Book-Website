@@ -19,6 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
+- **29 December 2026, in the evening.** The sounds, gone through one by one. The old ones were measured first: pages thin and uneven, a picked-up book so soft that nobody could hear it, and most things on the site had no sound at all. Now 46 public-domain recordings make a sound for each thing that is touched, listed in the PRD (section 13, "Access and safety"). They fall when the picture does, are equally loud to the ear, and never pile up. A thick book lands heavier than a thin one, crickets are heard by "Tonight", and at ten a clock strikes ten. Still off until somebody turns it on. Nothing on screen changed.
 - **29 December 2026, in the afternoon.** The last edits before the pitch. Books by year: one scroll is one year, on phones and with a trackpad on a computer, where the same fault was found; on a phone the covers of a full year overlap, and a tap brings one forward. The three horror books are about a third larger on phones. A preloader, after the opening of theartofdocumentary.com, which the team pointed to: his name and a count to 100% part, his books go by, the one on the first poster stops between crop marks, and that frame opens into the site while the flat cover turns into the 3D book. Behind it the books of all four posters are got ready. Four earlier ideas for it were turned down. A second version was built and compared, with the books from right to left; the team chose this one, from bottom to top. And a log of the whole design and development, `LOG.md`.
 - **29 December 2026, by day.** Phones, after trouble on a real one, and this time tested in Safari's own engine as well, which had never been done. It found four faults Chrome never showed: the big titles were measured in the wrong width of the font, so with the site in Bengali they stood up to 80 px off centre, cut off at the edge, and in English in different sizes; the page jumped by itself when a finger touched the third book, the fourth or the shelf; "Read next" had no covers; on a computer, in Bengali, the arch over the free story turned square as it opened. All mended. All four posters now have one size of title on every screen, the computer included, and a book's name stands clearly above its description everywhere. The login puts Google and Apple first and the email below them. They are part of the concept: nothing of theirs is opened or connected.
 - **29 December 2026, after midnight.** Log in and sign up, as a concept like the checkout: an email address, a 6-digit code, no password. Behind it an account with orders, where you stopped reading, and the address. It is in the header and the menu, fills in the checkout, and can keep an order after paying. Buying still needs no account. Nothing is sent or saved, and a reload forgets it all. The rest of the site is as it was.
@@ -28,7 +29,6 @@ Newest first, one line or two each. Keep the last ten.
 - **27 December 2026, later still.** "Let's go" was settled as the words for catching up at the start of a turn, and written into `CLAUDE.md` so neither Claude mistakes it for "Good to go", which publishes.
 - **27 December 2026, at night.** An audit of every section and every word. English now has seven sizes of type instead of twenty; Bengali kept its own. Prices are bold. "Signed by Sayak" has a straight book and a button to buy. "Tonight" says at one glance what it is. The painting gave way to three horror books for 10% less. "Where to start" has a heading and two lists. Clubby names became plain ones ("Browse by genre", "Audio stories"). The footer was built again: a new cut-out, a brick wall, his name beside him.
 - **27 December 2026, later.** The years were rebuilt as one shelf of books that turn to face you, with a way to skip them. Every nested page has a way back that names where it goes. The footer now has him at the desk with his name, across from the lamp. The sounds are real recordings. The rooms and several spreads were put in balance, and a fault on every book's page was mended: "The first pages" had one page missing.
-- **27 December 2026.** The lamp footer and the growing row of years went live, after two audits, one as a visitor and one as an engineer. The hand-over was written, and the way of taking turns settled (section 9).
 
 ### Waiting for an answer
 
@@ -66,7 +66,7 @@ npx tsc --noEmit -p . && npm run build
 ## 3. Next, in this order
 
 1. **Try it on a real Android phone and an iPhone**, on mobile data and inside Facebook's browser. The scrolling was mended twice in December 2026 after trouble on a real phone, the second time with Safari's own engine. That engine ran on a computer, not on an iPhone. Look at four things: does one swipe turn one book, does anything jump when the address bar slides away, does a hard flick back up end at the shelf, does the phone get warm.
-2. **Listen to the sounds** with the sound turned on: a book picked up, a page turned, the lamp's string. They are real recordings now, but were chosen and cut by measurement: nobody has listened to them on the site yet.
+2. **Listen to the sounds** on a phone and on good speakers. They were built again on 29 December and tested one by one, but by measurement: Claude can't hear. Is anything too loud, too soft, or simply wrong? One number each: `LEVEL` in `src/audio.ts`.
 3. **Have a fluent reader check the Bengali** on covers, spines, buttons and pages.
 4. **Look at the genres on a computer and settle them** (above), then clean up.
 5. **Rehearse the pitch** (PRD, section 18). Menu → "For the meeting" sets the clock to ten seconds before ten, so the light goes down in front of him.
@@ -153,7 +153,7 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | Way back, and where each page was left | `src/trail.ts` |
 | Ten o'clock, Kolkata time | `src/clock.ts` |
 | Light at the pointer by night | `src/lamplight.ts` |
-| Sounds: which, when and how loud | `src/audio.ts`, one file of recordings in `src/assets/sound/` |
+| Sounds: which, when and how loud | `src/audio.ts`. The recordings are cut by `scripts/sounds.py` (needs numpy, ffmpeg and the originals from Freesound), which writes the two files in `src/assets/sound/` and `src/takes.ts`: don't change those by hand |
 | His photograph, and the lit wall behind the lamp | `src/assets/him/`, placed by `src/sections/footers/Desk.tsx`; the wall is made by `python3 scripts/wall.py` (needs Pillow and numpy) |
 | English and Bengali | `src/i18n.tsx`; words sit beside each other as `L("English", "বাংলা")` |
 
@@ -185,6 +185,9 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **Give Safari real sizes.** A box that takes its width from a picture inside it came out empty (`.next-book`), and a rounded `clip-path` lost its curve because it was larger than the shape (`--arch`). Chrome forgives both.
 - **A slow phone gets few frames.** What moves takes its step from `step()` in `src/motion.ts`, so that a turn lasts equally long everywhere.
 - **The stops must be restored when the page comes to rest, not when the next finger lands:** that is too late for a quick flick.
+- **A sound belongs to what is seen, not to the button.** A leaf says it itself as it goes (`Book.tsx`), a book in the cart as it lands. Told at the press, three quick presses made more sounds than leaves.
+- **A browser holds sound back until the first press,** and then plays all it was given at once. `play()` drops what is late. The small ones (a sheet, a tick) give way to anything else in the same moment.
+- **An MP3 starts a little later in Safari than in Chrome** (24 thousandths of a second). So there are 80 of silence between two recordings in the file, and 60 more of itself around whatever goes in a circle.
 - **A field needs letters of 16px or more on a phone,** or an iPhone zooms the whole page in when it is tapped.
 - **In a `<fieldset>`, `position: absolute` measures from below its `<legend>`,** not from the top. What stands across from the heading goes outside it (`.checkout-contact`).
 - **`:hover` styles go inside `@media (hover: hover)`,** or they stick after a tap on a phone.
