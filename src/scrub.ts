@@ -10,7 +10,8 @@ export type Offset = [string, string];
 const share = (s: string) => (s === "start" ? 0 : s === "center" ? 0.5 : s === "end" ? 1 : Number(s));
 const pair = (s: string) => s.split(" ").map(share) as [number, number];
 
-export interface Scrub { p: number; stop: () => void }
+/** `from` and `to`: where the page is, in px, as it begins and as it ends. */
+export interface Scrub { p: number; from: number; to: number; stop: () => void }
 interface Item { el: HTMLElement; ends: [number, number][]; run: (p: number) => void; from: number; to: number; p: number }
 const items = new Set<Item>();
 
@@ -43,6 +44,9 @@ function measure() {
   });
 }
 
+/** His years. There one scroll is one step, as it is on the posters: `turner.ts` reads from here where they are, and how many. */
+export const STEPS = { scene: null as Scrub | null, count: 0 };
+
 /** Hands `run` how far `el` has been scrolled, 0 to 1, whenever that changes. */
 export function scrub(el: HTMLElement, offset: Offset, run: (p: number) => void): Scrub {
   const it: Item = { el, ends: offset.map(pair), run, from: 0, to: 1, p: 0 };
@@ -52,7 +56,7 @@ export function scrub(el: HTMLElement, offset: Offset, run: (p: number) => void)
   items.add(it);
   sizes.observe(el);
   stale = true;
-  return { get p() { return it.p; }, stop: () => { items.delete(it); sizes.unobserve(el); } };
+  return { get p() { return it.p; }, get from() { return it.from; }, get to() { return it.to; }, stop: () => { items.delete(it); sizes.unobserve(el); } };
 }
 
 /** Once a frame, after the page has moved. */

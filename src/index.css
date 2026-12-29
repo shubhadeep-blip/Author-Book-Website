@@ -83,9 +83,10 @@ html[data-native][data-posters] { touch-action: pan-y pinch-zoom; } /* across, a
 /* where a phone comes to rest: a point for each poster and one for the shelf, which no swipe runs past. They are never changed while the
    page is open: Safari counts them, and goes to another poster by itself if one is put in or taken out */
 .stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start none; scroll-snap-stop: always; pointer-events: none; }
-.stop-below { bottom: 0; height: auto; scroll-snap-stop: normal; } /* from there to the end of the page: whatever is higher than the window may be stopped at anywhere */
+.stop-below { height: auto; scroll-snap-stop: normal; } /* from the shelf to his years, and from there to the end of the page: whatever is higher than the window may be stopped at anywhere */
+.stop-fine { scroll-snap-stop: normal; }
 .stop-end { bottom: 0; scroll-snap-align: end none; scroll-snap-stop: normal; } /* the very end of the page: half a pixel short of it, the shelf would be the nearest place to stop */
-main:has(> .stop) { position: relative; } /* what they are measured in */
+main:has(> .stop), .stretch, .years-place { position: relative; } /* what they are measured in */
 html[data-posters]:not([data-slow]) { transition: none; } /* the posters have inks of their own: fading the page behind them would restyle all of it, frame after frame */
 html[data-leaf]:not([data-slow]) { transition: background-color var(--dusk) ease; }
 html[data-leaf] .head { transition: translate 600ms var(--ease-out), --bg var(--dusk) var(--stepped), --ink var(--dusk) var(--stepped); }
@@ -1073,6 +1074,7 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 .set-says > .lead { max-width: 19em; }
 .set-fan { --w: clamp(104px, min(34svh, 25vw), 380px); display: grid; justify-items: center; width: calc(var(--w) * 2.3); }
 @media (min-width: 1101px), (min-width: 1024px) and (orientation: landscape), (max-height: 500px) and (min-width: 560px) { .set-fan { --w: clamp(104px, min(36svh, 15.6vw), 400px); } #set .around { column-gap: clamp(36px, 4.6vw, 96px); } }
+@media (max-width: 767px) and (min-height: 501px) { .set-fan { --w: min(36.5vw, 27svh, 180px); } } /* on a phone they reach from edge to edge */
 .set-fan > button { grid-area: 1 / 1; width: var(--w); z-index: calc(1 - var(--n) * var(--n)); transform: translate(calc(var(--dealt, 1) * var(--n) * 62%), calc(var(--n) * var(--n) * var(--dealt, 1) * 3.4%)) rotate(calc(var(--dealt, 1) * var(--n) * 6deg)); }
 .set-fan .cover { transition: translate 500ms var(--ease-out); }
 @media (hover: hover) { .set-fan > button:hover .cover { translate: 0 -10px; } }
@@ -1197,11 +1199,12 @@ html[data-light="night"] .ticket-in { background: linear-gradient(158deg, #e6dcc
 .years-drums > span > span { position: absolute; left: 50%; top: 0; transform-origin: 50% 50%; backface-visibility: hidden; }
 
 .years-scene { height: calc(100svh + 7 * 34svh); }
-.years-scene[data-single] { height: calc(100svh + 16 * 17svh); }
+:root[data-native] .years-scene { height: calc(100svh + 7 * 60svh); } /* under a finger one swipe is one year, and no easy swipe reaches the next but one */
 .years { --tall: min(39svh, calc((100vw - 2 * var(--side)) / var(--fullest))); display: grid; grid-template: auto var(--tall) 3.2em / minmax(0, 1fr); align-content: center; row-gap: clamp(22px, 4.4svh, 44px); padding-block: calc(var(--head) * 0.8) var(--base); }
 .years-row { position: relative; margin-inline: var(--side); perspective: 1700px; perspective-origin: 50% 40%; }
 .years-row::after { content: ""; position: absolute; inset: 100% calc(var(--side) * -1) auto; height: 1px; background: linear-gradient(90deg, transparent, currentColor 14% 86%, transparent); opacity: 0.34; } /* the edge of the shelf */
-.years-row > li { position: absolute; left: 0; top: 0; height: var(--tall); transform-style: preserve-3d; }
+.years-row > li { position: absolute; left: 0; top: 0; height: var(--tall); transform-style: preserve-3d; transform-origin: 50% 100%; }
+.years-scene[data-single] .years-row { touch-action: pan-y pinch-zoom; } /* across, a finger brings the next book of the year forward */
 .years-row > li > button { position: relative; display: block; width: calc(var(--tall) * var(--thick)); height: 100%; transform-style: preserve-3d; transition: translate 420ms var(--ease-out); }
 .years-row > li > button[data-out] { width: calc(var(--tall) * 0.6726); }
 .years-row > li > button[data-over] { translate: 0 -14px; transition-duration: 260ms; }

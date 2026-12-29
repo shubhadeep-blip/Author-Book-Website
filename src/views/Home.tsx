@@ -1,6 +1,6 @@
 import { bookBySlug, canSell, roomById, type Arrange } from "../site.config";
 import { DECK, PINNED, SECTION, STOPS } from "../motion";
-import { NATIVE } from "../stageState";
+import { APPLE, NATIVE } from "../stageState";
 import { useLang, type Bi } from "../i18n";
 import type { Light } from "../clock";
 import type { Dedication } from "../components/DedicationForm";
@@ -14,6 +14,7 @@ import TonightTeaser from "../sections/Tonight";
 import Signed from "../sections/Signed";
 import Set from "../sections/Set";
 import About from "../sections/About";
+import Years from "../sections/Years";
 import Footer from "../sections/Footer";
 
 const KINDS: { id: Arrange; name: Bi }[] = [
@@ -21,6 +22,8 @@ const KINDS: { id: Arrange; name: Bi }[] = [
   { id: "newest", name: { en: "Newest first", bn: "নতুন আগে" } },
   { id: "length", name: { en: "Shortest first", bn: "ছোট আগে" } },
 ];
+
+const FINE = Array.from({ length: 39 }, (_, i) => (i + 1) / 40);
 
 export default function Home({
   selected, order, arrange, onArrange, flat, canUnflat, onFlat, onOpenBook, onViewBook, onShow, onGo, onSection, dedication, onDedication, signed, onSign, onUnsign, setDone, onAddSet, onCart, light, onLight,
@@ -54,10 +57,8 @@ export default function Home({
   return (
     <main>
       <h1 className="sr-only">{L("Books by Sayak Aman", "সায়ক আমানের বই")}</h1>
-      {/* where a swipe may come to rest: on a poster, on the shelf, and anywhere below it */}
+      {/* where a swipe may come to rest: on a poster, on the shelf, and anywhere below it but among his years, which have stops of their own. In the order they lie on the page */}
       {NATIVE && STOPS.map((at, i) => <i key={i} className="stop" style={{ top: `${(at * SECTION * 100).toFixed(3)}svh` }} aria-hidden />)}
-      {NATIVE && <i className="stop stop-below" style={{ top: `calc(${(STOPS[STOPS.length - 1] * SECTION * 100).toFixed(3)}svh + 2px)` }} aria-hidden />}
-      {NATIVE && <i className="stop stop-end" aria-hidden />}
       {/* the scroll length that carries the books, the shelf’s arrival and its rest */}
       <div style={{ height: `calc(${SECTION * PINNED * 100}svh + var(--win))` }}>
       <div ref={(el) => { DECK.pin = el; }} style={{ height: "100svh" }} />
@@ -95,14 +96,24 @@ export default function Home({
       </section>
       </div>
 
+      <div className="stretch">
+      {NATIVE && <i className="stop stop-below" style={{ top: `calc(${((STOPS[STOPS.length - 1] - PINNED) * SECTION * 100).toFixed(3)}svh - var(--win) + 2px)`, bottom: "calc(-1 * var(--win))" }} aria-hidden />}
+      {/* Chrome's engine takes no place within a window of the next stop for one to rest at, and would pull whoever reads the last lines here on to his years. So that stretch has stops of its own, too close together to be felt */}
+      {NATIVE && !APPLE && FINE.map((k) => <i key={k} className="stop stop-fine" style={{ top: `calc(100% - var(--win) * ${1 - k})` }} aria-hidden />)}
       <Rooms light={light} onShow={onShow} onBook={onViewBook} onGo={onGo} />
       <Start onBook={onViewBook} />
       <Listen onBook={onViewBook} />
       <TonightTeaser />
       <Signed key={lang} value={dedication} onChange={onDedication} qty={signed("kuashar-phool")} onAdd={onSign} onLess={onUnsign} onOpenBook={onOpenBook} onGo={onGo} />
       <Set done={setDone} onBook={onViewBook} onAdd={onAddSet} onCart={onCart} />
-      <About onBook={onViewBook} onGo={onGo} />
+      <About />
+      </div>
+      <Years onBook={onViewBook} onGo={onGo} />
+      <div className="stretch">
+      {NATIVE && <i className="stop stop-below" style={{ top: "calc(2px - var(--win))", bottom: 0 }} aria-hidden />}
       <Footer light={light} onLight={onLight} onSection={onSection} />
+      </div>
+      {NATIVE && <i className="stop stop-end" aria-hidden />}
     </main>
   );
 }

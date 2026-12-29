@@ -1,17 +1,21 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { BOOKS, thickness, type Book } from "../site.config";
 import { digits, useLang } from "../i18n";
-import { BOOK_H, BOOK_W, lerp, winPx } from "../stageState";
+import { BOOK_H, BOOK_W, NATIVE, lerp } from "../stageState";
 import { onFonts, widthOf } from "../components/Lettering";
 import { Cover, lightAt } from "../components/Paper";
 import { Skip } from "../components/Icons";
 import { damp, moving, put, smoother, type Damped } from "../motion";
+import { STEPS } from "../scrub";
 import { PINNED_SCENE, useScrub, useStill } from "../components/Reveal";
 
 /** The books in the order they came out, and the years he published in. */
 const ROW = [...BOOKS].sort((a, b) => a.year - b.year);
 const YEARS = [...new Set(ROW.map((b) => b.year))];
+const LAST_YEAR = YEARS.length - 1;
 const placesOf = (year: number) => ROW.flatMap((b, i) => (b.year === year ? [i] : []));
+/** For each book, the places of the books of its year. */
+const MATES = ROW.map((b) => placesOf(b.year));
 const thick = (b: Book) => thickness(b) / BOOK_H, WIDE = BOOK_W / BOOK_H; // as shares of a book's height
 /** Room on either side of a book that faces the reader, as a share of its height. */
 const AIR = 0.03;
@@ -28,6 +32,7 @@ const WHEELS = [0, 1, 2, 3].map((place) => {
 type Ways = { onBook: (slug: string) => void; onGo: (y: number) => void };
 const TITLE = { en: "Books by year", bn: "সাল অনুযায়ী বই" };
 const TURN = 0.3, WHEEL = 0.26; // how long a book, and a figure, takes to come round: about twice this, in seconds
+const EARLY = 0.36; // of the way to the next year: there it comes round, while the finger is still on the page
 
 export default function Years(ways: Ways) {
   return useStill() ? <Still {...ways} /> : <Shelf {...ways} />;
@@ -67,8 +72,7 @@ function useSpines(row: RefObject<HTMLElement | null>, wrap: RefObject<HTMLEleme
   }, [row, wrap]);
 }
 
-/** Whether there is room for one cover only, before anything can be measured: the scene is higher then, and whoever
-    comes back to a place below it must land on that place. The sizes are those of `.years` in index.css. */
+/** Whether the fullest year does not fit side by side, before anything can be measured. The sizes are those of `.years` in index.css. */
 const fewer = () => {
   const w = window.innerWidth, side = w < 768 ? 20 : 40;
   return w <= 1100 && FULLEST * Math.min(0.4 * window.innerHeight, 0.74 * w) > w - 2 * side + 1;
@@ -76,8 +80,9 @@ const fewer = () => {
 /**
  * Every book he has written stands on one shelf, spine out. As the page is scrolled the year moves on,
  * and the books of that year turn round to show their covers while the last ones turn back. The page
- * only says which year it is: the turning runs by itself, so nothing is ever left half way. A narrow
- * window has room for one cover, so there the books turn out one after another.
+ * only says which year it is: the turning runs by itself, so nothing is ever left half way. One scroll
+ * is one year, on every screen (`turner.ts`). In a narrow window the covers of a full year lie over
+ * one another, and a tap, or a finger drawn across them, brings the next one forward.
  */
 function Shelf({ onBook, onGo }: Ways) {
   const { L, lang, pick, num } = useLang();
@@ -85,40 +90,53 @@ function Shelf({ onBook, onGo }: Ways) {
   const size = useRef({ h: 0, all: 0 }), figures = useRef<number[][]>([]);
   const turns = useRef<Damped[]>(ROW.map((b) => ({ v: b.year === YEARS[0] ? 1 : 0, vel: 0 })));
   const wheels = useRef<Damped[]>(WHEELS.map(() => ({ v: 0, vel: 0 })));
+  const fores = useRef<Damped[]>(ROW.map((_, i) => ({ v: i === MATES[i][0] ? 1 : 0, vel: 0 }))); // how far each has come forward
   const since = useRef(0), first = useRef(true);
-  const [single, setSingle] = useState(fewer), [step, setStep] = useState(0), [over, setOver] = useState<number | null>(null);
+  const [single, setSingle] = useState(fewer), [now, setNow] = useState(0), [picked, setPicked] = useState(0), [over, setOver] = useState<number | null>(null);
   const [, again] = useReducer((n: number) => n + 1, 0);
   useSpines(row, wrap);
 
-  const last = (single ? ROW : YEARS).length - 1, now = Math.min(step, last);
-  const facing = single ? [now] : placesOf(YEARS[now]), year = ROW[facing[0]].year;
-  useScrub(wrap, PINNED_SCENE, (p) => setStep(Math.round(p * last)));
+  const year = YEARS[now], facing = placesOf(year), ahead = facing.includes(picked) ? picked : facing[0]; // `ahead`: the one in front, where they overlap
+  const was = useRef<number | null>(null);
+  const scene = useScrub(wrap, PINNED_SCENE, (p) => {
+    const at = p * LAST_YEAR, way = at - (was.current ?? at), near = Math.round(at);
+    if (was.current !== null && !way) return;
+    was.current = at;
+    setNow(!way || Math.abs(at - near) < 0.02 ? near : way > 0 ? Math.floor(at + 1 - EARLY) : Math.ceil(at - 1 + EARLY));
+  });
+  useLayoutEffect(() => {
+    STEPS.scene = scene.current;
+    STEPS.count = LAST_YEAR;
+    return () => { STEPS.scene = null; };
+  }, [scene]);
 
   /** Everything where it belongs, from how far each book and each figure has come round. */
   const draw = useRef(() => {});
   draw.current = () => {
     const el = row.current, { h, all } = size.current;
     if (!el || !h) return;
-    let x = 0, mid = 0, sum = 0;
+    let x = 0, from = 0, mid = 0, sum = 0;
     const spots = ROW.map((b, i) => {
-      const t = turns.current[i].v, a = (t * Math.PI) / 2, air = AIR * h * t;
-      const spine = thick(b) * h * Math.cos(a), cover = WIDE * h * Math.sin(a), left = x + air;
-      x = left + spine + cover + air;
-      mid += t * (left + spine + cover / 2);
-      sum += t;
+      const t = turns.current[i].v, a = (t * Math.PI) / 2, air = AIR * h * t, mates = MATES[i], end = i === mates[mates.length - 1];
+      const spine = thick(b) * h * Math.cos(a), cover = WIDE * h * Math.sin(a), lap = single && !end; // where they have no room side by side, each lies over the edge of the one before
+      const left = x + (single && i !== mates[0] ? 0 : air);
+      if (i === mates[0]) from = left;
+      x = left + spine + (lap ? Math.min((WIDE + 2 * AIR) * h, (all - WIDE * h) / (mates.length - 1)) * Math.sin(a) : cover + air);
+      if (end) { mid += (t * (from + left + spine + cover)) / 2; sum += t; }
       return { t, left, spine, wide: spine + cover };
     });
     const start = single ? all / 2 - mid / (sum || 1) : (all - x) / 2;
     ([...el.children] as HTMLElement[]).forEach((li, i) => {
-      const { t, left, spine, wide } = spots[i], [face, name] = li.firstElementChild!.children as unknown as HTMLElement[], [side, front] = face.children as unknown as HTMLElement[];
+      const { t, left, spine, wide } = spots[i], back = single ? 1 - fores.current[i].v : 0, [face, name] = li.firstElementChild!.children as unknown as HTMLElement[], [side, front] = face.children as unknown as HTMLElement[];
       put(li, "visibility", start + left + wide < -90 || start + left > all + 90 ? "hidden" : "visible"); // beyond the edge of a narrow window
-      put(li, "transform", `translate3d(${(start + left).toFixed(2)}px, 0, 0)`);
+      put(li, "transform", `translate3d(${(start + left).toFixed(2)}px, 0, 0)${back && t ? ` scale(${(1 - 0.06 * back * t).toFixed(4)})` : ""}`);
+      put(li, "zIndex", single && t > 0.02 ? String(20 - Math.abs(i - ahead)) : "auto");
       put(face, "transform", `translate3d(${spine.toFixed(2)}px, 0, 0) rotateY(${(-90 * t).toFixed(2)}deg)`);
       put(side, "visibility", t > 0.996 ? "hidden" : "inherit");
       put(front, "visibility", t < 0.004 ? "hidden" : "inherit");
       put(side, "--dark", (0.75 * t).toFixed(3));
-      put(front, "--dark", (0.7 * (1 - t) ** 1.5).toFixed(3));
-      put(name, "opacity", smoother(0.72, 1, t).toFixed(3));
+      put(front, "--dark", Math.max(0.7 * (1 - t) ** 1.5, 0.26 * back * t).toFixed(3));
+      put(name, "opacity", (smoother(0.72, 1, t) * (1 - back)).toFixed(3));
       lightAt(front, 0.1 + 0.8 * t);
     });
     drums.current.forEach((drum, i) => {
@@ -136,8 +154,8 @@ function Shelf({ onBook, onGo }: Ways) {
   };
 
   // the turning itself: one frame of it, for as long as anything is still on its way
-  const want = useRef({ facing, digits: WHEELS.map(() => 0) });
-  want.current = { facing, digits: WHEELS.map(({ at }) => at[YEARS.indexOf(year)]) };
+  const want = useRef({ facing, ahead, digits: WHEELS.map(() => 0) });
+  want.current = { facing, ahead, digits: WHEELS.map(({ at }) => at[now]) };
   const run = useRef((dt: number) => {
     since.current += dt;
     let still = true;
@@ -146,13 +164,14 @@ function Shelf({ onBook, onGo }: Ways) {
       damp(o, to, time, dt);
       still = false;
     };
-    const { facing: out, digits: figs } = want.current;
+    const { facing: out, ahead: fore, digits: figs } = want.current;
     // the old ones start back at once; the new ones follow, each a moment after the one before
     turns.current.forEach((o, i) => {
       const n = out.indexOf(i);
       if (n >= 0 && o.v < 0.5 && since.current < 0.06 + 0.07 * n) { still = false; return; }
       go(o, n < 0 ? 0 : 1, TURN);
     });
+    for (const i of out) go(fores.current[i], i === fore ? 1 : 0, 0.16);
     wheels.current.forEach((o, i) => go(o, figs[i], WHEEL));
     draw.current();
     if (still) moving.delete(run.current);
@@ -166,7 +185,7 @@ function Shelf({ onBook, onGo }: Ways) {
       wheels.current.forEach((o, i) => { o.v = figs[i]; o.vel = 0; });
     }
     moving.add(run.current);
-  }, [now, single]);
+  }, [now, ahead, single]);
   useEffect(() => { const f = run.current; return () => { moving.delete(f); }; }, []);
 
   useEffect(() => onFonts(again), []);
@@ -190,16 +209,27 @@ function Shelf({ onBook, onGo }: Ways) {
   }, []);
 
   const goTo = (i: number) => {
-    const el = wrap.current!, k = single ? i : YEARS.indexOf(ROW[i].year);
-    onGo(el.getBoundingClientRect().top + window.scrollY + ((el.offsetHeight - winPx()) * k) / last);
+    const { from, to } = scene.current!, k = YEARS.indexOf(ROW[i].year);
+    setPicked(i);
+    if (k !== now) onGo(from + ((to - from) * k) / LAST_YEAR);
+  };
+  // a finger drawn across the covers of a year
+  const press = useRef({ x: 0, y: 0, drawn: false });
+  const down = (e: PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, drawn: false }; };
+  const up = (e: PointerEvent) => {
+    const { x, y } = press.current, dx = e.clientX - x, next = facing[facing.indexOf(ahead) - Math.sign(dx)];
+    if (!single || Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(e.clientY - y) * 1.3) return;
+    press.current.drawn = true;
+    if (next !== undefined) setPicked(next);
   };
   const skip = () => { const el = wrap.current!; onGo(el.getBoundingClientRect().bottom + window.scrollY); };
   return (
+    <div className="years-place">
     <section ref={wrap} id="years" data-ground="about" className="years-scene relative z-30" data-single={single || undefined} data-block aria-label={pick(TITLE)}>
       <div className="stage years" style={{ "--fullest": FULLEST } as CSSProperties}>
         <p className="sr-only" aria-live="polite">{num(year)}</p>
         <div className="years-head"><h2 className="title-2">{pick(TITLE)}</h2><Number drums={drums} /></div>
-        <ol ref={row} className="years-row" data-over={over !== null || undefined} onPointerLeave={() => setOver(null)}>
+        <ol ref={row} className="years-row" data-over={over !== null || undefined} onPointerLeave={() => setOver(null)} onPointerDown={down} onPointerUp={up}>
           {ROW.map((book, i) => {
             const out = facing.includes(i);
             return (
@@ -207,7 +237,7 @@ function Shelf({ onBook, onGo }: Ways) {
                 <button
                   data-out={out || undefined} data-over={over === i || undefined} aria-label={`${pick(book.title)}, ${num(book.year)}`}
                   onPointerEnter={(e) => { if (e.pointerType === "mouse") setOver(out ? null : i); }}
-                  onClick={() => { setOver(null); if (out) onBook(book.slug); else goTo(i); }}
+                  onClick={(e) => { setOver(null); if (e.detail && press.current.drawn) return; if (out && (!single || i === ahead)) onBook(book.slug); else goTo(i); }}
                   onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) goTo(i); }}
                 >
                   <span className="years-turn"><span className="years-spine" /><span className="years-front"><Cover book={book} /></span></span>
@@ -221,6 +251,8 @@ function Shelf({ onBook, onGo }: Ways) {
         <button className="years-skip act" onClick={skip}>{L("Skip the years", "সালগুলো পেরিয়ে যান")}<Skip /></button>
       </div>
     </section>
+    {NATIVE && YEARS.map((y, i) => <i key={y} className="stop" style={{ top: `calc((100% - var(--win)) * ${i / LAST_YEAR})` }} aria-hidden />)}
+    </div>
   );
 }
 

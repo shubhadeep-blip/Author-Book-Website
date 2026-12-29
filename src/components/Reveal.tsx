@@ -34,6 +34,7 @@ export function useScrub(ref: RefObject<HTMLElement | null>, offset: Offset, set
     return () => { s.stop(); at.current = null; };
   }, [ref, ends]);
   useLayoutEffect(() => { if (at.current) run.current(at.current.p); }); // and again whenever what it moves has changed
+  return at;
 }
 
 /** Whatever wears `--lean` in here tips a little with the speed of the page, and comes upright as it stops. */

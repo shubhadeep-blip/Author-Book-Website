@@ -1,7 +1,7 @@
 // ─── One scroll, one book ───────────────────────────────────────────────────
 // The opening is four posters and then the shelf. There one scroll, however hard, moves the page
 // to the next of them and no further, and it always comes to rest on a whole one. From the shelf
-// down the page is free, and Lenis eases it.
+// down the page is free, and Lenis eases it, but for his years: there one scroll is one year.
 //
 // A hand on a wheel or a trackpad sends dozens of events, and a trackpad goes on sending them for
 // a second after it has let go. `Stroke` tells where one scroll ends and the next begins.
@@ -10,6 +10,7 @@
 // so it keeps up with the finger however busy the page is. Here the stops are only put in force and
 // out: they must not catch the page while a link carries it past them, nor while it is being read.
 import type Lenis from "lenis";
+import { STEPS } from "./scrub";
 import { LAST, panelAt, panelY, shelfRestY, heroRestY, step } from "./motion";
 import { APPLE, NATIVE, S, clamp01, winPx } from "./stageState";
 
@@ -17,8 +18,12 @@ import { APPLE, NATIVE, S, clamp01, winPx } from "./stageState";
 const SHELF = LAST + 1;
 const stopY = (i: number) => (i > LAST ? shelfRestY() : heroRestY(i));
 
+/** His years, further down: where the first and the last of them stand, and how far they are apart. None where they are laid out open. */
+const years = () => { const s = STEPS.scene; return s && s.to > s.from + 1 ? { top: s.from, end: s.to, each: (s.to - s.from) / STEPS.count } : null; };
+
 const TURN = 1; // seconds from one poster to the next
 const GATHER = 1.5; // and from the last one to the shelf, where all the books come together
+const YEAR = 0.8; // from one year to the next
 const LET_GO = 150; // ms without an event: the hand has let go, and what comes next is another scroll
 const LANDED = 0.72; // of the time a turn takes: the book is all but there, and another scroll may send it on
 
@@ -100,6 +105,30 @@ export function onePerScroll(glide: Lenis | null): Turner {
   // ── wheel and trackpad ──
   const stroke = new Stroke();
   let spent = false, sum = 0; // whether this scroll has had its book; what it has come to until then
+  /** A scroll of `by` px below the shelf, with the page on its way to `at`: into his years it goes no further than the first of
+      them, or from below the last; among them it is one year; out of them it is free. True where it has been dealt with here. */
+  const yearly = (e: Event, by: number, at: number) => {
+    const s = years();
+    if (!s || !glide) return false;
+    const { top, end, each } = s, way = Math.sign(by);
+    if (way > 0 ? at > top - 1 && at < end - 1 : at < end + 1 && at > top + 1) {
+      e.preventDefault();
+      if (!spent && Math.abs(window.scrollY - at) > each * (1 - LANDED)) spent = true; // the last one is still on its way
+      sum += by;
+      if (spent || Math.abs(sum) < 8) return true;
+      spent = true;
+      const k = (at - top) / each, to = way > 0 ? Math.floor(k + 0.02) + 1 : Math.ceil(k - 0.02) - 1;
+      glide.scrollTo(Math.min(end, Math.max(top, top + to * each)), { programmatic: false, duration: YEAR, easing: settle });
+      return true;
+    }
+    if (spent && at > top - 2 && at < end + 2) { e.preventDefault(); return true; } // what is left of the scroll that came to the last of them
+    const edge = way > 0 ? top : end;
+    if ((at - edge) * way >= -1 || (at + by - edge) * way <= 0) return false;
+    spent = true;
+    e.preventDefault();
+    glide.scrollTo(edge, { programmatic: false, lerp: glide.options.lerp });
+    return true;
+  };
   const wheel = (e: WheelEvent) => {
     if (e.ctrlKey || taken(e)) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
@@ -109,6 +138,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (busy() || finger?.ours) { spent = true; e.preventDefault(); return; }
     const shelf = stopY(SHELF), y = run ? stopY(run.to) : window.scrollY, ahead = run ? y : glide?.targetScroll ?? y;
     if (!spent && inList(e, dy)) return;
+    if (y > shelf + 1 && yearly(e, dy, ahead)) return;
     if (y > shelf + 1 && (dy > 0 || ahead > shelf + 1)) {
       // free; but coming up, a scroll ends at the shelf, and the posters are for the next one
       if (ahead + dy > shelf) return;
@@ -136,7 +166,9 @@ export function onePerScroll(glide: Lenis | null): Turner {
     if (e.key === "Home" && y <= shelf + 1) { e.preventDefault(); go(0); return; }
     if (!way || inList(e, way)) return;
     if (y > shelf + 1) {
-      if ((glide?.targetScroll ?? y) + by > shelf) return;
+      spent = false; // each press is a scroll of its own
+      sum = 0;
+      if (yearly(e, by, glide?.targetScroll ?? y) || (glide?.targetScroll ?? y) + by > shelf) return;
       e.preventDefault();
       if (glide) glide.scrollTo(shelf, { programmatic: false, lerp: glide.options.lerp }); else write(shelf);
       return;
@@ -241,7 +273,7 @@ export function onePerScroll(glide: Lenis | null): Turner {
 
   // ── the browser turns the posters: whether the stops are in force ──
   let since = 0, place = -1; // when the page last moved, and where to
-  let free = false; // `free`: this swipe goes down the page, or is too far down it to reach the shelf
+  let free = false; // `free`: nothing lies ahead of this swipe that it may not run past
   let back = false; // and this one comes back up towards it
   let start: { finger: number; page: number } | null = null; // where a swipe began, until it is clear which way it goes
   /** For a finger: leaves only the stops next to `at`, as Chrome's engine lets the hardest swipes run past the others in spite of
@@ -252,25 +284,42 @@ export function onePerScroll(glide: Lenis | null): Turner {
   const only = (at?: number) => {
     if (APPLE || (at === undefined && !few)) return;
     few = at !== undefined;
-    document.querySelectorAll<HTMLElement>(".stop").forEach((el, i) => { el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : ""; });
+    let i = -1;
+    document.querySelectorAll<HTMLElement>(".stop").forEach((el) => {
+      if (!el.classList.contains("stop-fine")) i++; // those belong to the stretch before them
+      el.style.scrollSnapAlign = at !== undefined && Math.abs(i - at) > 1 ? "none" : "";
+    });
+  };
+  /** Which of the stops the page is at: the posters and the shelf, all the page down to his years, each of them, and all that comes after. */
+  const spot = (y: number) => {
+    const s = years();
+    if (y <= stopY(SHELF) + 2) return Math.round(here());
+    if (!s || y < s.top - 2) return SHELF + 1;
+    return SHELF + 2 + (y > s.end + 2 ? STEPS.count + 1 : Math.round((y - s.top) / s.each));
+  };
+  /** Whether a swipe that begins at `y` comes to a place it may not run past: the shelf, or the first of his years or the last, if they are near enough to be reached. */
+  const caught = (y: number, down: boolean) => {
+    const s = years(), shelf = stopY(SHELF), far = 5 * winPx();
+    if (down) return y < shelf - 2 || (!!s && y > s.top - far && y < s.end - 2);
+    return y < shelf + far || (!!s && y > s.top + 2 && y < s.end + far);
   };
   const pressed = (e: TouchEvent) => {
     down = e.touches.length > 0;
     if (S.mode !== "home") return;
     if (e.type === "touchmove" && start) {
-      const by = e.touches[0].clientY - start.finger, shelf = stopY(SHELF);
+      const by = e.touches[0].clientY - start.finger, below = start.page > stopY(SHELF) + 2;
       if (Math.abs(by) < 2) return;
-      free = start.page >= shelf - 2 && (by < 0 || start.page > shelf + 5 * winPx());
-      back = !free && start.page > shelf + 2;
+      free = !caught(start.page, by < 0);
+      back = !free && by > 0 && spot(start.page) === SHELF + 1;
       start = null;
-      if (free) snap(false); else if (back && !run) snap(true); // at once: a quick flick is over before the next frame
+      if (free) snap(false); else if (below && !run) snap(true); // at once: a quick flick is over before the next frame
     }
     if (e.type !== "touchstart") return;
     free = back = false;
     start = { finger: e.touches[0].clientY, page: window.scrollY };
     if (glide?.isScrolling === "smooth") glide.reset(); // a finger stops the page
     run = null;
-    only(window.scrollY > stopY(SHELF) + 2 ? SHELF + 1 : Math.round(here())); // this swipe can end next door or here, however hard it is
+    only(spot(window.scrollY)); // this swipe can end next door or here, however hard it is
   };
   const watch = (now: number) => {
     const y = window.scrollY, shelf = stopY(SHELF);
@@ -288,6 +337,13 @@ export function onePerScroll(glide: Lenis | null): Turner {
       }
     }
     if (y > shelf + 2 && calm) only(); // now, and not under the next finger: that would be too late for a quick one
+    const s = years();
+    if (s && y > s.top - 2 && y < s.end + 2) { // on one of his years the stops stay in force, as they do on a poster
+      const at = s.top + Math.round((y - s.top) / s.each) * s.each, there = Math.abs(y - at) <= 2;
+      if (calm && there) snap(true);
+      else if (calm && !stops) glide?.scrollTo(at, { programmatic: false, lerp: glide.options.lerp }); // something else brought it here, and left it between two
+      return;
+    }
     if (y > shelf + 2) return snap(!calm && !start); // read in peace; in force as soon as a swipe goes back up, so that it ends at the shelf
     const i = Math.round(here()), there = Math.abs(y - stopY(i)) <= 2;
     if (!there) return;
