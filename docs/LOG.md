@@ -73,7 +73,7 @@ Everything else follows from four choices.
 - Google and Apple first in the login, the email below them.
 - **Books by year: one scroll, one year.** A swipe used to jump two or three years on a phone. The same happened with a trackpad on a computer. Both are mended. On a phone, the covers of a full year now overlap; a tap brings one forward.
 - The three horror books about a third larger on phones.
-- **A preloader, in four versions:** a lamp that warms up, his 17 books being put on a shelf, a cloth cover that opens, and a clock that goes round to Kolkata time. Behind it the books of the four posters are got ready.
+- **A preloader.** The first four ideas were a lamp that warms up, his 17 books being put on a shelf, a cloth cover that opens, and a clock that goes round to Kolkata time. None was right. The one that stayed follows the opening of theartofdocumentary.com, with books in place of film stills: his name and a count to 100% part, his books go by, the one on the first poster stops between crop marks, and that frame opens into the site.
 
 ---
 
@@ -92,6 +92,7 @@ Kept here so that nobody has to try them twice.
 | Made-up sounds | Did not sound like paper, or like books |
 | The checkout as a pop-up | An order needs a page of its own |
 | A password on the site | One more step between him and the demo |
+| Preloaders with a lamp, a shelf, a cloth cover, a clock | Little scenes of their own, that ended before the site began. The one that stayed turns into the first poster |
 | Poetic names for sections | "Browse by genre" is understood at once |
 
 ## What was hard
@@ -104,7 +105,7 @@ Kept here so that nobody has to try them twice.
 
 **The address bar of a phone.** It slides away in the middle of a scroll and changes the height of the window. Everything that fills the screen had to be told not to follow it.
 
-**The preloader itself.** It must move smoothly while the phone is busiest. So it is drawn before any other code arrives, and moves only in ways the graphics chip can do alone.
+**The preloader itself.** It must move smoothly while the phone is busiest. So it is drawn before any other code arrives, and moves only in ways the graphics chip can do alone. Its last cover is a flat picture and the first book of the site a 3D one: they change places in the same spot, in the same size and the same light, so that nobody sees it happen.
 
 ## How it was tested
 

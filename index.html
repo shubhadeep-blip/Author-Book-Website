@@ -19,9 +19,9 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@100,500&display=swap" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@100,300&display=swap" />
     <!-- ─── The opening ───
-         What is seen while the 3D books are got ready: his books go by from the foot of the window to its top, the one on the first poster stops in the middle, the crop marks
-         close on it, and that frame opens until it is the whole window. It is written here so that it is there before any of the site's code, and it plays by itself: nothing
-         moves in it but transform and opacity, which run on however busy the page is. `src/opening.ts` says when it goes. `?load=0` in the address leaves it out -->
+         What is seen while the 3D books are got ready: his name and how far it is, between crop marks. They part, his books go by from the foot of the window to its top, the one
+         on the first poster stops in the middle, the marks close on it, and that frame opens until it is the whole window. It is written here so that it is there before
+         any of the site's code, and it plays by itself: nothing moves in it but transform and opacity, which run on however busy the page is. `src/opening.ts` says when it goes. `?load=0` in the address leaves it out -->
     <script>
       // whether there is one: said here, so that already the first thing painted has its colour
       (function () {
@@ -35,6 +35,7 @@
         var night = light ? light === "night" : there >= 22 || there < 5;
         var root = document.documentElement;
         root.style.setProperty("--o-g", night ? "#0c0e13" : "#eae3d5"); // its ground, and its ink
+        document.querySelector("meta[name=theme-color]").content = night ? "#0c0e13" : "#eae3d5";
         root.style.setProperty("--o-i", night ? "#efe6d6" : "#241c14");
         root.setAttribute("data-opening", night ? "night" : "day");
         window.OPENING = { bn: kept(localStorage, "sa-lang") === "bn", night: night };
@@ -49,6 +50,8 @@
         --off: clamp(16px, 4vw, 64px); /* from the cover to the words beside it */
         --near: clamp(8px, 0.8vw, 13px); /* and to the marks, once they have closed */
         --x: calc((100vw - var(--wide)) / 2); --y: calc((100vh - var(--tall)) / 2); /* from the cover to the edges of the window: the script knows them exactly */
+        --name: 24px; --half: 80px; --space: 2ch; /* where the name ends and how wide the two are from the middle while they stand together: the script measures it; and the space between them */
+        --part: 620ms; --parting: cubic-bezier(0.6, 0, 0.12, 1); /* how they part */
         --leaving: 1250ms; --move: cubic-bezier(0.72, 0, 0.16, 1);
         position: fixed; inset: 0; z-index: 999; display: none; overflow: hidden; color: var(--o-i); touch-action: none; user-select: none; -webkit-user-select: none; cursor: default;
       }
@@ -61,10 +64,10 @@
       #opening .o-n { bottom: auto; height: calc(var(--y) + 1px); } #opening .o-s { top: auto; height: calc(var(--y) + 1px); }
       #opening .o-w { right: auto; width: calc(var(--x) + 1px); } #opening .o-e { left: auto; width: calc(var(--x) + 1px); }
       /* the books, one above the other */
-      #opening .o-run, #opening .o-run > * { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; }
+      #opening .o-run, #opening .o-run > * { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; } /* the script keeps them below the window until they are asked for */
       #opening .o-run > * { left: 0; top: 0; }
       #opening .o-run b {
-        position: absolute; left: calc(var(--wide) / -2); top: calc(var(--tall) / -2 + (var(--tall) + var(--gap)) * var(--n, 0)); width: var(--wide); height: var(--tall); border-radius: 1px 2px 2px 1px;
+        position: absolute; left: calc(var(--wide) / -2); top: calc(var(--tall) / -2 + (var(--tall) + var(--gap)) * var(--n, 0)); width: var(--wide); height: var(--tall); border-radius: 1px 2px 2px 1px; will-change: transform; /* a layer to each: Safari paints a long one piece by piece, and is late with it */
         background: linear-gradient(90deg, rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2) 2%, transparent 4%, rgb(0 0 0 / 0.2) 6.5%, rgb(255 255 255 / 0.14) 9%, transparent 13%), var(--pic) var(--at, 50%) 50% / var(--size, cover) no-repeat; /* the groove along its spine, and its cover */
         box-shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 18px 30px -16px rgb(0 0 0 / 0.5);
       }
@@ -73,18 +76,21 @@
       [data-opening="night"] #opening .o-star { --pic: url("/src/assets/covers/noyti-raktakto-rabibar.webp"); }
       #opening .o-star b::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(255 246 242 / 0.07); opacity: 0; transition: opacity 420ms ease; } /* as the light of the 3D scene falls on it, so that nothing changes when the 3D book takes its place */
       [data-opening="night"] #opening .o-star b::after { background: rgb(116 106 92 / 0.26); }
-      #opening[data-close] .o-star b::after { opacity: 1; }
+      #opening[data-close]:not([data-leave="flat"]) .o-star b::after { opacity: 1; }
       /* his name and how far it is, on either side */
-      #opening .o-word { position: absolute; top: calc(50% - 12px); height: 24px; overflow: hidden; font: 400 clamp(14px, 1vw, 18px)/24px "O Mono", ui-monospace, monospace; letter-spacing: -0.01em; white-space: pre; opacity: 0; transition: opacity 500ms ease; will-change: transform; }
+      #opening .o-word { position: absolute; top: calc(50% - 12px); height: 24px; overflow: hidden; font: 400 clamp(14px, 1vw, 18px)/24px "O Mono", ui-monospace, monospace; letter-spacing: -0.01em; white-space: pre; opacity: 0; transition: opacity 400ms ease; will-change: transform; }
       #opening .o-word:lang(bn) { font: 500 17px/24px "Anek Bangla", sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
       #opening .o-name { right: calc(50% + var(--wide) / 2 + var(--off)); } #opening .o-count { left: calc(50% + var(--wide) / 2 + var(--off)); }
+      #opening:not([data-here]) .o-name { transform: translateX(calc(var(--wide) / 2 + var(--off) + var(--name))); } #opening:not([data-here]) .o-count { transform: translateX(calc(var(--name) + var(--space) - var(--wide) / 2 - var(--off))); } /* at first they stand together in the middle */
+      #opening[data-here] :is(.o-word, .o-mark) { transition: opacity 400ms ease, transform var(--part) var(--parting); }
       #opening .o-count > span { display: block; will-change: transform; }
       #opening[data-type] .o-word { opacity: 1; } /* its letters are here */
-      /* the crop marks: wide apart while the books go by, close about the cover when all is ready */
-      #opening .o-mark { --h: calc((var(--wide) / 2 + var(--near)) * var(--sx)); --v: calc((var(--tall) / 2 + var(--near)) * var(--sy)); position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 0; will-change: transform; transform: translate(calc(var(--h) * 1.09), calc(var(--v) * 1.24)); transition: transform 460ms cubic-bezier(0.5, 0, 0.1, 1), opacity 500ms ease; }
+      /* the crop marks: about the words, wide apart while the books go by, close about the cover when all is ready */
+      #opening .o-mark { --h: calc((var(--wide) / 2 + var(--near)) * var(--sx)); --v: calc((var(--tall) / 2 + var(--near)) * var(--sy)); position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 0; will-change: transform; transform: translate(calc(var(--h) * 1.09), calc(var(--v) * 1.24)); transition: opacity 400ms ease; }
       #opening .o-mark::before { content: ""; position: absolute; inset: 0; transform: scale(var(--sx), var(--sy)); border: solid currentColor; border-width: 0 1.25px 1.25px 0; }
-      #opening[data-here] .o-mark { opacity: 1; }
-      #opening[data-close] .o-mark { transform: translate(var(--h), var(--v)); }
+      #opening[data-type] .o-mark { opacity: 1; }
+      #opening:not([data-here]) .o-mark { transform: translate(calc((var(--half) + 16px) * var(--sx)), calc(23px * var(--sy))); }
+      #opening[data-close] .o-mark { transform: translate(var(--h), var(--v)); transition: transform 460ms cubic-bezier(0.5, 0, 0.1, 1); }
       #opening .o-up, #opening .o-down { transition: opacity 380ms ease; }
       #opening[data-close] .o-up, #opening[data-close] .o-down { opacity: 0; }
       /* and off: the frame opens, and takes everything around the book with it. The book itself is a real one by then */
@@ -98,11 +104,11 @@
       #opening[data-leave="flat"] .o-star { opacity: 1; transform: var(--to); transition: transform var(--leaving) var(--move); } /* no 3D: the cover itself goes to its place */
       #opening[data-leave="alone"] .o-star { opacity: 1; transform: translateY(calc(var(--y) * -1 - var(--tall) - 40px)); transition: transform var(--leaving) var(--move); } /* the book is not here yet: the cover goes on the way of the others */
       @media (prefers-reduced-motion: reduce) {
-        #opening .o-mark { transform: translate(var(--h), var(--v)); transition: none; }
+        #opening .o-word { transform: none !important; } #opening .o-mark { transform: translate(var(--h), var(--v)) !important; transition: none !important; }
         #opening .o-up, #opening .o-down { display: none; }
         #opening[data-leave] { opacity: 0; transition: opacity 300ms ease; }
         #opening[data-leave] * { transform: none; transition: none; }
-        #opening[data-leave] .o-ground { visibility: visible; } #opening[data-leave] .o-star { opacity: 1; } #opening[data-leave] .o-mark { transform: translate(var(--h), var(--v)); }
+        #opening[data-leave] .o-ground { visibility: visible; } #opening[data-leave] .o-star { opacity: 1; }
       }
     </style>
   </head>
@@ -110,9 +116,9 @@
     <div id="opening" role="status"></div>
     <script>
       (function () {
-        var o = window.OPENING, box = document.getElementById("opening"), i;
+        var o = window.OPENING, box = document.getElementById("opening");
         if (!o) return;
-        var UP = 6, DOWN = 2, RUN = 1700, TO = 88, SLOW = 6000; // books before it and after; how long they take, in ms; how far the count comes in that time, and how long it takes over the rest if it has to wait
+        var UP = 6, DOWN = 2, BEAT = 420, RUN = 1600, TO = 88, SLOW = 6000; // books before it and after; how long the words stand alone at least and how long the books take, in ms; how far the count comes in that time, and how long it takes over the rest if it has to wait
         var still = matchMedia("(prefers-reduced-motion: reduce)").matches, ease = [0.5, 0, 0.1, 1];
         var figs = function (v) { return o.bn ? String(v).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }) : v; };
         var books = function (from, n, at) { for (var s = "", k = 0; k < n; k++) s += '<b style="--n:' + (at + k) + ";--at:" + ((from + k) / (UP + DOWN - 1)) * 100 + '%"></b>'; return s; };
@@ -122,10 +128,15 @@
           "nswe".replace(/./g, '<i class="o-side o-$&"></i>') + '<div class="o-run"><div class="o-up">' + books(0, UP, -UP) + '</div><div class="o-down">' + books(UP, DOWN, 1) + '</div><div class="o-star"><b></b></div></div>' +
           '<span class="o-word o-name">' + (o.bn ? "সায়ক আমান" : "Sayak Aman") + '</span><span class="o-word o-count"><span>' + rows.join("\n") + "</span></span>" +
           [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(function (s) { return '<i class="o-mark" style="--sx:' + s[0] + ";--sy:" + s[1] + '"></i>'; }).join("") + "</div>";
-        var run = box.querySelector(".o-run"), star = run.lastChild.firstChild, count = box.querySelector(".o-count > span"), tall;
+        var run = box.querySelector(".o-run"), star = run.lastChild.firstChild, words = box.querySelectorAll(".o-word"), count = words[1].firstChild, tall;
         var measure = function () { tall = star.offsetHeight; box.style.setProperty("--x", (box.clientWidth - star.offsetWidth) / 2 + "px"); box.style.setProperty("--y", (box.clientHeight - tall) / 2 + "px"); };
+        var pair = function () { // the two words as one, in the middle: the count as wide as it is in the end but one figure
+          var a = words[0].offsetWidth, b = (words[1].offsetWidth * 3) / 4, gap = parseFloat(getComputedStyle(words[0]).fontSize) * 1.2, half = (a + gap + b) / 2;
+          box.style.setProperty("--half", half + "px"); box.style.setProperty("--name", a - half + "px"); box.style.setProperty("--space", gap + "px");
+        };
         measure();
-        addEventListener("resize", measure);
+        pair();
+        addEventListener("resize", function () { if (box.isConnected) measure(); });
         // the count: a strip of all its figures, of which one is seen. It jumps from one to the next, and does so by itself while the page is busy
         var row = function (n) { return "translateY(" + n * -24 + "px)"; };
         var bend = function (k) { // the way the books slow down, for the count to keep step with them
@@ -135,28 +146,40 @@
         };
         var tell = function (from, to, when, ms) {
           for (var f = [{ transform: row(from), offset: 0, easing: "steps(1, end)" }], n = from + 1; n <= to; n++) f.push({ transform: row(n), offset: Math.min(1, when(n)), easing: "steps(1, end)" });
-          return count.animate(f, { duration: ms, fill: "forwards" });
+          if (told) told.cancel();
+          told = count.animate(f, { duration: ms, fill: "forwards" });
         };
-        var told;
+        var told, far = function () { return Math.min(99, Math.round(new DOMMatrix(getComputedStyle(count).transform).m42 / -24)); };
         o.start = function () {
+          var all = RUN + SLOW, had = far();
           o.at = performance.now();
           box.setAttribute("data-here", "");
-          var all = RUN + SLOW;
-          told = tell(0, 99, function (n) { return n <= TO ? (bend(n / TO) * RUN) / all : (RUN + SLOW * Math.pow((n - TO) / (99 - TO), 1.5)) / all; }, all);
+          tell(had, 99, function (n) { return n <= TO ? (bend((n - had) / (TO - had)) * RUN) / all : (RUN + SLOW * Math.pow((n - TO) / (99 - TO), 1.5)) / all; }, all);
           o.run = still ? star.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease" })
-            : run.animate([{ transform: "translateY(" + Math.ceil(tall * (1.12 * UP + 0.5) + box.clientHeight / 2 + 30) + "px)" }, { transform: "none" }], { duration: RUN, easing: "cubic-bezier(" + ease + ")", fill: "backwards" });
+            : run.animate([{ transform: below(), easing: "cubic-bezier(" + ease + ")" }, { transform: "translateY(0)" }], { duration: RUN, fill: "forwards" }); // the easing on the step itself: Safari passes over it anywhere else
+          run.style.transform = "";
         };
         // everything is ready: the marks close, and the count comes to its end with them
         o.close = function () {
-          var n = Math.min(99, Math.round(new DOMMatrix(getComputedStyle(count).transform).m42 / -24));
-          told.cancel();
+          var n = far();
           tell(n, 100, function (k) { return (k - n) / (100 - n); }, 340);
           box.setAttribute("data-close", "");
         };
         var pics = [star, run.firstChild.firstChild].map(function (el) { return getComputedStyle(el).backgroundImage.replace(/^.*url\(["']?|["']?\)[^)]*$/g, ""); }), left = pics.length;
-        run.style.visibility = "hidden";
-        pics.forEach(function (src) { var p = new Image(); p.onload = p.onerror = function () { if (!--left) { run.style.visibility = ""; o.start(); } }; p.src = src; });
-        if (document.fonts && document.fonts.load) document.fonts.load(o.bn ? '500 17px "Anek Bangla"' : '14px "O Mono"', o.bn ? "সায়ক" : "Sayak").then(function (f) { if (f.length) box.setAttribute("data-type", ""); });
+        var below = function () { return "translateY(" + Math.ceil(tall * (1.12 * UP + 0.5) + box.clientHeight / 2 + 30) + "px)"; };
+        run.style.transform = below(); // drawn already, but out of sight
+        var seen = function () { // the words are there: from now on they count, and stand alone for a moment
+          if (box.hasAttribute("data-type")) return;
+          pair();
+          box.setAttribute("data-type", "");
+          tell(0, 24, function (n) { return Math.pow(n / 24, 1.6); }, 2400);
+          setTimeout(ready, still ? 0 : BEAT);
+        };
+        var ready = function () { if (!left--) o.start(); }; // so does the wait for the pictures
+        pics.forEach(function (src) { var p = new Image(); p.src = src; if (p.decode) p.decode().then(ready, ready); else p.onload = p.onerror = ready; });
+        if (document.fonts && document.fonts.load) document.fonts.load(o.bn ? '500 17px "Anek Bangla"' : '14px "O Mono"', o.bn ? "সায়ক" : "Sayak").then(seen, seen);
+        setTimeout(seen, 1200); // never longer than this for a typeface,
+        setTimeout(function () { if (!o.at) { left = 0; ready(); } }, 4500); // nor than this for a picture
       })();
     </script>
     <div id="root"></div>

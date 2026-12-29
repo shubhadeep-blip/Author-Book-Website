@@ -489,9 +489,11 @@ function Site({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     root.toggleAttribute("data-posters", inHero); // they have inks of their own: nothing in sight wears the page's
     root.style.backgroundColor = bg; // fades by itself: see `html` in index.css
     root.style.setProperty("--bg", bg);
-    document.querySelector("meta[name=theme-color]")?.setAttribute("content", bg); // the bar of a phone's browser
     root.style.setProperty("--ink", ink);
     root.style.setProperty("--accent", pop);
+    let now = true; // the bar of a phone's browser: the opening has a colour of its own
+    void opening.left.then(() => { if (now) document.querySelector("meta[name=theme-color]")?.setAttribute("content", bg); });
+    return () => { now = false; };
   }, [light, slow, bg, ink, pop, inHero, home.ground]);
   useEffect(() => { if (hl) document.documentElement.dataset.hl = hl; else delete document.documentElement.dataset.hl; }, [hl]);
   useEffect(() => {

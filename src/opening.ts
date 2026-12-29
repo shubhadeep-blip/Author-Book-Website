@@ -9,7 +9,7 @@ const own = (window as unknown as { OPENING?: { at?: number; run?: Animation; cl
 
 /** How much of its way the last book has come, before the marks may close on it; when it goes with the
     first book alone; and when without any: in ms from the moment it started. */
-const COMES = 1480, ENOUGH = 3200, AT_MOST = 6000;
+const COMES = 1380, ENOUGH = 3200, AT_MOST = 6000;
 /** How long the marks take to close; how long the frame takes to open, as `--leaving`; and when so much
     of the page is seen that it can be moved. */
 const CLOSING = 460, LEAVING = 1250, FREE = 700;
@@ -47,7 +47,7 @@ if (opening.on && box && own) {
     if (e.key === "Escape" || e.key === "Enter" || e.key === " ") hurry();
     if (e.key !== "Tab" && !e.ctrlKey && !e.metaKey) hold(e);
   };
-  const hurry = () => { hurried = true; own.run?.updatePlaybackRate(3); }; // a tap says: enough
+  const hurry = () => { hurried = true; }; // a tap says: enough
   box.addEventListener("pointerdown", hurry);
   window.addEventListener("wheel", hold, { capture: true, passive: false });
   window.addEventListener("keydown", key, { capture: true });
@@ -64,6 +64,7 @@ if (opening.on && box && own) {
     for (const v of ["--o-g", "--o-i"]) root.style.removeProperty(v);
     go();
   };
+  let leaving = LEAVING;
   const off = () => {
     const print = still ? null : opening.flat?.(), r = box.querySelector(".o-star > b")!.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -77,16 +78,21 @@ if (opening.on && box && own) {
     leave();
     // two frames for the first book to be drawn where the cover lies, and then off
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      box.dataset.leave = print ? "flat" : books ? "" : "alone";
+      box.dataset.leave = print ? "flat" : books || still ? "" : "alone";
       setTimeout(free, FREE);
-      setTimeout(end, still ? 320 : LEAVING, print);
+      setTimeout(end, still ? 320 : leaving, print);
     }));
   };
   const watch = () => {
+    if (hurried && own.run?.playbackRate === 1) { // the rest of it goes by quickly
+      own.run.updatePlaybackRate(4);
+      leaving *= 0.7;
+      box.style.setProperty("--leaving", `${leaving}ms`);
+    }
     const t = own.at ? performance.now() - own.at : 0, come = own.run?.currentTime as number | null;
     if (!t || (come ?? COMES) < (still ? 500 : COMES) || (books < ALL && t < (books ? (hurried ? 0 : ENOUGH) : AT_MOST))) { setTimeout(watch, 40); return; }
     own.close?.();
-    setTimeout(off, still ? 360 : CLOSING);
+    setTimeout(off, still ? 360 : hurried ? CLOSING * 0.6 : CLOSING);
   };
   requestAnimationFrame(watch);
 } else { opening.on = false; leave(); go(); }

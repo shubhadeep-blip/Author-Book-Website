@@ -309,7 +309,9 @@ First set, "The horror set": হাওয়ার রাত, নয়টি �
 
 ### 8.1 Home
 
-**Before it: the preloader.** While the books of the four posters are got ready, something of his is seen instead of an empty poster. Four versions were made, one is to be chosen: a lamp that warms up and opens the site with its light; his 17 books being put on a shelf, from which the first is taken out; a book bound in cloth that opens; a clock that goes round to Kolkata time, past the star at ten. It plays for about two seconds and goes as soon as the books are there: after three seconds with the first one alone, and after five in any case. A tap ends it sooner. It is seen when the home page is opened, not on pages opened by their address, nor on the way back. With reduced motion it stands still and fades.
+**Before it: the preloader.** While the books of the four posters are got ready, something of his is seen instead of an empty poster. His name and a count from 0 to 100% stand together in the middle, between four crop marks, in Geist Mono. They part, and his books go by from the foot of the window to its top. The one on the first poster (another one by night) stops in the middle. When everything is ready the marks close on it and the count reaches 100%. Then that frame opens until it is the whole window: the flat cover turns into the 3D book, and the title and the words come in behind it. So there is no cut between the preloader and the site.
+
+It plays for about two seconds and opens for a little more than one; the page can be used before that is over. The count is honest: it stops short of 100% while a book is missing. It goes with the first book alone after three seconds, and without any after six. A tap ends it sooner. It is seen when the home page is opened, not on pages opened by their address, nor on the way back. With reduced motion nothing goes by: the book stands between its marks, and fades. Without 3D the printed cover goes to its place on the poster by itself.
 
 1. **Four featured books.** Each fills the window: the book in the middle, its title above it and just behind, all four titles in one size, its painting behind that. Under the book: its name, one line of facts, and one or two buttons. One scroll moves one book on.
 2. **The shelf.**
@@ -553,6 +555,7 @@ free on Google Fonts. Noto Serif Bengali is loaded for one thing only: the pages
 | Long light lines: the passage, a book's hook | Geist | Anek Bangla | 300 |
 | Buttons, menu, labels, small notes | Geist | Anek Bangla | 500 for buttons, 400 elsewhere; never under 12px |
 | Prices | Geist | Anek Bangla, width 75% | 700 English, 800 Bengali |
+| His name and the count in the preloader, nowhere else | Geist Mono | Anek Bangla | 400 English, 500 Bengali |
 
 **English has seven sizes, and only seven.** They are set once, at the top of `src/index.css`, and grow a
 little with the window. The page had twenty; headings, texts and buttons next to each other never quite agreed.

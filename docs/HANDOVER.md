@@ -19,7 +19,7 @@ A pitch demo for the Bengali author Sayak Aman, who has **not agreed to it yet**
 
 Newest first, one line or two each. Keep the last ten.
 
-- **29 December 2026, in the afternoon.** The last edits before the pitch. Books by year: one scroll is one year, on phones and with a trackpad on a computer, where the same fault was found; on a phone the covers of a full year overlap, and a tap brings one forward. The three horror books are about a third larger on phones. A preloader, in four versions to choose from (below), behind which the books of all four posters are got ready. And a log of the whole design and development, `LOG.md`.
+- **29 December 2026, in the afternoon.** The last edits before the pitch. Books by year: one scroll is one year, on phones and with a trackpad on a computer, where the same fault was found; on a phone the covers of a full year overlap, and a tap brings one forward. The three horror books are about a third larger on phones. A preloader, after the opening of theartofdocumentary.com, which the team pointed to: his name and a count to 100% part, his books go by, the one on the first poster stops between crop marks, and that frame opens into the site while the flat cover turns into the 3D book. Behind it the books of all four posters are got ready. Four earlier ideas for it were turned down. And a log of the whole design and development, `LOG.md`.
 - **29 December 2026, by day.** Phones, after trouble on a real one, and this time tested in Safari's own engine as well, which had never been done. It found four faults Chrome never showed: the big titles were measured in the wrong width of the font, so with the site in Bengali they stood up to 80 px off centre, cut off at the edge, and in English in different sizes; the page jumped by itself when a finger touched the third book, the fourth or the shelf; "Read next" had no covers; on a computer, in Bengali, the arch over the free story turned square as it opened. All mended. All four posters now have one size of title on every screen, the computer included, and a book's name stands clearly above its description everywhere. The login puts Google and Apple first and the email below them. They are part of the concept: nothing of theirs is opened or connected.
 - **29 December 2026, after midnight.** Log in and sign up, as a concept like the checkout: an email address, a 6-digit code, no password. Behind it an account with orders, where you stopped reading, and the address. It is in the header and the menu, fills in the checkout, and can keep an order after paying. Buying still needs no account. Nothing is sent or saved, and a reload forgets it all. The rest of the site is as it was.
 - **28 December 2026, in the evening.** Scrolling on phones, after trouble was reported from a real one. Found in tests: when the address bar slid away, the page could be thrown back to the shelf, and our code and the phone both tried to move it. Now the phone turns the posters itself, one swipe one book. The phone footer was turned over, so that the site ends on his name, him and the lamp. The checkout was audited and made calmer on every screen: three strengths of words, logos of four UPI apps to tap, no descriptions under the other ways to pay. The price of the three horror books is smaller. Otherwise the home page on a computer is as it was, but for slightly darker small print in two places.
@@ -32,7 +32,7 @@ Newest first, one line or two each. Keep the last ten.
 
 ### Waiting for an answer
 
-- **Which preloader.** 1 a lamp warms up and its light opens the site, 2 his 17 books are put on a shelf and one is taken out, 3 a cloth cover opens, 4 a clock goes round to Kolkata time. Compare them with `?try` in the address, or see one with `?load=1` to `?load=4`; `?load=0` is without. The shelf is shown until it is settled: `SHOWN` in the first script of `index.html`. It is seen on the home page only, for about two to three seconds, longer on a slow machine but never more than about five. Then delete the others there, their button in `src/try.tsx`, and, unless it is the shelf, `src/assets/opening/`.
+- **The preloader on a real phone.** It was looked at in Chrome and in Safari's engine, on a computer. Does it run smoothly there, and does it take too long on mobile data? It plays for about two seconds and opens for one more; with a slow connection it waits, for six seconds at most. `?load=0` in the address leaves it out.
 - **The new Bengali words.** Several headings and lines were rewritten to match the plain English ones: the genres, "Where to start", "Tonight", "Signed", the horror set, the footer, the whole checkout, and now the login (also "Continue with Google") and the account. A fluent reader should look at them.
 - **The Google and Apple marks** on the login belong to them. The real login would use their official buttons, and follow their rules for them.
 - **The UPI logos.** Three come from open sets of icons. BHIM's was drawn by us, its colours from memory: compare it with the real one. All four belong to their owners; the real shop would take them from its payment company.
@@ -98,7 +98,7 @@ He has not agreed to anything, so these matter more than any design point.
 
 | | |
 |---|---|
-| English font | **Geist**, nothing bolder than medium (500), except prices |
+| English font | **Geist**, nothing bolder than medium (500), except prices. His name and the count in the preloader are in its sister, Geist Mono, as the team asked; nothing else is |
 | Bengali font | **Anek Bangla**, titles at weight 800 and 75% width. Weight, width and size are not to be changed |
 | Sizes of English | Seven, `--s-small` to `--s-show`, at the top of `src/index.css`. Use one of them; don't add an eighth (PRD, section 11) |
 | Prices | Bold (700, Bengali 800) where something is bought; plain in a list that is added up. Money off: old price struck through, new one bold |
@@ -147,7 +147,7 @@ React 19, TypeScript, Vite 7, Tailwind 4, Three.js through react-three-fiber, Mo
 | 3D: the scene, one book, where each stands | `src/components/Stage.tsx`, `src/components/Book.tsx`, `src/poses.ts` |
 | Printed pages and covers in the 3D books | `src/textures.ts`, `src/binding.ts`, `src/matter.ts` |
 | One scroll, one book; one scroll, one year | `src/turner.ts`; the years themselves in `src/sections/Years.tsx` |
-| The preloader | drawn by `index.html` (styles, four templates, two small scripts), timed by `src/opening.ts` |
+| The preloader | drawn by `index.html` (its styles and two small scripts), timed by `src/opening.ts`; the 3D book takes over in `placeCover()` in `src/poses.ts`. The covers that go by are one picture, `src/assets/opening/books.webp`: a new order or another book needs a new one |
 | Everything that moves with the scroll | `src/motion.ts`, `src/scrub.ts` |
 | Way back, and where each page was left | `src/trail.ts` |
 | Ten o'clock, Kolkata time | `src/clock.ts` |
@@ -175,6 +175,8 @@ Left over from earlier, and no longer describing the site: `arena-prompt.md` (th
 - **The stops must lie in the page in the order they are met** (posters, shelf, years, foot), since both browsers count them.
 - **Chrome lets go of a page only where a stop is more than a window away.** Within one window above the years it pulled a reader on to 2018. A row of small stops there (`.stop-fine`) lets the page rest anywhere. Safari doesn't need them.
 - **The preloader moves only by `transform` and `opacity`,** which run on while the 3D books keep the page busy. Its class names begin with `o-`: `.leaf`, `.lines` and `.name` were taken, and one of them hid it.
+- **In Safari an easing belongs on the keyframe,** not among the options of `animate()`: there it is passed over, and the books ran out of step with the count. And a strip taller than the window is painted piece by piece, so each book of the preloader is a layer of its own, drawn below the window before it is needed.
+- **The flat cover and the 3D book must look alike when one takes the other's place.** The 3D light is a little paler, by night a good deal: `.o-star b::after` lays the same light over the cover first. If the lights in `Stage.tsx` change, that has to be measured again.
 - **An address bar sliding away is a `resize`.** Never put the page back to a place on that event without checking that the width changed.
 - **Safari and Chrome need the stops handled differently** (`APPLE` in `src/stageState.ts`). Safari remembers the stop it rests on by its number: hide an earlier one and the page jumps to another book. Chrome runs past `scroll-snap-stop: always` when the swipe is very hard, so there the far ones are hidden during a swipe.
 - **Safari's canvas ignores "condensed".** It then measures and draws the titles in the wide letters. `src/faces.ts` gives the narrow ones a name of their own: use `titleFont()` for any title drawn on a canvas.
